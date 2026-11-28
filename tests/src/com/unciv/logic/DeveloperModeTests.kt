@@ -2,6 +2,7 @@ package com.unciv.logic
 
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
+import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.models.metadata.GameParameters
 import com.unciv.models.metadata.GameSetupInfo
 import com.unciv.models.stats.Stat
@@ -163,6 +164,26 @@ class DeveloperModeTests {
         actions.removeImprovement(tile)
         assertEquals(null, tile.improvement)
         assertThrows(DevPanelActions.DevPanelException::class.java) { actions.removeImprovement(tile) }
+    }
+
+    @Test
+    fun `a railroad can be laid and removed without the technology`() {
+        val tile = game.getTile(1, 1)
+        assertFalse(player.tech.isResearched("Railroads"))
+
+        assertTrue(actions.toggleRailroad(tile))
+        assertEquals(RoadStatus.Railroad, tile.getUnpillagedRoad())
+        assertTrue(friend.devNotifications().last().text.endsWith("[laid a railroad at [1,1]]"))
+
+        tile.roadIsPillaged = true
+        assertTrue("a pillaged railroad is laid anew", actions.toggleRailroad(tile))
+        assertEquals(RoadStatus.Railroad, tile.getUnpillagedRoad())
+
+        assertFalse(actions.toggleRailroad(tile))
+        assertEquals(RoadStatus.None, tile.roadStatus)
+        assertTrue(friend.devNotifications().last().text.endsWith("[removed the railroad at [1,1]]"))
+
+        assertThrows(DevPanelActions.DevPanelException::class.java) { actions.toggleRailroad(game.getTile(HexCoord.Zero)) }
     }
 
     @Test

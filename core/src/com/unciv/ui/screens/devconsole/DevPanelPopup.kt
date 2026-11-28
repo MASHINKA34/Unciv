@@ -8,6 +8,7 @@ import com.unciv.Constants
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
@@ -108,6 +109,8 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         val tile = selectedTile() ?: return "No tile selected: close the panel, tap a tile on the map and open the panel again".tr()
         val parts = mutableListOf("{Selected tile}: ${tile.position.x},${tile.position.y} {${tile.baseTerrain}}".tr())
         tile.improvement?.let { parts += it.tr() }
+        if (tile.roadStatus != RoadStatus.None)
+            parts += if (tile.roadIsPillaged) "{${tile.roadStatus.name}} ({pillaged})".tr() else tile.roadStatus.name.tr()
         selectedCity()?.let { parts += "{City}: {${it.name}} ({${it.civ.civName}})".tr() }
         for (unit in tile.getUnits()) parts += "{${unit.name}} ({${unit.civ.civName}})".tr()
         return parts.joinToString(", ")
@@ -267,6 +270,7 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
     private fun buildTileTab() = with(content) {
         add(describeSelectedTile().toLabel().apply { wrap = true }).width(stageWidth()).colspan(2).row()
         add(actionButton("Remove improvement") { panelActions.removeImprovement(requireTile()) }).colspan(2).row()
+        add(actionButton("Lay / remove railroad") { panelActions.toggleRailroad(requireTile()) }).colspan(2).row()
     }
 
     private fun buildConsoleTab() = with(content) {

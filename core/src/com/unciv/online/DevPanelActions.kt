@@ -8,6 +8,7 @@ import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.civilization.diplomacy.DeclareWarReason
 import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.stats.Stat
 import com.unciv.utils.Log
@@ -209,6 +210,25 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         tile.removeImprovement()
         tile.getCity()?.reassignPopulation()
         record("removed improvement [$improvement] at [${tile.label()}]", tile, "removeImprovement tile=${tile.position} improvement=$improvement")
+    }
+
+    /**
+     * Lays a Railroad on [tile], or removes the road if it already has an unpillaged Railroad.
+     * Works without the Railroad technology. City connections of every civ are recalculated afterwards.
+     * @return `true` if a Railroad was laid, `false` if it was removed
+     */
+    fun toggleRailroad(tile: Tile): Boolean {
+        if (!tile.isLand) fail("A railroad cannot be laid on water", "toggleRailroad tile=${tile.position}: water")
+        if (tile.isCityCenter()) fail("The city center cannot be changed this way", "toggleRailroad tile=${tile.position}: city center")
+        val before = tile.roadStatus
+        val laid = !(before == RoadStatus.Railroad && !tile.roadIsPillaged)
+        if (laid) tile.setRoadStatus(RoadStatus.Railroad, tile.getOwner() ?: actor)
+        else tile.removeRoad()
+        for (civ in gameInfo.civilizations)
+            if (civ.isAlive() && !civ.isSpectator) civ.cache.updateCitiesConnectedToCapital()
+        if (laid) record("laid a railroad at [${tile.label()}]", tile, "toggleRailroad tile=${tile.position} before=$before pillaged=${tile.roadIsPillaged} -> Railroad")
+        else record("removed the railroad at [${tile.label()}]", tile, "toggleRailroad tile=${tile.position} before=$before -> None")
+        return laid
     }
 
     //endregion
