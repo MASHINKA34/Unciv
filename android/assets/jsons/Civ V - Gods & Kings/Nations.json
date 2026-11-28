@@ -1079,6 +1079,37 @@
 			"Caracol","Naranjo","Dos Pilas","Mayapan","Ixinche","Zaculeu","Kabah"],
         "spyNames": ["Camazotz", "Coyopa", "Gukumatz", "Hunahpu", "Huracan", "Ixchel", "Ixtab", "Kukulkán", "Xbalanque", "Zipacna"]
     },
+	// Unciv Online: Soviet Union (stage 3)
+	{
+		"name": "Soviet Union",
+		"leaderName": "Stalin",
+		"adjective": ["Soviet"],
+		"preferredVictoryType": "Domination",
+		"personality": "Stalin",
+
+		"startIntroPart1": "Greetings, Comrade Stalin, General Secretary of the Union of Soviet Socialist Republics. Your country stretches across eleven time zones, from the Baltic Sea to the Pacific Ocean. In a few decades its people turned an agrarian land into an industrial power: they raised factories and power plants, laid railways across the steppe and the taiga, and endured the hardest war in their history.",
+		"startIntroPart2": "Comrade Stalin, the factories await the new plan, and the people await your word. Will you build a state that stands the test of time?",
+
+		"declaringWar": "Our patience is exhausted. The Red Army is on the march.",
+		"attacked": "You attacked the Soviet land. Now every factory works for the front.",
+		"defeated": "You have won this war. History will judge us both.",
+		"denounced": "Words do not frighten us. We will answer with deeds.",
+		"introduction": "I am Stalin, leader of the Soviet Union. We are building a new industry, and we value neighbours who keep their word.",
+		"neutralHello": "Speak. Time is short, and the plan is large.",
+		"hateHello": "What else?",
+		"tradeRequest": "A fair exchange will strengthen both our economies. Consider this offer.",
+		"outerColor": [160, 20, 20],
+		"innerColor": [240, 200, 60],
+		"uniqueName": "Five-Year Plan",
+		"uniques": ["[+10]% [Production]",
+			"[+2 Culture] [in capital] <before the [Medieval era]>",
+			"Each city founded increases culture cost of policies [33]% less than normal",
+			"[-33]% production cost of [Worker] units"],
+		"cities": ["Moscow","Leningrad","Stalingrad","Kiev","Minsk","Sverdlovsk","Gorky","Kuibyshev","Novosibirsk","Kharkov",
+			"Odessa","Tashkent","Baku","Tbilisi","Yerevan","Riga","Vilnius","Tallinn","Alma-Ata","Murmansk",
+			"Vladivostok","Khabarovsk","Magnitogorsk","Chelyabinsk"],
+		"spyNames": ["Ivan", "Olga", "Nikolai", "Vera", "Sergei", "Nina", "Pavel", "Galina", "Yuri", "Valentina"]
+	},
 
 
 	// City-States sorted by cityStateType, name

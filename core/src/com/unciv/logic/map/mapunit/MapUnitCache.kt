@@ -53,6 +53,8 @@ class MapUnitCache(private val mapUnit: MapUnit) {
     val doubleMovementInTerrain = HashMap<String, DoubleMovement>()
 
     var canEnterIceTiles = false
+    /** Unciv Online: [UniqueType.RailroadOnlyMovement] - may only enter tiles with an unpillaged Railroad */
+    var canOnlyMoveOnRailroads = false
     var cannotEmbark = false
     var cannotEnterOceanTiles = false
     var canEnterForeignTerrain: Boolean = false
@@ -110,6 +112,7 @@ class MapUnitCache(private val mapUnit: MapUnit) {
 
         //todo: consider parameterizing [terrainFilter] in some of the following:
         canEnterIceTiles = mapUnit.hasUnique(UniqueType.CanEnterIceTiles)
+        canOnlyMoveOnRailroads = mapUnit.hasUnique(UniqueType.RailroadOnlyMovement)
         cannotEmbark = mapUnit.hasUnique(UniqueType.CannotEmbark)
         cannotEnterOceanTiles = mapUnit.hasUnique(UniqueType.CannotEnterOcean, state)
 
@@ -141,6 +144,7 @@ class MapUnitCache(private val mapUnit: MapUnit) {
             UniqueType.ReducedDisembarkCost,
             UniqueType.ReducedEmbarkCost,
             UniqueType.CanEnterIceTiles,
+            UniqueType.RailroadOnlyMovement,
             UniqueType.CanEnterForeignTiles,
             UniqueType.CanEnterForeignTilesButLosesReligiousStrength,
             // Special - applied in Nation and not here, wshould be moved to mapunitcache as well

@@ -589,6 +589,12 @@ object Battle {
             addXp(attacker, attackerXp, defender)
             addXp(defender, defenderXp, attacker)
         }
+        // Unciv Online: each target of a railway gun shell defends as against a ranged attack,
+        // the gun gets its experience once per shot in RailwayGuns.fire
+        if (attacker is ShellCombatant) {
+            addXp(defender, 2, attacker)
+            return
+        }
         
         if (attacker.isAirUnit()) addXp(4, 2)
         else if (attacker.isRanged()) { // ranged attack
@@ -663,6 +669,8 @@ object Battle {
 
 
     private fun reduceAttackerMovementPointsAndAttacks(attacker: ICombatant, defender: ICombatant, attackedTile: Tile) {
+        // Unciv Online: a railway gun shot may hit several targets - RailwayGuns.fire settles movement and attacks once per shot
+        if (attacker is ShellCombatant) return
         if (attacker !is MapUnitCombatant) {
             if (attacker is CityCombatant) attacker.city.attackedThisTurn = true
             return

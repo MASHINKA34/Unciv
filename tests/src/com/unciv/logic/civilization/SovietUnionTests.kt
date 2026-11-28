@@ -1,0 +1,155 @@
+package com.unciv.logic.civilization
+
+import com.unciv.logic.battle.BattleDamage
+import com.unciv.logic.battle.MapUnitCombatant
+import com.unciv.logic.map.HexCoord
+import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.RailwayGuns
+import com.unciv.testing.BaseTestRunner
+import com.unciv.testing.RedirectOutput
+import com.unciv.testing.RedirectPolicy
+import com.unciv.testing.TestGame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Unciv Online: the Soviet Union nation (stage 3) - ability "Five-Year Plan", unique units, shells for the AI */
+@RunWith(BaseTestRunner::class)
+@RedirectOutput(RedirectPolicy.Show)
+class SovietUnionTests {
+    private val game = TestGame()
+    private lateinit var soviets: Civilization
+    private lateinit var other: Civilization
+
+    @Before
+    fun setUp() {
+        game.makeHexagonalMap(7)
+        game.setSpeed("Standard")
+        soviets = game.addCiv(game.ruleset.nations["Soviet Union"]!!, isPlayer = true)
+        other = game.addCiv(isPlayer = true)
+        val currentPlayer = game.addCiv()
+        game.gameInfo.currentPlayerCiv = currentPlayer
+        game.gameInfo.currentPlayer = currentPlayer.civID
+    }
+
+    @Test
+    fun `the nation is complete and valid`() {
+        val nation = game.ruleset.nations["Soviet Union"]!!
+        assertEquals("Stalin", nation.leaderName)
+        assertEquals("Five-Year Plan", nation.uniqueName)
+        assertEquals(24, nation.cities.size)
+        assertEquals(listOf(160, 20, 20), nation.outerColor)
+        assertEquals(listOf(240, 200, 60), nation.innerColor)
+        assertNotNull(game.ruleset.personalities[nation.personality])
+        assertTrue(nation.isMajorCiv)
+        for (name in listOf("Red Army Soldier", "Super-Heavy Tank", "Railway Battery", "TM Railway Gun"))
+            assertEquals(name, "Soviet Union", game.ruleset.units[name]!!.uniqueTo)
+    }
+
+    @Test
+    fun `workers are a third cheaper`() {
+        val worker = game.ruleset.units["Worker"]!!
+        assertEquals(70, worker.getProductionCost(other, null))
+        // 70 * 0.67 = 46.9, the game drops the fraction
+        assertEquals(46, worker.getProductionCost(soviets, null))
+        // Other units keep their cost
+        val warrior = game.ruleset.units["Warrior"]!!
+        assertEquals(warrior.getProductionCost(other, null), warrior.getProductionCost(soviets, null))
+    }
+
+    @Test
+    fun `cities get 10 percent production`() {
+        val city = game.addCity(soviets, game.getTile(HexCoord.Zero))
+        val otherCity = game.addCity(other, game.getTile(4, 0))
+        city.cityStats.update()
+        otherCity.cityStats.update()
+        val bonus = city.cityStats.statPercentBonusTree.totalStats.production
+        val otherBonus = otherCity.cityStats.statPercentBonusTree.totalStats.production
+        assertEquals(10f, bonus - otherBonus, 0.01f)
+    }
+
+    @Test
+    fun `capital gets 2 culture until the medieval era`() {
+        val city = game.addCity(soviets, game.getTile(HexCoord.Zero))
+        val otherCity = game.addCity(other, game.getTile(4, 0))
+        city.cityStats.update()
+        otherCity.cityStats.update()
+        assertEquals(2f, city.cityStats.currentCityStats.culture - otherCity.cityStats.currentCityStats.culture, 0.01f)
+
+        val medievalTech = game.ruleset.technologies.values.first { it.era() == "Medieval era" }
+        soviets.tech.addTechnology(medievalTech.name)
+        assertEquals("Medieval era", soviets.getEra().name)
+        city.cityStats.update()
+        assertEquals(0f, city.cityStats.currentCityStats.culture - otherCity.cityStats.currentCityStats.culture, 0.01f)
+    }
+
+    @Test
+    fun `each city raises the policy cost a third less`() {
+        for (x in listOf(0, 3, -3)) {
+            game.addCity(soviets, game.getTile(x, 3))
+            game.addCity(other, game.getTile(x, -3))
+        }
+        val baseCost = soviets.policies.getPolicyCultureCost(0) // with 3 cities
+        val otherCost = other.policies.getPolicyCultureCost(0)
+        assertTrue("Soviet cost $baseCost should be below $otherCost", baseCost < otherCost)
+    }
+
+    @Test
+    fun `unique units replace infantry and tank`() {
+        assertEquals("Red Army Soldier", soviets.getEquivalentUnit("Infantry").name)
+        assertEquals("Super-Heavy Tank", soviets.getEquivalentUnit("Tank").name)
+        assertEquals("Infantry", other.getEquivalentUnit("Infantry").name)
+        assertEquals("Tank", other.getEquivalentUnit("Tank").name)
+
+        val soldier = game.ruleset.units["Red Army Soldier"]!!
+        assertEquals(60, soldier.strength)
+        assertEquals(300, soldier.cost)
+        val tank = game.ruleset.units["Super-Heavy Tank"]!!
+        assertEquals(90, tank.strength)
+        assertEquals(3, tank.movement)
+        assertTrue(tank.hasUnique(UniqueType.CannotCaptureCities))
+    }
+
+    @Test
+    fun `the super-heavy tank is strong against melee units and weak against aircraft`() {
+        val tankTile = game.getTile(0, 0)
+        val tank = game.addUnit("Super-Heavy Tank", soviets, tankTile)
+        val warrior = game.addUnit("Warrior", other, game.getTile(1, 0))
+        val vsMelee = BattleDamage.getAttackModifiers(MapUnitCombatant(tank), MapUnitCombatant(warrior), tankTile)
+        // +50% vs melee (the missing Oil gives its own -25%)
+        assertTrue("Attack modifiers vs melee: $vsMelee", vsMelee.values.contains(50))
+
+        game.addCity(other, game.getTile(-3, 0)) // aircraft need a base
+        val bomber = game.addUnit("Bomber", other, game.getTile(-3, 0))
+        val vsAir = BattleDamage.getDefenceModifiers(MapUnitCombatant(bomber), MapUnitCombatant(tank), bomber.getTile())
+        assertTrue("Defence modifiers vs air: $vsAir", vsAir.values.contains(-50))
+    }
+
+    @Test
+    fun `the AI builds neither the TM gun nor the shell batches`() {
+        val shells = RailwayGuns.getShellResourceNames(game.ruleset)
+        assertEquals(setOf("High-Explosive Shell", "Cluster Shell"), shells)
+        assertTrue(RailwayGuns.firesShells(game.ruleset.units["TM Railway Gun"]!!))
+        assertFalse(RailwayGuns.firesShells(game.ruleset.units["Railway Battery"]!!))
+        assertTrue(RailwayGuns.isShellBatch(game.ruleset.buildings["High-Explosive Shell Batch"]!!, shells))
+        assertTrue(RailwayGuns.isShellBatch(game.ruleset.buildings["Cluster Shell Batch"]!!, shells))
+        assertFalse(RailwayGuns.isShellBatch(game.ruleset.buildings["Hookah Lounge"]!!, shells))
+        assertFalse(RailwayGuns.isShellBatch(game.ruleset.buildings["Monument"]!!, shells))
+    }
+
+    @Test
+    fun `a shell batch adds 2 shells every time it is built and cannot be sold`() {
+        val city = game.addCity(soviets, game.getTile(HexCoord.Zero))
+        val batch = game.ruleset.buildings["High-Explosive Shell Batch"]!!
+        assertTrue(batch.isRepeatable())
+        assertTrue(batch.hasUnique(UniqueType.Unsellable))
+        city.cityConstructions.completeConstruction(batch)
+        city.cityConstructions.completeConstruction(batch)
+        assertEquals(4, soviets.getResourceAmount("High-Explosive Shell"))
+        assertEquals(2, city.cityConstructions.getBuiltCount(batch.name))
+    }
+}

@@ -12,6 +12,7 @@ import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.MapPathing
 import com.unciv.logic.map.pathingmap.PathingMap
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.UnitActionType
 import com.unciv.models.ruleset.unique.UniqueType
@@ -734,6 +735,8 @@ class UnitMovement(val unit: MapUnit) {
         EscortCannotMove,
         TileIsNotEmpty,
         NoAirUnitTransport,
+        /** Unciv Online: a [UniqueType.RailroadOnlyMovement] unit and a tile without an unpillaged Railroad */
+        RailroadRequired,
     }
 
     @Readonly
@@ -890,6 +893,9 @@ class UnitMovement(val unit: MapUnit) {
                 && !(unit.civ.passThroughImpassableUnlocked && unit.civ.passableImpassables.contains(tile.lastTerrain.name)))
                 return CannotMoveToReason.TerrainImpassable
         }
+        // Unciv Online: railway guns stay on the rails (city centers get a Railroad with the owner's Railroad tech)
+        if (unit.cache.canOnlyMoveOnRailroads && tile.getUnpillagedRoad() != RoadStatus.Railroad)
+            return CannotMoveToReason.RailroadRequired
         if (tile.isLand
             && unit.baseUnit.isWaterUnit
             && !tile.isCityCenter())

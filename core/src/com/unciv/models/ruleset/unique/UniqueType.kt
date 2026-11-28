@@ -132,6 +132,9 @@ enum class UniqueType(
 
     /// Unit Production
     CannotBuildUnits("Cannot build [baseUnitFilter] units", UniqueTarget.Global),
+    /** Unciv Online: see [com.unciv.models.ruleset.unit.BaseUnitCost.getProductionCost] */
+    UnitProductionCostPercentage("[relativeAmount]% production cost of [baseUnitFilter] units", UniqueTarget.Global,
+        docDescription = "Changes the Production cost of matching units for this civilization (and with it their Gold purchase price). $MULTIPLICATIVE_BONUS_EXPLANATION"),
     EnablesConstructionOfSpaceshipParts("Enables construction of Spaceship parts", UniqueTarget.Global),
 
     /// Buying units/buildings
@@ -484,6 +487,17 @@ enum class UniqueType(
     AttackOnSea("May attack when embarked", UniqueTarget.Unit),
     AttackAcrossRiver("Eliminates combat penalty for attacking over a river", UniqueTarget.Unit),
 
+    /** Unciv Online: see [com.unciv.online.RailwayGuns] */
+    FiresShells("Fires [stockpiledResource] shells with [positiveAmount] Strength and blast radius [nonNegativeAmount] at any explored tile in range", UniqueTarget.Unit,
+        docDescription = "The unit makes no normal attacks. Instead it may fire at any explored tile within its range, visible or not, " +
+            "spending 1 of the stockpiled resource per shot. Every combatant of a civilization at war with it (and barbarians) " +
+            "within the blast radius of the target tile is hit as by a ranged attack of the given Strength; " +
+            "own and neutral units and cities are not affected. Several uniques give several shell types to choose from."),
+    /** Unciv Online: see [com.unciv.online.RailwayGuns.isConnectedToOwnCityByRailroad] */
+    FiringRequiresRailroadConnection("Can only fire when connected to one of your cities by Railroad", UniqueTarget.Unit,
+        docDescription = "Shells (see \"Fires [stockpiledResource] shells...\") can only be fired while the unit's tile is linked to one of its civilization's cities " +
+            "by unpillaged Railroad tiles, through territory a city connection could pass."),
+
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
     IndirectFire("Ranged attacks may be performed over obstacles", UniqueTarget.Unit, UniqueTarget.Global),
@@ -578,6 +592,9 @@ enum class UniqueType(
     IgnoresZOC("Ignores Zone of Control", UniqueTarget.Unit),
     RoughTerrainPenalty("Rough terrain penalty", UniqueTarget.Unit),
     CanEnterIceTiles("Can enter ice tiles", UniqueTarget.Unit),
+    /** Unciv Online: see [com.unciv.logic.map.mapunit.movement.UnitMovement.cannotPassThroughReason] */
+    RailroadOnlyMovement("Can only move along Railroads", UniqueTarget.Unit,
+        docDescription = "The unit can only enter tiles with an unpillaged Railroad (city centers count once the owner has the Railroad). It cannot embark."),
     CannotEmbark("Cannot embark", UniqueTarget.Unit),
     CannotEnterOcean("Cannot enter ocean tiles", UniqueTarget.Unit),
     CanEnterForeignTiles("May enter foreign tiles without open borders", UniqueTarget.Unit),

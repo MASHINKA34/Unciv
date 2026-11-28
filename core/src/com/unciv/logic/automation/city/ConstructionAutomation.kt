@@ -15,6 +15,7 @@ import com.unciv.logic.map.BFS
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.Building
+import com.unciv.online.RailwayGuns
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.MilestoneType
@@ -46,9 +47,14 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
     private val constructionsToAvoid = personality.getMatchingUniques(UniqueType.WillNotBuild, cityState)
         .map{ it.params[0] }
     
+    /** Unciv Online: resources the railway guns fire - the AI builds neither those guns nor the shell batches */
+    private val shellResourceNames = RailwayGuns.getShellResourceNames(city.getRuleset())
+
     @Readonly
     private fun shouldAvoidConstruction (construction: IConstruction): Boolean {
         val stateForConditionals = cityState
+        if (construction is BaseUnit && RailwayGuns.firesShells(construction)) return true
+        if (construction is Building && RailwayGuns.isShellBatch(construction, shellResourceNames)) return true
         for (toAvoid in constructionsToAvoid) {
             if (construction is Building && construction.matchesFilter(toAvoid, stateForConditionals))
                 return true

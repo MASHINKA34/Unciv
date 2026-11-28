@@ -189,7 +189,23 @@ object WorldMapTileUpdater {
 
         // Z-Layer: 6
         // Highlight attackable tiles
-        if (unitView.isMilitary()) {
+        if (unitView.firesShells()) {
+            // Unciv Online: a railway gun may fire at any explored tile in range, but only while it actually can fire
+            if (unitView.canFireAnyShell()) {
+                for (tileView in unitView.getTilesInShellFireRange()) {
+                    val tileGroup = tileGroups[tileView]!!
+                    tileGroup.layerOverlay.showHighlight(colorFromRGB(237, 41, 57), 0.3f)
+                    if (tileView.isVisible() && unitView.containsAttackableEnemy(tileView))
+                        tileGroup.layerOverlay.showCrosshair(1f)
+                }
+                // The area a Cluster-like shell with radius 1 would hit around the selected tile
+                val target = selectedTile
+                if (target != null && target != unitView.getTile()
+                        && target.aerialDistanceTo(unitView.getTile()) <= unitView.getRange())
+                    for (tileView in target.getExploredTilesInDistance(1))
+                        tileGroups[tileView]!!.layerMisc.overlayTerrain(Color.FIREBRICK, 0.4f)
+            }
+        } else if (unitView.isMilitary()) {
             // For nukes, getAttackableEnemies already only returns tiles that are legal to nuke
             // (per Nuke.mayUseNuke) regardless of visible enemies on them; for everything else we still only
             // want to show tiles we can currently see.

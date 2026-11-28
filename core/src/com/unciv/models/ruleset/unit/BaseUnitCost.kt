@@ -23,6 +23,12 @@ class BaseUnitCost(val baseUnit: BaseUnit) {
         for (unique in baseUnit.getMatchingUniques(UniqueType.CostPercentageChange, stateForConditionals))
             productionCost *= unique.params[0].toPercent()
 
+        // Unciv Online: civ-wide cost change of matching units (Soviet Union: cheaper Workers)
+        civInfo.forEachMatchingUnique(UniqueType.UnitProductionCostPercentage, stateForConditionals) { unique ->
+            if (baseUnit.matchesFilter(unique.params[1], stateForConditionals))
+                productionCost *= unique.params[0].toPercent()
+        }
+
         productionCost *= if (civInfo.isCityState)
             1.5f
         else if (civInfo.isHuman())

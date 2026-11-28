@@ -16,6 +16,8 @@ import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
 import com.unciv.testing.RedirectPolicy
 import org.junit.After
+import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.models.ruleset.unique.UniqueType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,6 +88,19 @@ class DebugWorldTests {
         assertFalse(japan.units.getCivUnits().any { it.name == "Longswordsman" })
         assertTrue(russia.units.getCivUnits().any { it.name == "Cossack" })
         assertFalse(russia.units.getCivUnits().any { it.name == "Great General" })
+    }
+
+    @Test
+    fun `the Soviet Union gets its railway guns on the rails`() {
+        val game = startDebugWorld(Player("Soviet Union", PlayerType.Human))
+        val soviets = game.getCivilization("Soviet Union")
+        val units = soviets.units.getCivUnits().toList()
+        for (name in listOf("Red Army Soldier", "Super-Heavy Tank", "Railway Battery", "TM Railway Gun"))
+            assertTrue("$name is missing", units.any { it.name == name })
+        assertFalse(units.any { it.name == "Infantry" || it.name == "Tank" })
+        for (gun in units.filter { it.hasUnique(UniqueType.RailroadOnlyMovement) })
+            assertEquals(gun.name, RoadStatus.Railroad, gun.getTile().getUnpillagedRoad())
+        assertTrue(soviets.cities.all { it.getCenterTile().roadStatus == RoadStatus.Railroad })
     }
 
     @Test

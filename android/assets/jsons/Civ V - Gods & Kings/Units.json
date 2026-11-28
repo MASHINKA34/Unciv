@@ -1753,5 +1753,69 @@
 		"requiredResource": "Aluminum",
 		"uniques": ["Spaceship part", "Cannot be purchased", "Only available <if [Apollo Program] is constructed>", "Uncapturable", "Can be added to [The Spaceship] in the Capital", "Limited to [1] per Civilization", "Only available <when [Scientific] Victory is enabled>"]
 		// costs 1500 in BNW
+	},
+
+	// Unciv Online: Soviet Union units (stage 3)
+	{
+		"name": "Red Army Soldier",
+		"unitType": "Gunpowder",
+		"uniqueTo": "Soviet Union",
+		"replaces": "Infantry",
+		"movement": 2,
+		"strength": 60,
+		"cost": 300,
+		"requiredTech": "Plastics",
+		"upgradesTo": "Mechanized Infantry",
+		"obsoleteTech": "Mobile Tactics",
+		"uniques": ["[-50]% maintenance costs"],
+		"attackSound": "shot"
+	},
+	{
+		"name": "Super-Heavy Tank",
+		"unitType": "Armored",
+		"uniqueTo": "Soviet Union",
+		"replaces": "Tank",
+		"movement": 3,
+		"strength": 90,
+		"cost": 425,
+		"requiredTech": "Combined Arms",
+		"requiredResource": "Oil",
+		"upgradesTo": "Modern Armor",
+		"uniques": ["Can move after attacking", "No defensive terrain bonus", "Never appears as a Barbarian unit",
+			"[+50]% Strength <vs [Melee] units>", "[-50]% Strength <when defending> <vs [Air] units>",
+			"Unable to capture cities"],
+		"attackSound": "tankshot"
+	},
+	{
+		"name": "Railway Battery",
+		"unitType": "Siege",
+		"uniqueTo": "Soviet Union",
+		"movement": 4,
+		"strength": 20,
+		"rangedStrength": 45,
+		"range": 5,
+		"cost": 350,
+		"requiredTech": "Railroads",
+		"uniques": ["Can only move along Railroads", "Unable to pillage tiles", "No defensive terrain bonus",
+			"Never appears as a Barbarian unit"],
+		"promotions": ["Indirect Fire"],
+		"attackSound": "artillery"
+	},
+	{
+		"name": "TM Railway Gun",
+		"unitType": "Siege",
+		"uniqueTo": "Soviet Union",
+		"movement": 4,
+		"strength": 15,
+		"rangedStrength": 60,
+		"range": 5,
+		"cost": 450,
+		"requiredTech": "Railroads",
+		"uniques": ["Can only move along Railroads", "Unable to pillage tiles", "No defensive terrain bonus",
+			"Never appears as a Barbarian unit",
+			"Fires [High-Explosive Shell] shells with [60] Strength and blast radius [0] at any explored tile in range",
+			"Fires [Cluster Shell] shells with [30] Strength and blast radius [1] at any explored tile in range",
+			"Can only fire when connected to one of your cities by Railroad"],
+		"attackSound": "artillery"
 	}
 ]

@@ -136,7 +136,10 @@ object DebugWorldSetup {
         val missing = gameInfo.ruleset.technologies.keys.filter { !civ.tech.isResearched(it) }
         for (tech in missing) civ.tech.addTechnology(tech, false)
         civ.popupAlerts.clear()
-        Log.debug(OnlineLogTags.debugWorld, "%s: added %d technologies", civ.civID, missing.size)
+        // The cities were founded before the technologies: give their centers the Railroad now, as a new turn would
+        for (city in civ.cities) city.tryUpdateRoadStatus()
+        Log.debug(OnlineLogTags.debugWorld, "%s: added %d technologies, city centers now %s", civ.civID, missing.size,
+            civ.cities.map { it.getCenterTile().roadStatus })
     }
 
     /** One of every unit the nation can build, in any era */
@@ -157,7 +160,8 @@ object DebugWorldSetup {
     }
 
     private fun addOneOfEveryUnit(gameInfo: GameInfo, civ: Civilization) {
-        val units = unitsOfNation(gameInfo, civ)
+        // Units that only move along Railroads (Soviet railway guns) go first: only the city centers have one
+        val units = unitsOfNation(gameInfo, civ).sortedByDescending { it.hasUnique(UniqueType.RailroadOnlyMovement) }
         val cities: List<City> = civ.cities
         if (cities.isEmpty()) return
         var placed = 0

@@ -71,7 +71,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         if (attackerUnitView != null) {
             val attacker = attackerUnitView.asCombatant()
-            if (attackerUnitView.isNuclearWeapon()) {
+            if (attackerUnitView.firesShells()) {
+                // Unciv Online: railway gun - fire a shell at the selected tile, visible or not
+                val selectedTileView = worldScreen.mapHolder.selectedTile
+                    ?: return hide() // no selected tile
+                if (selectedTileView == attackerUnitView.getTile()) return hide()
+                if (attackerUnitView.getTile().aerialDistanceTo(selectedTileView) > attackerUnitView.getRange()) return hide()
+                simulateShellFire(attackerUnitView, selectedTileView)
+            } else if (attackerUnitView.isNuclearWeapon()) {
                 val selectedTileView = worldScreen.mapHolder.selectedTile
                     ?: return hide() // no selected tile
                 if (selectedTileView == attackerUnitView.getTile()) return hide() // mayUseNuke would test this again, but not actually seeing the nuke-yourself table just by selecting the nuke is nicer
@@ -421,6 +428,75 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         add(attackButton).colspan(2)
+    }
+
+    /** Unciv Online: one column per shell of a railway gun ([MapUnitView.firesShells]), with a fire button each */
+    private fun simulateShellFire(attackerView: MapUnitView, targetTileView: TileView) {
+        val attacker = attackerView.asCombatant()
+        clear()
+
+        val attackerNameWrapper = Table()
+        attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
+        attackerNameWrapper.add(attacker.getCombatantName().toLabel(hideIcons = true))
+        val options = attackerView.getShellFireOptions(targetTileView)
+        add(attackerNameWrapper).colspan(options.size.coerceAtLeast(1)).row()
+        if (!targetTileView.isVisible())
+            add("The target is not visible: you will only learn how many targets were hit".toLabel(fontSize = 14))
+                .colspan(options.size.coerceAtLeast(1)).row()
+
+        addSeparator().pad(0f)
+        row().pad(5f)
+
+        for (option in options) {
+            val column = Table()
+            column.defaults().pad(2f)
+            column.add("[${option.shellName}]: [${option.stock}] in stock".toLabel(hideIcons = true)).row()
+            column.add("Strength [${option.strength}], blast radius [${option.blastRadius}]".toLabel(fontSize = 14)).row()
+            // Only enemies at war are hit, so only those are counted
+            val visibleTargets = targetTileView.getExploredTilesInDistance(option.blastRadius)
+                .count { it.isVisible() && attackerView.containsAttackableEnemy(it) }
+            if (visibleTargets > 0)
+                column.add("Visible targets: [$visibleTargets]".toLabel(fontSize = 14)).row()
+
+            val fireButton = "Fire: [${option.shellName}]".toTextButton(hideIcons = true).apply { color = Color.RED }
+            val reason = if (!worldScreen.isPlayersTurn) "Available only in your turn" else option.cannotFireReason
+            if (reason != null) {
+                column.add(reason.toLabel(Color.ORANGE, 14)).row()
+                fireButton.disable()
+                fireButton.label.color = Color.GRAY
+            } else {
+                fireButton.onClick(attacker.getAttackSound()) {
+                    val result = attackerView.tryFireShell(targetTileView, option.shellName)
+                    if (result != null) showShellBurst(targetTileView, option.blastRadius)
+                    worldScreen.mapHolder.removeUnitActionOverlay()
+                    worldScreen.shouldUpdate = true
+                    worldScreen.clearUndoCheckpoints()
+                }
+            }
+            column.add(fireButton)
+            add(column).top().uniformX()
+        }
+        row()
+    }
+
+    /** A short orange flash over the tiles a shell hit */
+    private fun showShellBurst(targetTileView: TileView, blastRadius: Int) {
+        val targetTileGroup = worldScreen.mapHolder.tileGroups[targetTileView] ?: return
+        val burst = ImageGetter.getCircle(Color.ORANGE)
+        burst.setSize(10f)
+        burst.setOrigin(Align.center)
+        burst.addAction(Actions.sequence(
+            Actions.fadeOut(0f),
+            Actions.parallel(
+                Actions.fadeIn(0.3f, Interpolation.pow2In),
+                Actions.scaleTo(15f + 25f * blastRadius, 15f + 25f * blastRadius, 0.3f, Interpolation.linear),
+            ),
+            Actions.fadeOut(0.6f, Interpolation.pow2Out),
+            Actions.removeActor()
+        ))
+        burst.x = targetTileGroup.x + targetTileGroup.width / 2 - 5f
+        burst.y = targetTileGroup.y + targetTileGroup.height / 2 - 5f
+        worldScreen.mapHolder.addActorToTileGroupMap(burst)
     }
 
     private fun simulateAirsweep(attacker: MapUnitCombatantView, targetTileView: TileView) {

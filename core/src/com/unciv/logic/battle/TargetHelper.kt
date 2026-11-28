@@ -20,6 +20,8 @@ object TargetHelper {
     ): ArrayList<AttackableTile> = timeThis("getAttackableEnemies") {
         val rangeOfAttack = unit.getRange()
         val attackableTiles = ArrayList<AttackableTile>()
+        // Unciv Online: railway guns that fire shells make no normal attacks (see com.unciv.online.RailwayGuns)
+        if (unit.hasUnique(UniqueType.FiresShells)) return@timeThis attackableTiles
 
         val unitMustBeSetUp = unit.hasUnique(UniqueType.MustSetUp)
         val tilesToAttackFrom = if (stayOnTile || unit.baseUnit.isAirUnit())

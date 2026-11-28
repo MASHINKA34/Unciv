@@ -1331,5 +1331,35 @@
       "Autocracy": 7,
       "Order": 7
     }
+  },
+  {
+    "name": "Stalin",
+    "production": 9,
+    "food": 5,
+    "gold": 5,
+    "science": 7,
+    "culture": 4,
+    "happiness": 4,
+    "faith": 2,
+    "military": 8,
+    "aggressive": 7,
+    "declareWar": 6,
+    "commerce": 4,
+    "diplomacy": 4,
+    "loyal": 5,
+    "expansion": 6,
+    "denounceWillingness": 6,
+    "priorities": {
+      "Tradition": 6,
+      "Liberty": 4,
+      "Honor": 7,
+      "Commerce": 4,
+      "Patronage": 3,
+      "Piety": 1,
+      "Rationalism": 7,
+      "Freedom": 1,
+      "Autocracy": 4,
+      "Order": 10
+    }
   }
 ]
