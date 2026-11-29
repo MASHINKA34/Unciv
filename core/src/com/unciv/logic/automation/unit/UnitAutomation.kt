@@ -61,6 +61,9 @@ object UnitAutomation {
         if (unit.getDamageFromTerrain() > 0 && tryHealUnit(unitView, cache)) return
 
 
+        // Unciv Online, stage 4: recon drones (civilian air units) are flown by hand only
+        if (com.unciv.online.ReconDrones.isReconDrone(unit)) return
+
         if (unitView.isCivilian()) {
             CivilianUnitAutomation.automateCivilianUnit(unitView, getDangerousTiles(unitView), cache)
             return

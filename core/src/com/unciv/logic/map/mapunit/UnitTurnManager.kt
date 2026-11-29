@@ -4,6 +4,8 @@ import com.unciv.logic.automation.Timers.Companion.timeThis
 import com.unciv.logic.civilization.*
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.ProductionWorkers
+import com.unciv.online.UnitExercises
 
 class UnitTurnManager(val unit: MapUnit) {
 
@@ -30,7 +32,9 @@ class UnitTurnManager(val unit: MapUnit) {
         if (!unit.isFortified() && !unit.isGuarding())
             unit.turnsFortified = 0
 
-        if ((!unit.hasUnitMovedThisTurn() && unit.attacksThisTurn == 0) || unit.hasUnique(UniqueType.HealsEvenAfterAction))
+        // Unciv Online, stage 4: exercising units lose HP and gain XP instead of healing
+        val exercised = UnitExercises.endTurn(unit)
+        if (!exercised && ((!unit.hasUnitMovedThisTurn() && unit.attacksThisTurn == 0) || unit.hasUnique(UniqueType.HealsEvenAfterAction)))
             healUnit()
 
         if (unit.isPreparingParadrop() || unit.isPreparingAirSweep())
@@ -173,6 +177,10 @@ class UnitTurnManager(val unit: MapUnit) {
                 && !tileOwner.isCityState
         ) // if an enemy city expanded onto this tile while I was in it
             unit.movement.teleportToClosestMoveableTile()
+
+        // Unciv Online, stage 4: exercises and work on production need the unit to still be where they may happen
+        UnitExercises.checkAtTurnStart(unit)
+        ProductionWorkers.checkAtTurnStart(unit)
 
         unit.addMovementMemory()
         unit.attacksSinceTurnStart.clear()

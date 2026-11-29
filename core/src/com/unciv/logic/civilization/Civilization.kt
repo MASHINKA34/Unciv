@@ -220,6 +220,9 @@ class Civilization : IsPartOfGameInfoSerialization {
      *  added to the civ's resources with the origin [DEVELOPER_PANEL_RESOURCE_ORIGIN] - see CivInfoTransientCache.updateCivResources */
     var developerResourceSupply = Counter<String>()
 
+    /** Unciv Online, stage 4: areas revealed by recon drones, visible to this civ until their last turn - see [com.unciv.online.ReconDrones] */
+    var reconSpots = ArrayList<com.unciv.online.ReconDrones.ReconSpot>()
+
     /** Arraylist instead of HashMap as the same unique might appear multiple times
      * We don't use pairs, as these cannot be serialized due to having no no-arg constructor
      * We ALSO can't use a class inheriting from ArrayList<TemporaryUnique>() because ANNOYINGLY that doesn't pass deserialization
@@ -380,6 +383,7 @@ class Civilization : IsPartOfGameInfoSerialization {
         toReturn.statsHistory = statsHistory.clone()
         toReturn.resourceStockpiles = resourceStockpiles.clone()
         toReturn.developerResourceSupply = developerResourceSupply.clone()
+        toReturn.reconSpots = ArrayList(reconSpots.map { it.clone() })
         return toReturn
     }
 

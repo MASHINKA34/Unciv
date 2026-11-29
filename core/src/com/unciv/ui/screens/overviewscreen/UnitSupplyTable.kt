@@ -52,6 +52,8 @@ internal object UnitSupplyTable {
             it.addLabeledValue("Base Supply", stats.getBaseUnitSupply())
             it.addLabeledValue("Cities", stats.getUnitSupplyFromCities())
             it.addLabeledValue("Population", stats.getUnitSupplyFromPop())
+            // Unciv Online: Supply Depot and other local "Unit Supply per [x] population [in this city]" buildings
+            it.addLabeledValue("Buildings", stats.getUnitSupplyFromBuildings())
             it.addSeparator()
             it.addLabeledValue("Total Supply", stats.getUnitSupply())
             it.addLabeledValue("In Use", viewingPlayer.units.getCivUnitsSize())

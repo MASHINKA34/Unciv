@@ -8,7 +8,8 @@
 		"unitType": "Civilian",
 		"movement": 2,
 		"requiredTech": "Agriculture",
-		"uniques": ["Can build [Land] improvements on tiles", "Automation is a primary action"],
+		"uniques": ["Can build [Land] improvements on tiles", "Automation is a primary action",
+			"Can work on the production of a city for [+10]% Production"], // Unciv Online, stage 4
 		"cost": 70
 	},
 	{
@@ -1300,6 +1301,16 @@
 		"uniques": ["[+1] Sight <when [Embarked]>", "[+100]% Strength <when defending> <when [Embarked]>"],
 		"attackSound": "shot"
 	},
+	// Unciv Online, stage 4: scouts without attacking, see ReconDrones
+	{
+		"name": "Recon Drone",
+		"unitType": "Drone",
+		"movement": 1,
+		"range": 8,
+		"cost": 120,
+		"requiredTech": "Radar",
+		"uniques": ["Can scout tiles in range, revealing a radius of [3] for this and the next turn"]
+	},
 	{
 		"name": "Fighter",
 		"unitType": "Fighter",
@@ -1651,6 +1662,8 @@
 		"uniques": [
             "[+15]% Strength bonus for [{Military} {Land}] units within [2] tiles",
             "Can instantly construct a [Citadel] improvement <by consuming this unit>",
+            "Can assemble an army with [3] units of the [Warrior] upgrade line", "Can assemble an army with [1] units of the [Horseman] upgrade line",
+            "Can assemble an army with [1] units of the [Catapult] upgrade line", // Unciv Online, stage 4
 			"Can be earned through combat <for [Land] units>",
             "Is part of Great Person group [General]",
             "[This Unit] gets a name from the [General] group",
@@ -1666,6 +1679,8 @@
             "[+15]% Strength bonus for [Military] units within [2] tiles",
 			"All adjacent units heal [+15] HP when healing", "[+15] HP when healing",
             "Can instantly construct a [Citadel] improvement <by consuming this unit>",
+            "Can assemble an army with [3] units of the [Warrior] upgrade line", "Can assemble an army with [1] units of the [Horseman] upgrade line",
+            "Can assemble an army with [1] units of the [Catapult] upgrade line", // Unciv Online, stage 4
 			"Can be earned through combat <for [Land] units>",
             "Is part of Great Person group [General]",
             "[This Unit] gets a name from the [Khan] group",

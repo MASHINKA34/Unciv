@@ -74,6 +74,11 @@
         "movementType": "Air",
         "uniques": ["Aircraft"]
     },
+    {   // Unciv Online, stage 4: the Recon Drone - bases like an aircraft (city, fort, carrier)
+        "name": "Drone",
+        "movementType": "Air",
+        "uniques": ["Aircraft"]
+    },
     {
         "name": "Missile",
         "movementType": "Air",

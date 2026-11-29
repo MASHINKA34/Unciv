@@ -133,8 +133,8 @@ object WorldMapTileUpdater {
                     // The tile is within the nuke blast radius
                     group.layerMisc.overlayTerrain(Color.FIREBRICK, 0.6f)
                 } else if (tileView.aerialDistanceTo(unitView.getTile()) <= unitView.getRange()) {
-                    // The tile is within attack range
-                    group.layerMisc.overlayTerrain(Color.RED)
+                    // The tile is within attack range (Unciv Online: scouting range of a recon drone)
+                    group.layerMisc.overlayTerrain(if (unitView.isReconDrone()) Color.CYAN else Color.RED)
                 } else if (unitView.civ().hasExplored(tileView) && tileView.aerialDistanceTo(unitView.getTile()) <= unitView.getRange()*2) {
                     // The tile is within move range
                     group.layerMisc.overlayTerrain(if (unitView.canMoveTo(tileView)) Color.WHITE else Color.BLUE)
@@ -157,7 +157,7 @@ object WorldMapTileUpdater {
 
         // Z-Layer: 2
         // Add back in the red markers for Air Unit Attack range since they can't move, but can still attack
-        if (unitView.cannotMove() && isAirUnit && !unitView.isPreparingAirSweep()) {
+        if (unitView.cannotMove() && isAirUnit && !unitView.isPreparingAirSweep() && !unitView.isReconDrone()) {
             for (tileView in unitView.getTilesInAttackRange()) {
                 // The tile is within attack range
                 tileGroups[tileView]!!.layerOverlay.showHighlight(Color.RED, 0.3f)
@@ -205,6 +205,12 @@ object WorldMapTileUpdater {
                     for (tileView in target.getExploredTilesInDistance(1))
                         tileGroups[tileView]!!.layerMisc.overlayTerrain(Color.FIREBRICK, 0.4f)
             }
+        } else if (unitView.isReconDrone()) {
+            // Unciv Online, stage 4: the area a recon drone would reveal around the selected tile in range
+            val target = selectedTile
+            if (target != null && target != unitView.getTile() && target.aerialDistanceTo(unitView.getTile()) <= unitView.getRange())
+                for (tileView in target.getExploredTilesInDistance(unitView.getReconRadius()))
+                    tileGroups[tileView]?.layerOverlay?.showHighlight(Color.CYAN, 0.4f)
         } else if (unitView.isMilitary()) {
             // For nukes, getAttackableEnemies already only returns tiles that are legal to nuke
             // (per Nuke.mayUseNuke) regardless of visible enemies on them; for everything else we still only

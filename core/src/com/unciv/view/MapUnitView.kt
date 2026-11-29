@@ -14,6 +14,7 @@ import com.unciv.logic.battle.Nuke
 import com.unciv.logic.battle.TargetHelper
 import com.unciv.online.OnlineLogTags
 import com.unciv.online.RailwayGuns
+import com.unciv.online.ReconDrones
 import com.unciv.utils.Log
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.MapUnitAction
@@ -258,6 +259,20 @@ class MapUnitView internal constructor(
             Log.debug(OnlineLogTags.railwayGuns, "UI shot of %s (id %d) with %s refused: %s", unit.name, unit.id, shellName, ex.message)
             null
         }
+    }
+    // Unciv Online, stage 4: recon drones, see [ReconDrones]
+    @Readonly fun isReconDrone(): Boolean = ReconDrones.isReconDrone(unit)
+    /** The radius revealed around a scouted tile */
+    @Readonly fun getReconRadius(): Int = ReconDrones.getRadius(unit)
+    /** Why this drone cannot scout [targetTileView] now, `null` if it can */
+    @Readonly fun getCannotScoutReason(targetTileView: TileView): String? = ReconDrones.getCannotScoutReason(unit, targetTileView.unwrap())
+    /** Scouts [targetTileView] if allowed
+     *  @return what it did, `null` if it was refused (the refusal is logged) */
+    fun tryScout(targetTileView: TileView): ReconDrones.ReconResult? = try {
+        ReconDrones.scout(unit, targetTileView.unwrap())
+    } catch (ex: ReconDrones.ReconException) {
+        Log.debug(OnlineLogTags.army, "UI scouting of %s (id %d) refused: %s", unit.name, unit.id, ex.message)
+        null
     }
     fun tryAirSweep(targetTileView: TileView): Boolean {
         AirInterception.airSweep(MapUnitCombatant(unit), targetTileView.unwrap())

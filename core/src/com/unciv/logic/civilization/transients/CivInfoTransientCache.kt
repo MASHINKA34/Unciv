@@ -209,6 +209,7 @@ class CivInfoTransientCache(val civInfo: Civilization) {
         }
 
         newViewableTiles.addAll(civInfo.espionageManager.getTilesVisibleViaSpies())
+        newViewableTiles.addAll(com.unciv.online.ReconDrones.getTilesVisibleViaRecon(civInfo)) // Unciv Online, stage 4
 
         civInfo.viewableTiles = newViewableTiles // to avoid concurrent modification problems
     }

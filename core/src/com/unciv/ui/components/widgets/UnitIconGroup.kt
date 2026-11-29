@@ -196,9 +196,16 @@ class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float) : NonTran
             unit.isExploring() -> ImageGetter.getImage("UnitActionIcons/Explore")
             unit.isAutomated() -> ImageGetter.getImage("UnitActionIcons/Automate")
             unit.action == UnitActionType.SetUp.value -> ImageGetter.getImage("UnitActionIcons/SetUp")
+            // Unciv Online, stage 4 - with a stand-in until the icons are drawn
+            unit.action == UnitActionType.Exercises.value -> getImageOrStandIn("UnitActionIcons/Exercises", "UnitActionIcons/Promote")
+            unit.action == UnitActionType.WorkOnProduction.value -> getImageOrStandIn("UnitActionIcons/WorkOnProduction", "StatIcons/Production")
             else -> null
         }
     }
+
+    /** Our icons are white silhouettes (the base ones are black): tinted black so they show on the white circle of the flag */
+    private fun getImageOrStandIn(fileName: String, standIn: String): Image =
+        ImageGetter.getImage(if (ImageGetter.imageExists(fileName)) fileName else standIn, Color.BLACK)
 
     fun highlightRed() {
         flagSelection.color = colorFromRGB(230, 0, 0)

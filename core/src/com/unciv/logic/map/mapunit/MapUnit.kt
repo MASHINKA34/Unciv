@@ -17,6 +17,7 @@ import com.unciv.logic.map.mapunit.movement.UnitMovement
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.Counter
 import com.unciv.models.UnitActionType
+import com.unciv.online.AirBases
 import com.unciv.models.ruleset.Ruleset
 import com.unciv.models.ruleset.tile.TileImprovement
 import com.unciv.models.ruleset.unique.*
@@ -304,6 +305,10 @@ class MapUnit : IsPartOfGameInfoSerialization {
     @Readonly fun isPreparingParadrop() = action == UnitActionType.Paradrop.value
     @Readonly fun isPreparingAirSweep() = action == UnitActionType.AirSweep.value
     @Readonly fun isSetUpForSiege() = action == UnitActionType.SetUp.value
+    /** Unciv Online, stage 4: see [com.unciv.online.UnitExercises] */
+    @Readonly fun isExercising() = action == UnitActionType.Exercises.value
+    /** Unciv Online, stage 4: see [com.unciv.online.ProductionWorkers] */
+    @Readonly fun isWorkingOnProduction() = action == UnitActionType.WorkOnProduction.value
 
     /**
      * @param includeOtherEscortUnit determines whether this method will also check if it's other escort unit is idle if it has one
@@ -318,7 +323,8 @@ class MapUnit : IsPartOfGameInfoSerialization {
                 !tile.isMarkedForCreatesOneImprovement()
         ) return false
         if (includeOtherEscortUnit && isEscorting() && !getOtherEscortUnit()!!.isIdle(false)) return false
-        return !(isFortified() || isExploring() || isSleeping() || isAutomated() || isMoving() || isGuarding())
+        return !(isFortified() || isExploring() || isSleeping() || isAutomated() || isMoving() || isGuarding()
+            || isExercising() || isWorkingOnProduction()) // Unciv Online, stage 4
     }
 
     @Readonly fun getUniques(): Sequence<Unique> = tempUniquesMap.getAllUniques()
@@ -1042,6 +1048,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
         // Check whether any civilians without military units are there.
         // Keep in mind that putInTile(), which calls this method,
         // might have already placed your military unit in this tile.
+        // Unciv Online, stage 4: an enemy entering a fort destroys the aircraft based there
+        if (!baseUnit.isAirUnit()) AirBases.onMilitaryUnitEntered(this, tile)
+
         val unguardedCivilian = tile.getUnguardedCivilian(this)
         // Capture Enemy Civilian Unit if you move on top of it
         if (isMilitary() && unguardedCivilian != null && civ.isAtWarWith(unguardedCivilian.civ)) {
@@ -1072,7 +1081,8 @@ class MapUnit : IsPartOfGameInfoSerialization {
         }
         // this check is here in order to not load the fresh built unit into carrier right after the build
         if (baseUnit.isAirUnit()){
-            if (!tile.isCityCenter()) isTransported = true
+            // Unciv Online, stage 4: based in an own fort, else on a carrier
+            if (!tile.isCityCenter()) isTransported = !AirBases.onAirUnitPutInTile(this, tile)
             else {
                 val currentUntransportedUnits = tile.getUnits().count { it.type.isAirUnit() && !it.isTransported }
                 // Tile units includes us, we were just added

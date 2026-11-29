@@ -20,6 +20,7 @@ import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.Stats
+import com.unciv.online.AirBases
 import com.unciv.ui.components.extensions.toPercent
 import com.unciv.utils.DebugUtils
 import yairm210.purity.annotations.LocalState
@@ -80,6 +81,11 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
             .filter { isVisible(it) }
             .map { toForeignMapUnitView(it) }
             .toList()
+    }
+    /** Unciv Online, stage 4: visible air units based (not carried) on this tile outside cities - in a fort, see [AirBases] */
+    @Readonly fun getBasedAirUnits(): List<ForeignMapUnitView> {
+        if (viewer == null) return emptyList()
+        return AirBases.getBasedUnits(tile).filter { isVisible(it) }.map { toForeignMapUnitView(it) }
     }
     @Readonly fun getCombatant(): CombatantView? {
         if (viewer == null) return null

@@ -497,6 +497,20 @@ enum class UniqueType(
     /** Unciv Online: see [com.unciv.online.RailwayGuns.getCapacity] */
     ShellCapacity("Holds up to [positiveAmount] loaded shells", UniqueTarget.Unit,
         docDescription = "How many shells of any types (see \"Fires [unit] shells...\") the unit can hold loaded. Without this unique it holds 1."),
+    /** Unciv Online (stage 4): see [com.unciv.online.ProductionWorkers] */
+    WorksOnCityProduction("Can work on the production of a city for [relativeAmount]% Production", UniqueTarget.Unit,
+        docDescription = "In the center of one of its own cities the unit gets the action \"Work on production\": while it stays there, " +
+            "the city gets the given Production bonus. Any other order or a move ends it. One civilian per tile, so one such unit per city."),
+    /** Unciv Online (stage 4): see [com.unciv.online.ArmyAssembly] */
+    AssemblesArmy("Can assemble an army with [positiveAmount] units of the [unit] upgrade line", UniqueTarget.Unit,
+        docDescription = "In own territory the unit gets the action \"Assemble an army\": it is consumed, and for every such unique the given number " +
+            "of units appear on the nearest free tiles - the newest unit of the upgrade line starting with the named unit whose technology is researched, " +
+            "replaced by the civilization's unique unit if it has one. A line without any researched unit gives nothing. The new units cannot move this turn."),
+    /** Unciv Online (stage 4): see [com.unciv.online.ReconDrones] */
+    ReconFlight("Can scout tiles in range, revealing a radius of [positiveAmount] for this and the next turn", UniqueTarget.Unit,
+        docDescription = "Air unit: once per turn it may scout any tile within its range without leaving its base, the tiles within the radius around the " +
+            "target are visible to its owner during this and the next turn. Any successful interception by a civilization at war with the owner destroys it, " +
+            "the scouting still happens."),
 
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
@@ -747,8 +761,12 @@ enum class UniqueType(
     NoFeatureRemovalNeeded("Does not need removal of [terrainFeature]", UniqueTarget.Improvement),
     RemovesFeaturesIfBuilt("Removes removable features when built", UniqueTarget.Improvement),
 
-    DefensiveBonus("Gives a defensive bonus of [relativeAmount]%", UniqueTarget.Improvement, 
+    DefensiveBonus("Gives a defensive bonus of [relativeAmount]%", UniqueTarget.Improvement,
         docDescription = "Does not accept unit-based conditionals"),
+    /** Unciv Online (stage 4): see [com.unciv.online.AirBases] */
+    AirBase("Can base up to [positiveAmount] air units", UniqueTarget.Improvement,
+        docDescription = "Own air units (aircraft, missiles, drones) may be based here as in a city, sharing the given number of places - " +
+            "only while the improvement is not pillaged and the tile is in the owner's territory. An enemy military unit entering the tile destroys them."),
     ImprovementMaintenance("Costs [amount] [stat] per turn when in your territory", UniqueTarget.Improvement), // Roads
     ImprovementAllMaintenance("Costs [amount] [stat] per turn", UniqueTarget.Improvement), // Roads
     DamagesAdjacentEnemyUnits("Adjacent enemy units ending their turn take [amount] damage", UniqueTarget.Improvement),

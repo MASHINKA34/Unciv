@@ -16,6 +16,7 @@ import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.UnitActionType
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.AirBases
 import com.unciv.ui.components.UnitMovementMemoryType
 import com.unciv.utils.Log
 import com.unciv.utils.getOrPut
@@ -550,7 +551,8 @@ class UnitMovement(val unit: MapUnit) {
         unit.mostRecentMoveType = UnitMovementMemoryType.UnitMoved
         val pathToLastReachableTile = distanceToTiles.getPathToTile(lastReachableTile)
 
-        if (unit.isFortified() || unit.isGuarding() || unit.isSetUpForSiege() || unit.isSleeping())
+        if (unit.isFortified() || unit.isGuarding() || unit.isSetUpForSiege() || unit.isSleeping()
+            || unit.isExercising() || unit.isWorkingOnProduction()) // Unciv Online, stage 4
             unit.action = null // un-fortify/un-setup/un-sleep after moving
 
         // If this unit is a carrier, keep record of its air payload whereabouts.
@@ -844,6 +846,9 @@ class UnitMovement(val unit: MapUnit) {
                 return null // if city is free - no problem, get in
         } // let's check whether it enters city on carrier now...
 
+        // Unciv Online, stage 4: an own fort (an improvement with "Can base up to [x] air units") with a free place
+        if (AirBases.canBaseAt(unit, tile)) return null
+
         if (tile.militaryUnit != null) {
             val unitAtDestination = tile.militaryUnit!!
             if (unitAtDestination.canTransport(unit)) return null
@@ -931,6 +936,10 @@ class UnitMovement(val unit: MapUnit) {
             // But not for Embarked Units capturing on Water
             if (!(unit.baseUnit.isLandUnit && tile.isWater && !unit.cache.canMoveOnWater)
                 && firstUnit.isCivilian() && unit.civ.isAtWarWith(firstUnit.civ))
+                return null
+            // Unciv Online, stage 4: aircraft based in an undefended fort do not stop an enemy military unit - entering destroys them
+            if (unit.isMilitary() && firstUnit.baseUnit.isAirUnit() && tile.militaryUnit == null && tile.civilianUnit == null
+                && AirBases.getBasedUnits(tile).isNotEmpty())
                 return null
             // Cannot enter hostile tile with any unit in there
             if (unit.civ.isAtWarWith(firstUnit.civ))

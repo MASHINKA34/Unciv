@@ -65,6 +65,16 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     }
 
     fun update() {
+        // Unciv Online, stage 4: a selected recon drone and a tile in its range - the scouting panel
+        val reconDrone = tryGetReconDrone()
+        if (reconDrone != null) {
+            val selectedTileView = worldScreen.mapHolder.selectedTile ?: return hide()
+            if (selectedTileView == reconDrone.getTile()) return hide()
+            if (reconDrone.getTile().aerialDistanceTo(selectedTileView) > reconDrone.getRange()) return hide()
+            simulateRecon(reconDrone, selectedTileView)
+            return showTable()
+        }
+
         val attackerUnitView = tryGetAttackerUnit()
         val attackerCityView = if (attackerUnitView == null) worldScreen.bottomUnitTable.selectedCity else null
         if (attackerUnitView == null && attackerCityView == null) return hide()
@@ -102,6 +112,10 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             simulateBattle(attacker, defender, attacker.getTile())
         }
 
+        showTable()
+    }
+
+    private fun showTable() {
         isVisible = true
         pack()
 
@@ -119,6 +133,43 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         setPosition(stage.width / 2 - width / 2, 5f)
+    }
+
+    /** Unciv Online, stage 4: the selected unit if it is an own recon drone */
+    @Readonly
+    private fun tryGetReconDrone(): MapUnitView? {
+        val unit = worldScreen.bottomUnitTable.selectedUnit ?: return null
+        if (unit.tryGetMapUnitView() == null) return null
+        return unit.takeIf { it.isReconDrone() }
+    }
+
+    /** Unciv Online, stage 4: "Scout" with a recon drone - the radius it reveals, the button or why it is grey */
+    private fun simulateRecon(droneView: MapUnitView, targetTileView: TileView) {
+        clear()
+        val nameWrapper = Table()
+        nameWrapper.add(UnitIconGroup(droneView, 25f)).padRight(5f)
+        nameWrapper.add(droneView.displayName().toLabel(hideIcons = true))
+        add(nameWrapper).row()
+        add("Reveals a radius of [${droneView.getReconRadius()}] around the target for this and the next turn".toLabel(fontSize = 14)).row()
+        addSeparator().pad(0f)
+        row().pad(5f)
+
+        val scoutButton = "Scout the area".toTextButton()
+        val reason = if (!worldScreen.isPlayersTurn) "Available only in your turn" else droneView.getCannotScoutReason(targetTileView)
+        if (reason != null) {
+            add(reason.toLabel(Color.ORANGE, 14)).row()
+            scoutButton.disable()
+            scoutButton.label.color = Color.GRAY
+        } else {
+            scoutButton.onClick(UncivSound.Whoosh) {
+                droneView.tryScout(targetTileView)
+                worldScreen.mapHolder.removeUnitActionOverlay()
+                worldScreen.shouldUpdate = true
+                worldScreen.clearUndoCheckpoints()
+            }
+        }
+        add(scoutButton)
+        row()
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */

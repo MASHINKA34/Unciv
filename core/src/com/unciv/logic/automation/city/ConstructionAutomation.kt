@@ -16,6 +16,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.Building
 import com.unciv.online.RailwayGuns
+import com.unciv.online.ReconDrones
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.MilestoneType
@@ -54,6 +55,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
     private fun shouldAvoidConstruction (construction: IConstruction): Boolean {
         val stateForConditionals = cityState
         if (construction is BaseUnit && (RailwayGuns.firesShells(construction) || construction.name in shellUnitNames)) return true
+        if (construction is BaseUnit && ReconDrones.aiShouldAvoid(construction)) return true // Unciv Online, stage 4
         for (toAvoid in constructionsToAvoid) {
             if (construction is Building && construction.matchesFilter(toAvoid, stateForConditionals))
                 return true

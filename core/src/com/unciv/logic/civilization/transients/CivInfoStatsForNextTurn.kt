@@ -149,7 +149,7 @@ class CivInfoStatsForNextTurn(val civInfo: Civilization) {
     fun getUnitSupply(): Int {
         /* TotalSupply = BaseSupply + NumCities*modifier + Population*modifier
         * In civ5, it seems population modifier is always 0.5, so i hardcoded it down below */
-        var supply = getBaseUnitSupply() + getUnitSupplyFromCities() + getUnitSupplyFromPop()
+        var supply = getBaseUnitSupply() + getUnitSupplyFromCities() + getUnitSupplyFromPop() + getUnitSupplyFromBuildings()
 
         if (civInfo.isMajorCiv && civInfo.playerType == PlayerType.AI)
             supply = (supply*(1f + civInfo.getDifficulty().aiUnitSupplyModifier)).toInt()
@@ -179,6 +179,24 @@ class CivInfoStatsForNextTurn(val civInfo: Civilization) {
         }
         return totalSupply.toInt()
     }
+
+    /**
+     * Unciv Online (stage 4, Supply Depot): [UniqueType.UnitSupplyPerPop] with a local effect ("in this city") on a building.
+     * Such uniques are left out of the civ-wide uniques, so before this they gave nothing; now each one counts the
+     * population of its own city only - whole groups of `params[1]` citizens.
+     */
+    @Readonly
+    fun getUnitSupplyFromBuildings(): Int {
+        var totalSupply = 0.0
+        for (city in civInfo.cities) {
+            city.forEachLocalMatchingUnique(UniqueType.UnitSupplyPerPop) { unique ->
+                if (city.matchesFilter(unique.params[2]))
+                    totalSupply += unique.params[0].toDouble() * (city.population.population / unique.params[1].toInt())
+            }
+        }
+        return totalSupply.toInt()
+    }
+
     @Readonly fun getUnitSupplyDeficit(): Int = max(0,civInfo.units.getCivUnitsSize() - getUnitSupply())
 
     /** Per each supply missing, a player gets -10% production. Capped at -70%. */

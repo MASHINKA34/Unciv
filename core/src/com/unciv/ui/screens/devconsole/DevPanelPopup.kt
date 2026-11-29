@@ -271,6 +271,7 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         add(describeSelectedTile().toLabel().apply { wrap = true }).width(stageWidth()).colspan(2).row()
         add(actionButton("Remove improvement") { panelActions.removeImprovement(requireTile()) }).colspan(2).row()
         add(actionButton("Lay / remove railroad") { panelActions.toggleRailroad(requireTile()) }).colspan(2).row()
+        add(actionButton("Build / remove fort") { panelActions.toggleFort(requireTile()) }).colspan(2).row()
     }
 
     private fun buildConsoleTab() = with(content) {

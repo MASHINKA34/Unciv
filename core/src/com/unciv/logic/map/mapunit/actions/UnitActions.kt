@@ -10,7 +10,11 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.UnitAction
 import com.unciv.models.UnitActionType
+import com.unciv.online.ArmyAssembly
+import com.unciv.online.ProductionWorkers
 import com.unciv.online.RailwayGuns
+import com.unciv.online.ReconDrones
+import com.unciv.online.UnitExercises
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
 
@@ -91,7 +95,11 @@ object UnitActions {
         UnitActionType.AddInCapital to UnitActionsFromUniques::getAddInCapitalActions,
         UnitActionType.GiftUnit to UnitActions::getGiftActions,
         UnitActionType.Pillage to UnitActionsPillage::getPillageActions,
-        UnitActionType.LoadShell to RailwayGuns::getLoadShellActions
+        UnitActionType.LoadShell to RailwayGuns::getLoadShellActions,
+        // Unciv Online, stage 4
+        UnitActionType.Exercises to UnitExercises::getExercisesActions,
+        UnitActionType.WorkOnProduction to ProductionWorkers::getWorkOnProductionActions,
+        UnitActionType.AssembleArmy to ArmyAssembly::getAssembleArmyActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit) {
@@ -255,6 +263,7 @@ object UnitActions {
 
     private suspend fun SequenceScope<UnitAction>.addAutomateActions(unit: MapUnit) {
         if (unit.isAutomated()) return
+        if (ReconDrones.isReconDrone(unit)) return // Unciv Online, stage 4: flown by hand only
         yield(UnitAction(UnitActionType.Automate,
             isCurrentAction = unit.isAutomated(),
             action = {

@@ -15,6 +15,8 @@ import com.unciv.logic.trade.TradeEvaluation
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.ruleset.unique.endTurn
+import com.unciv.online.ProductionWorkers
+import com.unciv.online.ReconDrones
 import com.unciv.models.stats.Stats
 import com.unciv.ui.components.MayaCalendar
 import com.unciv.ui.screens.worldscreen.status.NextTurnProgress
@@ -60,6 +62,7 @@ class TurnManager(val civInfo: Civilization) {
                 MayaCalendar.startTurnForMaya(civInfo)
         }
 
+        ReconDrones.startTurn(civInfo) // Unciv Online, stage 4: drop the areas scouted by drones the turn before last
         civInfo.cache.updateViewableTiles() // adds explored tiles so that the units will be able to perform automated actions better
         civInfo.cache.updateCitiesConnectedToCapital()
         startTurnFlags()
@@ -338,6 +341,7 @@ class TurnManager(val civInfo: Civilization) {
         // a city can be removed while iterating (if it's being razed) so we need to iterate over a copy - sorting does one
         for (city in civInfo.cities.sortedByDescending { it.isBeingRazed }) {
             progressBar?.increment()
+            ProductionWorkers.refreshCityStatsIfChanged(city) // Unciv Online, stage 4: a worker may have left the city
             CityTurnManager(city).endTurn()
         }
 

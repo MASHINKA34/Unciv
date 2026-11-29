@@ -14,6 +14,7 @@ import com.unciv.testing.TestGame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -184,6 +185,23 @@ class DeveloperModeTests {
         assertTrue(friend.devNotifications().last().text.endsWith("[removed the railroad at [1,1]]"))
 
         assertThrows(DevPanelActions.DevPanelException::class.java) { actions.toggleRailroad(game.getTile(HexCoord.Zero)) }
+    }
+
+    @Test
+    fun `a fort is built and removed without the technology`() {
+        val tile = game.getTile(1, 1)
+        assertFalse(player.tech.isResearched("Engineering"))
+
+        assertTrue(actions.toggleFort(tile))
+        assertEquals("Fort", tile.improvement)
+        assertEquals(4, com.unciv.online.AirBases.getCapacity(tile))
+        assertTrue(friend.devNotifications().last().text.endsWith("[built a fort at [1,1]]"))
+
+        assertFalse(actions.toggleFort(tile))
+        assertNull(tile.improvement)
+        assertTrue(friend.devNotifications().last().text.endsWith("[removed the fort at [1,1]]"))
+
+        assertThrows(DevPanelActions.DevPanelException::class.java) { actions.toggleFort(game.getTile(HexCoord.Zero)) }
     }
 
     @Test

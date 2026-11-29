@@ -114,5 +114,11 @@ enum class UnitActionType(val value: String) {
     Skip("Skip turn"),
     AddInCapital("Add in capital"),
     /** Unciv Online: a shell unit is loaded into an adjacent railway gun, see [com.unciv.online.RailwayGuns.getLoadShellActions] */
-    LoadShell("Load the shell")
+    LoadShell("Load the shell"),
+    /** Unciv Online (stage 4): a military land unit trains in place, see [com.unciv.online.UnitExercises] */
+    Exercises("Exercises"),
+    /** Unciv Online (stage 4): a worker stays in a city center for a Production bonus, see [com.unciv.online.ProductionWorkers] */
+    WorkOnProduction("Work on production"),
+    /** Unciv Online (stage 4): a great general is replaced by an army, see [com.unciv.online.ArmyAssembly] */
+    AssembleArmy("Assemble an army")
 }

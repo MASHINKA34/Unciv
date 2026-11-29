@@ -42,7 +42,9 @@ class TileLayerUnitFlag(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup
 
             // Display air unit table for carriers/transports
             val airUnits = unit.getTile().getVisibleUnits().filter { it.isAirUnit() }
-            if (!unit.getTile().isCityCenter() && airUnits.any { unit.isTransportTypeOf(it) }) {
+            // Unciv Online, stage 4: also for the air units based in a fort
+            val basedInFort = unit.getTile().getBasedAirUnits().isNotEmpty()
+            if (!unit.getTile().isCityCenter() && (basedInFort || airUnits.any { unit.isTransportTypeOf(it) })) {
                 val table = getAirUnitTable(unit, airUnits.size)
                 newIcon.addActor(table)
                 table.toBack()
@@ -112,7 +114,9 @@ class TileLayerUnitFlag(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup
         val isMilitaryShown = isViewable
 
         civilianUnitIcon = newUnitIcon(0, tileGroup.tileView.civilianUnit, isCivilianShown, viewingCiv)
-        militaryUnitIcon = newUnitIcon(1, tileGroup.tileView.militaryUnit, isMilitaryShown, viewingCiv)
+        // Unciv Online, stage 4: without a military unit, a fort shows its first based air unit (with the count)
+        val militaryOrBasedAirUnit = tileGroup.tileView.militaryUnit ?: tileGroup.tileView.getBasedAirUnits().firstOrNull()
+        militaryUnitIcon = newUnitIcon(1, militaryOrBasedAirUnit, isMilitaryShown, viewingCiv)
     }
 
     override fun doUpdate(viewingCiv: CivView?) {

@@ -31,6 +31,7 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
 
     companion object {
         const val NOTIFICATION_ICON = "OtherIcons/Settings"
+        const val FORT = "Fort"
     }
 
     private val ruleset get() = gameInfo.ruleset
@@ -229,6 +230,25 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         if (laid) record("laid a railroad at [${tile.label()}]", tile, "toggleRailroad tile=${tile.position} before=$before pillaged=${tile.roadIsPillaged} -> Railroad")
         else record("removed the railroad at [${tile.label()}]", tile, "toggleRailroad tile=${tile.position} before=$before -> None")
         return laid
+    }
+
+    /**
+     * Stage 4: puts a Fort (an air base for 4 air units, see [AirBases]) on [tile], or removes it if the tile has one.
+     * Works without the Engineering technology and replaces any other improvement.
+     * @return `true` if a Fort was put, `false` if it was removed
+     */
+    fun toggleFort(tile: Tile): Boolean {
+        if (!tile.isLand) fail("A fort cannot be built on water", "toggleFort tile=${tile.position}: water")
+        if (tile.isCityCenter()) fail("The city center cannot be changed this way", "toggleFort tile=${tile.position}: city center")
+        if (gameInfo.ruleset.tileImprovements[FORT] == null) fail("There is no Fort in this ruleset", "toggleFort: no $FORT")
+        val before = tile.improvement
+        val put = before != FORT
+        if (put) tile.setImprovement(FORT, tile.getOwner() ?: actor)
+        else tile.removeImprovement()
+        tile.getCity()?.reassignPopulation()
+        if (put) record("built a fort at [${tile.label()}]", tile, "toggleFort tile=${tile.position} before=$before -> $FORT, airBaseCapacity=${AirBases.getCapacity(tile)}")
+        else record("removed the fort at [${tile.label()}]", tile, "toggleFort tile=${tile.position} before=$before -> none, based air units left=${AirBases.getBasedUnits(tile).size}")
+        return put
     }
 
     //endregion

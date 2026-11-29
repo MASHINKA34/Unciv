@@ -773,5 +773,9 @@
 	{	// For barbarian water units
 		"name": "Unable to pillage tiles",
 		"uniques": ["Unable to pillage tiles"]
+	},
+	{	// Unciv Online, stage 4: status of a unit holding exercises and for 2 turns after (UnitExercises), never chosen as a promotion
+		"name": "Exercises",
+		"uniques": ["[-10]% Strength", "Will not be displayed in Civilopedia"]
 	}
 ]

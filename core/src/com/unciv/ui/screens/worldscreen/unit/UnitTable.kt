@@ -250,11 +250,16 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
             else -> null
         }
 
+        // Unciv Online, stage 4: air units based in a fort are selected by tapping the tile, after its other units, one by one
+        val basedAirUnits = selectedTileView.getBasedAirUnits().filter { it.isOwnedByViewer() || civView.isSpectator() }
+        val curBasedIndex = basedAirUnits.indexOfFirst { it == curUnit }
+
         nextUnitView = when {
-            curUnit == null -> priorityUnit
+            curBasedIndex >= 0 -> basedAirUnits.getOrNull(curBasedIndex + 1)
+            curUnit == null -> priorityUnit ?: basedAirUnits.firstOrNull()
             curUnit == civUnit && milUnit != null && milUnit.isEligible() -> null
             curUnit == milUnit && civUnit != null && civUnit.isEligible() -> civUnit
-            else -> priorityUnit
+            else -> priorityUnit ?: basedAirUnits.firstOrNull()
         }
 
         // Cache the city once - the underlying tile is live, shared state that can be mutated by
