@@ -231,18 +231,21 @@ class MapUnitView internal constructor(
         Nuke.NUKE(MapUnitCombatant(unit), targetTileView.unwrap())
         return true
     }
-    // Unciv Online: railway guns firing stockpiled shells, see [RailwayGuns]
+    // Unciv Online: railway guns firing loaded shells, see [RailwayGuns]
     @Readonly fun firesShells(): Boolean = RailwayGuns.firesShells(unit)
-    /** `true` if some shell could be fired now (shell in stock, attacks left, Railroad connection if needed) */
+    /** `true` if some shell could be fired now (a shell is loaded and attacks are left) */
     @Readonly fun canFireAnyShell(): Boolean = RailwayGuns.canFireAnyShell(unit)
-    /** Explored tiles in range this unit may fire shells at (shells in stock and the Railroad connection not checked) */
+    /** Explored tiles in range this unit may fire shells at (loaded shells not checked) */
     @Readonly fun getTilesInShellFireRange(): List<TileView> =
         RailwayGuns.getTilesInFireRange(unit).map { gameView.tileMapView.getTile(it) }
-    /** Every shell this unit fires, with the stock and why it cannot be fired at [targetTileView] right now (`null` if it can) */
-    @Readonly fun getShellFireOptions(targetTileView: TileView): List<ShellFireOption> =
+    /** How many shells of any types this gun holds at most, and holds now */
+    @Readonly fun getShellCapacity(): Int = RailwayGuns.getCapacity(unit)
+    @Readonly fun getLoadedShellCount(): Int = RailwayGuns.getLoadedCount(unit)
+    /** Every shell this unit fires, with how many are loaded and why it cannot be fired at [targetTileView] right now (`null` if it can) */
+    @Readonly fun getShellFireOptions(targetTileView: TileView? = null): List<ShellFireOption> =
         RailwayGuns.getShells(unit).map { shell ->
-            ShellFireOption(shell.name, shell.strength, shell.blastRadius, unit.civ.getResourceAmount(shell.resource),
-                RailwayGuns.getCannotFireReason(unit, shell, targetTileView.unwrap()))
+            ShellFireOption(shell.name, shell.strength, shell.blastRadius, RailwayGuns.getLoaded(unit, shell.name),
+                targetTileView?.let { RailwayGuns.getCannotFireReason(unit, shell, it.unwrap()) })
         }
     /** Fires [shellName] at [targetTileView] if [getShellFireOptions] allows it
      *  @return what the shot did, `null` if it was refused (the refusal is logged) */
@@ -250,7 +253,7 @@ class MapUnitView internal constructor(
         val shell = RailwayGuns.getShell(unit, shellName) ?: return null
         return try {
             RailwayGuns.fire(unit, shell, targetTileView.unwrap())
-        } catch (ex: RailwayGuns.CannotFireException) {
+        } catch (ex: RailwayGuns.RailwayGunException) {
             // The reason and the gun's state are already logged by RailwayGuns.fire
             Log.debug(OnlineLogTags.railwayGuns, "UI shot of %s (id %d) with %s refused: %s", unit.name, unit.id, shellName, ex.message)
             null
@@ -338,7 +341,7 @@ class MapUnitView internal constructor(
 @Readonly fun MapUnitView.getNukeBlastRadius(): Int =
     getMatchingUniques(UniqueType.BlastRadius).firstOrNull()?.params?.get(0)?.toInt() ?: 2
 
-/** Unciv Online: one shell a railway gun can fire at a target tile, see [MapUnitView.getShellFireOptions] */
-class ShellFireOption(val shellName: String, val strength: Int, val blastRadius: Int, val stock: Int,
-                      /** Translatable reason the shell cannot be fired now, `null` if it can */
+/** Unciv Online: one shell a railway gun can fire, see [MapUnitView.getShellFireOptions] */
+class ShellFireOption(val shellName: String, val strength: Int, val blastRadius: Int, val loaded: Int,
+                      /** Translatable reason the shell cannot be fired at the asked tile now, `null` if it can (or no tile was asked) */
                       val cannotFireReason: String?)

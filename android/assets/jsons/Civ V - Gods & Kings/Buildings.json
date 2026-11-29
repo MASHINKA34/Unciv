@@ -21,6 +21,18 @@
 		"maintenance": 1,
 		"uniques": ["Destroyed when the city is captured"]
 	},
+	// Unciv Online: Soviet Union (stage 3)
+	{
+		"name": "Statue of Lenin",
+		"replaces": "Monument",
+		"uniqueTo": "Soviet Union",
+		"culture": 2,
+		"production": 1,
+		"cost": 40,
+		"hurryCostModifier": 40,
+		"maintenance": 1,
+		"uniques": ["Destroyed when the city is captured"]
+	},
 	// Unciv Online
 	{
 		"name": "Hookah Lounge",
@@ -29,25 +41,6 @@
 		"uniques": ["Can be constructed repeatedly",
 					"Provides [1] [Hookahs]",
 					"Comment [Can be built in the same city again and again. Each Hookah Lounge gives 1 hookah, and each hookah gives +1 Happiness. Hookahs can be sold and bought]"]
-	},
-	// Unciv Online: shells for the Soviet TM Railway Gun (stage 3)
-	{
-		"name": "High-Explosive Shell Batch",
-		"uniqueTo": "Soviet Union",
-		"cost": 120,
-		"requiredTech": "Dynamite",
-		"uniques": ["Can be constructed repeatedly", "Unsellable",
-					"Instantly provides [2] [High-Explosive Shell]",
-					"Comment [Can be built in the same city again and again. Each batch adds 2 High-Explosive Shells to the national stockpile for the TM Railway Gun]"]
-	},
-	{
-		"name": "Cluster Shell Batch",
-		"uniqueTo": "Soviet Union",
-		"cost": 150,
-		"requiredTech": "Dynamite",
-		"uniques": ["Can be constructed repeatedly", "Unsellable",
-					"Instantly provides [2] [Cluster Shell]",
-					"Comment [Can be built in the same city again and again. Each batch adds 2 Cluster Shells to the national stockpile for the TM Railway Gun]"]
 	},
 	// Unciv Online: given to every city of the developer mode "debug world", never built normally
 	{

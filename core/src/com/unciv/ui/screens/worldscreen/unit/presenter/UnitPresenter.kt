@@ -112,6 +112,15 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                 )
             }
 
+            // Unciv Online: shells loaded into a railway gun - an icon and count per kind, then loaded/capacity
+            if (unit.firesShells()) {
+                for (option in unit.getShellFireOptions()) {
+                    descriptionTable.add(ImageGetter.getConstructionPortrait(option.shellName, 20f))
+                    descriptionTable.add(option.loaded.tr()).padRight(5f)
+                }
+                descriptionTable.add("${unit.getLoadedShellCount()}/${unit.getShellCapacity()}".toLabel()).padRight(10f)
+            }
+
             if (baseUnit.religiousStrength > 0) {
                 descriptionTable.add(ImageGetter.getStatIcon("ReligiousStrength")).size(20f)
                 descriptionTable.add((baseUnit.religiousStrength - unit.religiousStrengthLost).tr())

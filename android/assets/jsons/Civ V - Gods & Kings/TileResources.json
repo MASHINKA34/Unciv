@@ -518,26 +518,5 @@
 					"Excluded from map editor",
 					"Doesn't generate naturally",
 					"Comment [Each Hookah Lounge built gives 1 hookah. Each hookah gives +1 Happiness. Hookahs can be given to other civilizations in a trade]"]
-	},
-	// Unciv Online: national stockpiles of shells for the Soviet TM Railway Gun (stage 3)
-	{
-		"name": "High-Explosive Shell",
-		"resourceType": "Strategic",
-		"revealedBy": "Dynamite",
-		"uniques": ["Stockpiled", "Cannot be traded",
-					"Not shown on world screen <for [non-[Soviet Union]] Civilizations>",
-					"Excluded from map editor",
-					"Doesn't generate naturally",
-					"Comment [Produced by the High-Explosive Shell Batch. Each shot of the TM Railway Gun spends 1 shell: a Strength 60 hit on one tile]"]
-	},
-	{
-		"name": "Cluster Shell",
-		"resourceType": "Strategic",
-		"revealedBy": "Dynamite",
-		"uniques": ["Stockpiled", "Cannot be traded",
-					"Not shown on world screen <for [non-[Soviet Union]] Civilizations>",
-					"Excluded from map editor",
-					"Doesn't generate naturally",
-					"Comment [Produced by the Cluster Shell Batch. Each shot of the TM Railway Gun spends 1 shell: a Strength 30 hit on every tile within 1 tile of the target]"]
 	}
 ]

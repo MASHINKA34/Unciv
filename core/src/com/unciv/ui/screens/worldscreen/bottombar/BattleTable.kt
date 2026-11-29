@@ -439,6 +439,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
         attackerNameWrapper.add(attacker.getCombatantName().toLabel(hideIcons = true))
         val options = attackerView.getShellFireOptions(targetTileView)
+        attackerNameWrapper.add(" ${attackerView.getLoadedShellCount()}/${attackerView.getShellCapacity()}".toLabel()).padLeft(5f)
         add(attackerNameWrapper).colspan(options.size.coerceAtLeast(1)).row()
         if (!targetTileView.isVisible())
             add("The target is not visible: you will only learn how many targets were hit".toLabel(fontSize = 14))
@@ -450,7 +451,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         for (option in options) {
             val column = Table()
             column.defaults().pad(2f)
-            column.add("[${option.shellName}]: [${option.stock}] in stock".toLabel(hideIcons = true)).row()
+            column.add("[${option.shellName}]: loaded [${option.loaded}]".toLabel(hideIcons = true)).row()
             column.add("Strength [${option.strength}], blast radius [${option.blastRadius}]".toLabel(fontSize = 14)).row()
             // Only enemies at war are hit, so only those are counted
             val visibleTargets = targetTileView.getExploredTilesInDistance(option.blastRadius)

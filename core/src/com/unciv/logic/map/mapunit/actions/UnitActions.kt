@@ -10,6 +10,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.UnitAction
 import com.unciv.models.UnitActionType
+import com.unciv.online.RailwayGuns
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
 
@@ -89,7 +90,8 @@ object UnitActions {
         UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions,
         UnitActionType.AddInCapital to UnitActionsFromUniques::getAddInCapitalActions,
         UnitActionType.GiftUnit to UnitActions::getGiftActions,
-        UnitActionType.Pillage to UnitActionsPillage::getPillageActions
+        UnitActionType.Pillage to UnitActionsPillage::getPillageActions,
+        UnitActionType.LoadShell to RailwayGuns::getLoadShellActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit) {

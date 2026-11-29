@@ -112,5 +112,7 @@ enum class UnitActionType(val value: String) {
     EnhanceReligion("Enhance a Religion"),
     GiftUnit("Gift unit"),
     Skip("Skip turn"),
-    AddInCapital("Add in capital")
+    AddInCapital("Add in capital"),
+    /** Unciv Online: a shell unit is loaded into an adjacent railway gun, see [com.unciv.online.RailwayGuns.getLoadShellActions] */
+    LoadShell("Load the shell")
 }

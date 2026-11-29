@@ -488,15 +488,15 @@ enum class UniqueType(
     AttackAcrossRiver("Eliminates combat penalty for attacking over a river", UniqueTarget.Unit),
 
     /** Unciv Online: see [com.unciv.online.RailwayGuns] */
-    FiresShells("Fires [stockpiledResource] shells with [positiveAmount] Strength and blast radius [nonNegativeAmount] at any explored tile in range", UniqueTarget.Unit,
+    FiresShells("Fires [unit] shells with [positiveAmount] Strength and blast radius [nonNegativeAmount] at any explored tile in range", UniqueTarget.Unit,
         docDescription = "The unit makes no normal attacks. Instead it may fire at any explored tile within its range, visible or not, " +
-            "spending 1 of the stockpiled resource per shot. Every combatant of a civilization at war with it (and barbarians) " +
+            "spending 1 loaded shell of that type per shot. A shell is a unit of the named type: it is loaded into the gun from the same or an adjacent tile " +
+            "(\"Load the shell\" action), which removes the shell unit. Every combatant of a civilization at war with the gun's owner (and barbarians) " +
             "within the blast radius of the target tile is hit as by a ranged attack of the given Strength; " +
             "own and neutral units and cities are not affected. Several uniques give several shell types to choose from."),
-    /** Unciv Online: see [com.unciv.online.RailwayGuns.isConnectedToOwnCityByRailroad] */
-    FiringRequiresRailroadConnection("Can only fire when connected to one of your cities by Railroad", UniqueTarget.Unit,
-        docDescription = "Shells (see \"Fires [stockpiledResource] shells...\") can only be fired while the unit's tile is linked to one of its civilization's cities " +
-            "by unpillaged Railroad tiles, through territory a city connection could pass."),
+    /** Unciv Online: see [com.unciv.online.RailwayGuns.getCapacity] */
+    ShellCapacity("Holds up to [positiveAmount] loaded shells", UniqueTarget.Unit,
+        docDescription = "How many shells of any types (see \"Fires [unit] shells...\") the unit can hold loaded. Without this unique it holds 1."),
 
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),

@@ -204,7 +204,9 @@ enum class UiUnitActionType private constructor(
     Skip(UnitActionType.Skip, portrait("Skip"), uncivSound = UncivSound.Silent, useFrequency = 0f),
     ShowAdditionalActions("Show more", portrait("ShowMore"), false, useFrequency = 0f),
     HideAdditionalActions("Back", portrait("HideMore"), false, page = 1, useFrequency = 0f),
-    AddInCapital(UnitActionType.AddInCapital, portrait("AddInCapital"), uncivSound = UncivSound.Chimes, useFrequency = 80f)
+    AddInCapital(UnitActionType.AddInCapital, portrait("AddInCapital"), uncivSound = UncivSound.Chimes, useFrequency = 80f),
+    // Unciv Online: shell unit into a railway gun
+    LoadShell(UnitActionType.LoadShell, portrait("LoadShell"), uncivSound = UncivSound.Setup, useFrequency = 95f)
     ;
 
     /** For types backed by a logic [UnitActionType] */

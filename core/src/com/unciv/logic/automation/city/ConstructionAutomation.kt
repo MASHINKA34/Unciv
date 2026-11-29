@@ -47,14 +47,13 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
     private val constructionsToAvoid = personality.getMatchingUniques(UniqueType.WillNotBuild, cityState)
         .map{ it.params[0] }
     
-    /** Unciv Online: resources the railway guns fire - the AI builds neither those guns nor the shell batches */
-    private val shellResourceNames = RailwayGuns.getShellResourceNames(city.getRuleset())
+    /** Unciv Online: units the railway guns fire - the AI builds neither those guns nor their shells (it cannot load them) */
+    private val shellUnitNames = RailwayGuns.getShellUnitNames(city.getRuleset())
 
     @Readonly
     private fun shouldAvoidConstruction (construction: IConstruction): Boolean {
         val stateForConditionals = cityState
-        if (construction is BaseUnit && RailwayGuns.firesShells(construction)) return true
-        if (construction is Building && RailwayGuns.isShellBatch(construction, shellResourceNames)) return true
+        if (construction is BaseUnit && (RailwayGuns.firesShells(construction) || construction.name in shellUnitNames)) return true
         for (toAvoid in constructionsToAvoid) {
             if (construction is Building && construction.matchesFilter(toAvoid, stateForConditionals))
                 return true

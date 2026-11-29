@@ -1815,7 +1815,28 @@
 			"Never appears as a Barbarian unit",
 			"Fires [High-Explosive Shell] shells with [60] Strength and blast radius [0] at any explored tile in range",
 			"Fires [Cluster Shell] shells with [30] Strength and blast radius [1] at any explored tile in range",
-			"Can only fire when connected to one of your cities by Railroad"],
+			"Holds up to [3] loaded shells"],
 		"attackSound": "artillery"
+	},
+	// Shells for the TM Railway Gun: brought to the gun and loaded into it (unit action "Load the shell")
+	{
+		"name": "High-Explosive Shell",
+		"unitType": "Civilian",
+		"uniqueTo": "Soviet Union",
+		"movement": 2,
+		"cost": 60,
+		"requiredTech": "Dynamite",
+		"uniques": ["Uncapturable", "[-100]% maintenance costs", "Never appears as a Barbarian unit",
+			"Comment [Bring it to the TM Railway Gun and load it from the same or an adjacent tile: one shot, a Strength 60 hit on one tile]"]
+	},
+	{
+		"name": "Cluster Shell",
+		"unitType": "Civilian",
+		"uniqueTo": "Soviet Union",
+		"movement": 2,
+		"cost": 75,
+		"requiredTech": "Dynamite",
+		"uniques": ["Uncapturable", "[-100]% maintenance costs", "Never appears as a Barbarian unit",
+			"Comment [Bring it to the TM Railway Gun and load it from the same or an adjacent tile: one shot, a Strength 30 hit on every tile within 1 tile of the target]"]
 	}
 ]

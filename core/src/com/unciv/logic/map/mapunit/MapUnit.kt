@@ -87,6 +87,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
     // New - track only *how many have been used*, derive max from uniques, left = max - used
     var abilityToTimesUsed: HashMap<String, Int> = hashMapOf()
 
+    /** Unciv Online: shells loaded into a railway gun, shell unit name to count - see [com.unciv.online.RailwayGuns] */
+    var loadedShells: HashMap<String, Int> = hashMapOf()
+
     var religion: String? = null
     var religiousStrengthLost = 0
 
@@ -229,6 +232,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.promotions = promotions.clone(toReturn)
         toReturn.isTransported = isTransported
         toReturn.abilityToTimesUsed = HashMap(abilityToTimesUsed)
+        toReturn.loadedShells = HashMap(loadedShells)
         toReturn.religion = religion
         toReturn.religiousStrengthLost = religiousStrengthLost
         toReturn.movementMemories = movementMemories.copy()

@@ -130,26 +130,39 @@ class SovietUnionTests {
     }
 
     @Test
-    fun `the AI builds neither the TM gun nor the shell batches`() {
-        val shells = RailwayGuns.getShellResourceNames(game.ruleset)
-        assertEquals(setOf("High-Explosive Shell", "Cluster Shell"), shells)
+    fun `shells are soviet civilian units the AI does not build`() {
+        assertEquals(setOf("High-Explosive Shell", "Cluster Shell"), RailwayGuns.getShellUnitNames(game.ruleset))
         assertTrue(RailwayGuns.firesShells(game.ruleset.units["TM Railway Gun"]!!))
         assertFalse(RailwayGuns.firesShells(game.ruleset.units["Railway Battery"]!!))
-        assertTrue(RailwayGuns.isShellBatch(game.ruleset.buildings["High-Explosive Shell Batch"]!!, shells))
-        assertTrue(RailwayGuns.isShellBatch(game.ruleset.buildings["Cluster Shell Batch"]!!, shells))
-        assertFalse(RailwayGuns.isShellBatch(game.ruleset.buildings["Hookah Lounge"]!!, shells))
-        assertFalse(RailwayGuns.isShellBatch(game.ruleset.buildings["Monument"]!!, shells))
+        for ((name, cost) in listOf("High-Explosive Shell" to 60, "Cluster Shell" to 75)) {
+            val shell = game.ruleset.units[name]!!
+            assertEquals(name, "Soviet Union", shell.uniqueTo)
+            assertTrue(name, shell.isCivilian())
+            assertEquals(name, cost, shell.cost)
+            assertEquals(name, "Dynamite", shell.requiredTech)
+            assertTrue(name, shell.hasUnique(UniqueType.Uncapturable))
+        }
+        // No shell resources or shell batches any more (changed 2026-11-28)
+        assertFalse(game.ruleset.tileResources.containsKey("High-Explosive Shell"))
+        assertFalse(game.ruleset.buildings.keys.any { "Shell" in it })
     }
 
     @Test
-    fun `a shell batch adds 2 shells every time it is built and cannot be sold`() {
+    fun `the statue of lenin replaces the monument with one more production`() {
+        assertEquals("Statue of Lenin", soviets.getEquivalentBuilding("Monument").name)
+        assertEquals("Monument", other.getEquivalentBuilding("Monument").name)
+        val statue = game.ruleset.buildings["Statue of Lenin"]!!
+        val monument = game.ruleset.buildings["Monument"]!!
+        assertEquals(monument.culture, statue.culture, 0.01f)
+        assertEquals(monument.production + 1, statue.production, 0.01f)
+        assertEquals(monument.cost, statue.cost)
+        assertEquals(monument.maintenance, statue.maintenance)
+
         val city = game.addCity(soviets, game.getTile(HexCoord.Zero))
-        val batch = game.ruleset.buildings["High-Explosive Shell Batch"]!!
-        assertTrue(batch.isRepeatable())
-        assertTrue(batch.hasUnique(UniqueType.Unsellable))
-        city.cityConstructions.completeConstruction(batch)
-        city.cityConstructions.completeConstruction(batch)
-        assertEquals(4, soviets.getResourceAmount("High-Explosive Shell"))
-        assertEquals(2, city.cityConstructions.getBuiltCount(batch.name))
+        city.cityStats.update()
+        val productionBefore = city.cityStats.baseStatTree.totalStats.production
+        city.cityConstructions.addBuilding(statue)
+        city.cityStats.update()
+        assertEquals(1f, city.cityStats.baseStatTree.totalStats.production - productionBefore, 0.01f)
     }
 }
