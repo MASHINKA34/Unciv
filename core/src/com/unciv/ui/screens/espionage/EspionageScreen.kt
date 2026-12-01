@@ -16,6 +16,7 @@ import com.unciv.logic.civilization.diplomacy.DiplomacyFlags
 import com.unciv.models.Spy
 import com.unciv.models.SpyAction
 import com.unciv.models.translations.tr
+import com.unciv.online.SpyOperations
 import com.unciv.ui.components.SmallButtonStyle
 import com.unciv.ui.components.extensions.addCapitalIndicator
 import com.unciv.ui.components.extensions.disable
@@ -191,8 +192,14 @@ class EspionageScreen(val civInfo: Civilization, val worldScreen: WorldScreen) :
         } else {
             AnimatedMenuPopup.Helpers.addIndicator(moveSpyButton, 0.5f)
         }
-        spySelectionTable.add(moveSpyButton).minWidth(moveButtonWidth).row()
+        spySelectionTable.add(moveSpyButton).minWidth(moveButtonWidth)
         moveSpyButtons[spy] = moveSpyButton
+        // Unciv Online, stage 5: choice of the spy's action (stealing tech or an operation) in a city of another major civ
+        val actionButton = "Choose spy action".toTextButton()
+        if (worldScreen.canChangeState && !civInfo.isDefeated() && SpyOperations.canChooseOperations(spy))
+            actionButton.onClick { SpyOperationsPopup(this@EspionageScreen, spy) { update() }.open() }
+        else actionButton.disable()
+        spySelectionTable.add(actionButton).row()
     }
 
     private fun updateLocationList() {

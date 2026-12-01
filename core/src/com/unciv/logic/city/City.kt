@@ -44,7 +44,11 @@ import kotlin.math.roundToInt
 enum class CityFlags {
     WeLoveTheKing,
     ResourceDemand,
-    Resistance
+    Resistance,
+    // Unciv Online, stage 5: effects of spy operations, see com.unciv.online.SpyOperations
+    SabotagedProduction,
+    GarrisonDestroyed,
+    GarrisonRecovering,
 }
 
 

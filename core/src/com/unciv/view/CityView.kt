@@ -76,6 +76,7 @@ class CityView(city: City,
     // City state
     val demandedResource: String get() = city.demandedResource
     @Readonly fun getFlag(flag: CityFlags): Int = city.getFlag(flag)
+    @Readonly fun hasFlag(flag: CityFlags): Boolean = city.hasFlag(flag) // Unciv Online, stage 5: effects of spy operations
     @Readonly fun getCityFocus(): CityFocus = city.getCityFocus()
     val avoidGrowth: Boolean get() = city.avoidGrowth
     @Readonly fun getState(): GameContext = city.state

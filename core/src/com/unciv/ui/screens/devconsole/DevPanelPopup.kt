@@ -18,6 +18,8 @@ import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.components.input.onChange
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.TranslatedSelectBox
 import com.unciv.ui.components.widgets.UncivTextField
@@ -35,7 +37,7 @@ import com.unciv.utils.Log
 class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollability.All) {
 
     private enum class Tab(val title: String) {
-        Units("Units"), Cities("Cities"), Civilization("Civilization"), Diplomacy("Diplomacy"), Tile("Tile"), Console("Console")
+        Units("Units"), Cities("Cities"), Civilization("Civilization"), Diplomacy("Diplomacy"), Spies("Spies"), Tile("Tile"), Console("Console")
     }
 
     private val gameInfo = screen.gameInfo
@@ -56,6 +58,9 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
     private val cityCivSelect = civSelect(livingCivs.filter { it.isMajorCiv || it.isCityState })
     private val empireCivSelect = civSelect(livingCivs)
     private val warCivSelect1 = civSelect(livingCivs)
+    private val spyCivSelect = civSelect(livingCivs.filter { it.isMajorCiv }).apply {
+        onChange { if (currentTab == Tab.Spies) showTab(Tab.Spies) } // the list shows the spies of the chosen nation
+    }
     private val warCivSelect2 = civSelect(livingCivs).apply {
         livingCivs.firstOrNull { it != screen.viewingCiv }?.let { setSelected(it.civName) }
     }
@@ -134,6 +139,7 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
             Tab.Cities -> buildCitiesTab()
             Tab.Civilization -> buildCivilizationTab()
             Tab.Diplomacy -> buildDiplomacyTab()
+            Tab.Spies -> buildSpiesTab()
             Tab.Tile -> buildTileTab()
             Tab.Console -> buildConsoleTab()
         }
@@ -264,6 +270,31 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         val buttons = Table().apply { defaults().pad(3f) }
         buttons.add(actionButton("Declare war") { panelActions.declareWar(civOf(warCivSelect1), civOf(warCivSelect2)) })
         buttons.add(actionButton("Make peace") { panelActions.makePeace(civOf(warCivSelect1), civOf(warCivSelect2)) })
+        add(buttons).colspan(2).row()
+    }
+
+    /** Unciv Online, stage 5: speeds up the timers of spies and spy operations for testing */
+    private fun buildSpiesTab() = with(content) {
+        labeled("Nation:", spyCivSelect)
+        val civ = civOf(spyCivSelect)
+        if (!gameInfo.isEspionageEnabled())
+            add("Espionage is disabled in this game".toLabel(Color.RED)).colspan(2).row()
+        val spies = civ.espionageManager.spyList
+        if (spies.isEmpty()) add("No spies".toLabel(Color.LIGHT_GRAY)).colspan(2).row()
+        for (spy in spies) {
+            val action = if (spy.action.showTurns) "{${spy.action.displayString}} ${spy.turnsRemainingForAction}${Fonts.turn}"
+                else "{${spy.action.displayString}}"
+            var line = "{${spy.name}}, {Spy rank} ${spy.rank}, {${spy.getLocationName()}}, $action"
+            if (spy.operationCooldown > 0) line += ", {Next operation in [${spy.operationCooldown}] turns}"
+            add(line.toLabel(fontSize = 16, hideIcons = true)).colspan(2).row()
+        }
+        addSeparator(colSpan = 2)
+        val buttons = Table().apply { defaults().pad(3f) }
+        buttons.add(actionButton("Give a spy") { panelActions.giveSpy(civOf(spyCivSelect)) })
+        buttons.add(actionButton("Network and preparation: 1 turn") { panelActions.finishSpyCountdowns(civOf(spyCivSelect)) }).row()
+        buttons.add(actionButton("Reset operation cooldowns") { panelActions.resetSpyCooldowns(civOf(spyCivSelect)) })
+        buttons.add(actionButton("Spy rank +1") { panelActions.levelUpSpies(civOf(spyCivSelect)) }).row()
+        buttons.add(actionButton("Spy effects in cities: 1 turn left") { panelActions.shortenSpyEffects() }).colspan(2).row()
         add(buttons).colspan(2).row()
     }
 

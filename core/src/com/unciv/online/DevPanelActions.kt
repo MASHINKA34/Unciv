@@ -2,6 +2,7 @@ package com.unciv.online
 
 import com.unciv.logic.GameInfo
 import com.unciv.logic.city.City
+import com.unciv.logic.city.CityFlags
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.LocationAction
 import com.unciv.logic.civilization.NotificationCategory
@@ -10,6 +11,7 @@ import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
+import com.unciv.models.Spy
 import com.unciv.models.stats.Stat
 import com.unciv.utils.Log
 
@@ -249,6 +251,78 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         if (put) record("built a fort at [${tile.label()}]", tile, "toggleFort tile=${tile.position} before=$before -> $FORT, airBaseCapacity=${AirBases.getCapacity(tile)}")
         else record("removed the fort at [${tile.label()}]", tile, "toggleFort tile=${tile.position} before=$before -> none, based air units left=${AirBases.getBasedUnits(tile).size}")
         return put
+    }
+
+    //endregion
+
+    //region Spies (stage 5)
+
+    private fun requireEspionage(civ: Civilization) {
+        if (!gameInfo.isEspionageEnabled()) fail("Espionage is disabled in this game", "espionage disabled, civ=${civ.civID}")
+        if (!civ.isMajorCiv) fail("Only for major civilizations", "spies for non-major civ ${civ.civID}")
+    }
+
+    private fun livingSpies(civ: Civilization) = civ.espionageManager.spyList.filter { it.isAlive() }
+
+    fun giveSpy(civ: Civilization): Spy {
+        requireEspionage(civ)
+        val spy = civ.espionageManager.addSpy()
+        spy.addNotification("We have recruited [${spy.name}] as a spy!")
+        record("gave a spy [${spy.name}] to [${civ.civName}]", null,
+            "giveSpy civ=${civ.civID} spy=${spy.name} rank=${spy.rank} spies=${civ.espionageManager.spyList.size}")
+        return spy
+    }
+
+    /** Moving, establishing a network and preparing an operation end with the civ's next turn end */
+    fun finishSpyCountdowns(civ: Civilization): Int {
+        requireEspionage(civ)
+        val spies = livingSpies(civ).filter { it.action.hasCountdownTurns && it.turnsRemainingForAction > 1 }
+        if (spies.isEmpty()) fail("No spy is moving, establishing a network or preparing an operation", "finishSpyCountdowns: nothing for ${civ.civID}")
+        val details = spies.joinToString { "${it.name}:${it.action}:${it.turnsRemainingForAction}" }
+        for (spy in spies) spy.setTurnsRemainingForDevPanel(1)
+        record("shortened spy countdowns of [${civ.civName}] to 1 turn ([${spies.size}] spies)", null,
+            "finishSpyCountdowns civ=${civ.civID} spies(name:action:turnsBefore)=[$details]")
+        return spies.size
+    }
+
+    fun resetSpyCooldowns(civ: Civilization): Int {
+        requireEspionage(civ)
+        val spies = livingSpies(civ).filter { it.operationCooldown > 0 }
+        if (spies.isEmpty()) fail("No spy has an operation cooldown", "resetSpyCooldowns: nothing for ${civ.civID}")
+        val details = spies.joinToString { "${it.name}:${it.operationCooldown}" }
+        for (spy in spies) spy.operationCooldown = 0
+        record("reset operation cooldowns of [${civ.civName}] ([${spies.size}] spies)", null,
+            "resetSpyCooldowns civ=${civ.civID} spies(name:cooldownBefore)=[$details]")
+        return spies.size
+    }
+
+    fun levelUpSpies(civ: Civilization): Int {
+        requireEspionage(civ)
+        val maxRank = ruleset.modOptions.constants.maxSpyRank
+        val spies = livingSpies(civ).filter { it.rank < maxRank }
+        if (spies.isEmpty()) fail("All spies already have the highest rank", "levelUpSpies: nothing for ${civ.civID}")
+        val details = spies.joinToString { "${it.name}:${it.rank}" }
+        for (spy in spies) spy.levelUpSpy()
+        record("raised spy ranks of [${civ.civName}] ([${spies.size}] spies)", null,
+            "levelUpSpies civ=${civ.civID} spies(name:rankBefore)=[$details]")
+        return spies.size
+    }
+
+    /** Effects of spy operations in all cities of the game run out at the next turn start of their owners */
+    fun shortenSpyEffects(): Int {
+        val flags = listOf(CityFlags.SabotagedProduction, CityFlags.GarrisonDestroyed, CityFlags.GarrisonRecovering)
+        val changed = mutableListOf<String>()
+        for (city in gameInfo.getCities()) {
+            for (flag in flags) {
+                if (!city.hasFlag(flag) || city.getFlag(flag) <= 1) continue
+                changed += "${city.name}(${city.civ.civID}):$flag:${city.getFlag(flag)}"
+                city.setFlag(flag, 1)
+            }
+        }
+        if (changed.isEmpty()) fail("No city has effects of spy operations", "shortenSpyEffects: nothing to shorten")
+        record("shortened spy effects in cities to 1 turn ([${changed.size}] effects)", null,
+            "shortenSpyEffects effects(city:flag:turnsBefore)=$changed")
+        return changed.size
     }
 
     //endregion

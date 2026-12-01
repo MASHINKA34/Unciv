@@ -14,6 +14,7 @@ import com.unciv.models.stats.Stat
 import com.unciv.models.stats.StatMap
 import com.unciv.models.stats.Stats
 import com.unciv.online.ProductionWorkers
+import com.unciv.online.SpyOperations
 import com.unciv.ui.components.extensions.toPercent
 import com.unciv.utils.DebugUtils
 import yairm210.purity.annotations.InternalState
@@ -480,6 +481,7 @@ class CityStats(val city: City) {
         newStatsBonusTree.addStats(getStatPercentBonusesFromPuppetCity(), "Puppet City")
         newStatsBonusTree.addStats(getStatPercentBonusesFromUnitSupply(), "Unit Supply")
         newStatsBonusTree.addStats(ProductionWorkers.getStatPercentBonus(city), ProductionWorkers.BONUS_SOURCE) // Unciv Online, stage 4
+        newStatsBonusTree.addStats(SpyOperations.getStatPercentBonus(city), SpyOperations.SABOTAGE_SOURCE) // Unciv Online, stage 5
         newStatsBonusTree.add(getStatsPercentBonusesFromUniquesBySource(currentConstruction))
         
         for (building in city.cityConstructions.getBuiltBuildings()) // Unciv Online: times the copies of a repeatable building

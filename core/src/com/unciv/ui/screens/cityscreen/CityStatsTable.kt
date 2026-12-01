@@ -17,6 +17,7 @@ import com.unciv.models.ruleset.tile.TileResource
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
+import com.unciv.online.SpyOperations
 import com.unciv.ui.components.extensions.*
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBinding
@@ -166,6 +167,24 @@ class CityStatsTable(private val cityScreen: CityScreen) : Table() {
             tableWithIcons.add(Table().apply {
                 add(ImageGetter.getImage("StatIcons/Resistance")).size(20f).padRight(2f)
                 add("In resistance for another [${cityView.getFlag(CityFlags.Resistance)}] turns".toLabel())
+            }).row()
+        }
+        // Unciv Online, stage 5: effects of spy operations on this city
+        if (cityView.hasFlag(CityFlags.SabotagedProduction)) {
+            tableWithIcons.add(Table().apply {
+                add(ImageGetter.getImage("OtherIcons/Fire")).size(20f).padRight(2f)
+                add("Sabotage: [${SpyOperations.SABOTAGE_PRODUCTION_PERCENT}]% Production for another [${cityView.getFlag(CityFlags.SabotagedProduction)}] turns".toLabel(Color.CORAL))
+            }).row()
+        }
+        if (cityView.hasFlag(CityFlags.GarrisonDestroyed)) {
+            tableWithIcons.add(Table().apply {
+                add(ImageGetter.getImage("OtherIcons/Shield")).size(20f).padRight(2f)
+                add("Garrison destroyed: city strength [${SpyOperations.GARRISON_STRENGTH_PERCENT}]% for another [${cityView.getFlag(CityFlags.GarrisonDestroyed)}] turns".toLabel(Color.CORAL))
+            }).row()
+        } else if (cityView.hasFlag(CityFlags.GarrisonRecovering)) {
+            tableWithIcons.add(Table().apply {
+                add(ImageGetter.getImage("OtherIcons/Shield")).size(20f).padRight(2f)
+                add("The garrison is protected from spies for another [${cityView.getFlag(CityFlags.GarrisonRecovering)}] turns".toLabel())
             }).row()
         }
 

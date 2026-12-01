@@ -10,6 +10,7 @@ import com.unciv.logic.civilization.managers.EspionageManager
 import com.unciv.logic.map.HexCoord
 import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.SpyOperations
 import yairm210.purity.annotations.Readonly
 import kotlin.math.ceil
 import kotlin.random.Random
@@ -28,6 +29,10 @@ enum class SpyAction(val displayString: String, val hasCountdownTurns: Boolean, 
     CounterIntelligence("Counter-intelligence", false, false, true) {
         override fun isDoingWork(spy: Spy) = spy.turnsRemainingForAction > 0
     },
+    // Unciv Online, stage 5: operations in a city of another major civ, the countdown is the preparation (see SpyOperations)
+    Sabotage("Sabotage", true, true, true, true),
+    DamageProductionLine("Damaging Production Line", true, true, true, true),
+    DestroyGarrison("Destroying Garrison", true, true, true, true),
     Dead("Dead", true, true, false),
     ;
     internal open fun isDoingWork(spy: Spy) = isDoingWork
@@ -50,6 +55,10 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
         private set
     private var progressTowardsStealingTech = 0
 
+    /** Unciv Online, stage 5: turns until this spy may start a new operation ([SpyOperations.OPERATION_COOLDOWN] after any attempt) */
+    var operationCooldown = 0
+        internal set
+
     @Transient
     lateinit var civInfo: Civilization
         private set
@@ -71,6 +80,7 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
         toReturn.action = action
         toReturn.turnsRemainingForAction = turnsRemainingForAction
         toReturn.progressTowardsStealingTech = progressTowardsStealingTech
+        toReturn.operationCooldown = operationCooldown
         return toReturn
     }
 
@@ -86,6 +96,7 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
     }
 
     fun endTurn() {
+        if (operationCooldown > 0) operationCooldown-- // Unciv Online, stage 5
         if (action.hasCountdownTurns && --turnsRemainingForAction > 0) return
         when (action) {
             SpyAction.None -> return
@@ -133,11 +144,15 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
             SpyAction.Coup -> {
                 initiateCoup()
             }
+            SpyAction.Sabotage, SpyAction.DamageProductionLine, SpyAction.DestroyGarrison -> {
+                SpyOperations.complete(this) // Unciv Online, stage 5: the preparation is over
+            }
             SpyAction.Dead -> {
                 val oldSpyName = name
                 name = espionageManager.getSpyName()
                 setAction(SpyAction.None)
                 rank = espionageManager.getStartingSpyRank()
+                operationCooldown = 0
                 addNotification("We have recruited a new spy name [$name] after [$oldSpyName] was killed.")
             }
             SpyAction.CounterIntelligence -> {
@@ -153,6 +168,19 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
     private fun startStealingTech() {
         progressTowardsStealingTech = 0
         setAction(SpyAction.StealingTech)
+    }
+
+    /** Unciv Online, stage 5: back to stealing tech after an operation or its cancel, keeping the progress made so far
+     *  (observing the city when there is nothing to steal) */
+    internal fun resumeStealingTech() {
+        if (canStealTech() == CanStealTech.Yes) setAction(SpyAction.StealingTech)
+        else setAction(SpyAction.Surveillance)
+    }
+
+    /** Unciv Online, developer panel: shortens the countdown of the current action (moving, network, operation preparation) */
+    internal fun setTurnsRemainingForDevPanel(turns: Int) {
+        if (!action.hasCountdownTurns || turns <= 0) return
+        turnsRemainingForAction = turns
     }
 
     enum class CanStealTech {
@@ -264,7 +292,7 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
         if (spyResult >= 100) demandToNotBeSpiedOn(otherCiv)
     }
     
-    private fun demandToNotBeSpiedOn(otherCiv: Civilization) {
+    internal fun demandToNotBeSpiedOn(otherCiv: Civilization) {
         val otherCivDiplomacyManager = otherCiv.getDiplomacyManager(civInfo)!!
         otherCivDiplomacyManager.addModifier(DiplomaticModifiers.SpiedOnUs, -15f)
         otherCivDiplomacyManager.setFlag(DiplomacyFlags.DiscoveredSpiesInOurCities, 30, true)
@@ -481,11 +509,12 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
         return totalEfficiency.coerceAtLeast(0.0)
     }
 
-    private fun killSpy() {
+    internal fun killSpy() {
         // We don't actually remove this spy object, we set them as dead and let them revive
         moveTo(null)
         setAction(SpyAction.Dead, 5)
         rank = 1
+        operationCooldown = 0
     }
 
     @Readonly fun isAlive(): Boolean = action != SpyAction.Dead
@@ -496,5 +525,5 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
 
     /** Anti-save-scum: Deterministic random from city and turn
      *  @throws NullPointerException for spies in the hideout */
-    @Readonly private fun randomSeed() = (getCity().run { location.x * location.y } + 123f * civInfo.gameInfo.turns).toInt() + name.hashCode()
+    @Readonly internal fun randomSeed() = (getCity().run { location.x * location.y } + 123f * civInfo.gameInfo.turns).toInt() + name.hashCode()
 }

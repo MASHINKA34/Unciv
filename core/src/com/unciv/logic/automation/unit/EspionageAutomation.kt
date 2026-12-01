@@ -1,9 +1,13 @@
 package com.unciv.logic.automation.unit
 
+import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.RelationshipLevel
 import com.unciv.models.Spy
 import com.unciv.models.SpyAction
+import com.unciv.online.OnlineLogTags
+import com.unciv.online.SpyOperations
+import com.unciv.utils.Log
 import kotlin.random.Random
 
 class EspionageAutomation(val civInfo: Civilization) {
@@ -24,6 +28,7 @@ class EspionageAutomation(val civInfo: Civilization) {
 
     fun automateSpies() {
         val spies = civInfo.espionageManager.spyList
+        spies.forEach { automateOperation(it) } // Unciv Online, stage 5: sabotage enemies at war
         val spiesToMove = spies.filter { it.isAlive() && !it.isDoingWork() }
         for (spy in spiesToMove) {
             val randomSeed = spies.size + spies.indexOf(spy) + civInfo.gameInfo.turns
@@ -37,6 +42,10 @@ class EspionageAutomation(val civInfo: Civilization) {
                     spy.moveTo(capital)
                     continue
                 }
+                // Unciv Online, stage 5: at war a spy stays in an enemy city (waiting for its next operation)
+                // and idle spies go to enemy cities first
+                spy.getCityOrNull()?.let { isEnemyCityAtWar(it) } == true -> continue
+                automateSpyToEnemyCity(spy) -> continue
                 randomAction <= 7 && automateSpyStealTech(spy) -> continue
                 randomAction <= 9 && automateSpyRigElection(spy) -> continue
                 automateSpyCounterInteligence(spy) -> continue
@@ -89,6 +98,39 @@ class EspionageAutomation(val civInfo: Civilization) {
             .maxByOrNull { it.cityStats.currentCityStats.science }
         if (cityToMoveTo == null) return false
         spy.moveTo(cityToMoveTo)
+        return true
+    }
+
+    /** Unciv Online, stage 5: a city of a major civ we are at war with */
+    private fun isEnemyCityAtWar(city: City): Boolean = city.civ != civInfo && city.civ.isMajorCiv && civInfo.isAtWarWith(city.civ)
+
+    /**
+     * Unciv Online, stage 5: at war, a spy with a network in an enemy city and no cooldown destroys its garrison
+     * (if it may be targeted), otherwise sabotages it. At peace nothing changes (stealing tech).
+     */
+    private fun automateOperation(spy: Spy) {
+        if (!spy.isAlive()) return
+        val city = spy.getCityOrNull() ?: return
+        if (!isEnemyCityAtWar(city)) return
+        if (spy.action != SpyAction.StealingTech && spy.action != SpyAction.Surveillance) return
+        if (spy.operationCooldown > 0) return
+        val operation = if (SpyOperations.getCannotStartReason(spy, SpyAction.DestroyGarrison) == null) SpyAction.DestroyGarrison
+            else SpyAction.Sabotage
+        val started = SpyOperations.startOperation(spy, operation, byAi = true)
+        Log.info(OnlineLogTags.espionage, "AI %s: spy %s in enemy city %s of %s -> %s (started=%s)",
+            civInfo.civID, spy.name, city.name, city.civ.civID, operation, started)
+    }
+
+    /** Unciv Online, stage 5: moves the spy to the enemy city (at war) nearest to one of our cities */
+    private fun automateSpyToEnemyCity(spy: Spy): Boolean {
+        if (civInfo.cities.isEmpty()) return false
+        val cityToMoveTo = civInfo.gameInfo.getCities()
+            .filter { isEnemyCityAtWar(it) && spy.canMoveTo(it) }
+            .minByOrNull { enemyCity -> civInfo.cities.minOf { it.getCenterTile().aerialDistanceTo(enemyCity.getCenterTile()) } }
+            ?: return false
+        spy.moveTo(cityToMoveTo)
+        Log.info(OnlineLogTags.espionage, "AI %s: spy %s sent to enemy city %s of %s", civInfo.civID, spy.name,
+            cityToMoveTo.name, cityToMoveTo.civ.civID)
         return true
     }
 

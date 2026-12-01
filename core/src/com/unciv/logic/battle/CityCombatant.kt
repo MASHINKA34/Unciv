@@ -10,6 +10,7 @@ import com.unciv.models.ruleset.unique.GameContext
 import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.ruleset.unit.UnitType
+import com.unciv.online.SpyOperations
 import com.unciv.ui.components.extensions.toPercent
 import yairm210.purity.annotations.Readonly
 import kotlin.math.pow
@@ -77,6 +78,9 @@ class CityCombatant(val city: City) : ICombatant {
         var extraStrength = 0
         city.forEachMatchingUnique(UniqueType.StrengthAmount, gameContext) { extraStrength += it.params[0].toInt() }
         strength += extraStrength
+
+        // Unciv Online, stage 5: a destroyed garrison (spy operation) halves the whole city strength for a while
+        strength *= SpyOperations.getCityStrengthMultiplier(city)
 
         return strength.roundToInt()
     }

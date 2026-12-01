@@ -14,6 +14,7 @@ import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.tile.ResourceType
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.SpyOperations
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import kotlin.math.roundToInt
 
@@ -123,6 +124,9 @@ class CityTurnManager(val city: City) {
                             "The resistance in [${city.name}] has ended!",
                             CityAction.withLocation(city), NotificationCategory.General, "StatIcons/Resistance")
                     }
+                    // Unciv Online, stage 5: effects of spy operations
+                    CityFlags.SabotagedProduction.name, CityFlags.GarrisonDestroyed.name, CityFlags.GarrisonRecovering.name ->
+                        SpyOperations.onCityFlagExpired(city, flag)
                 }
             }
         }
