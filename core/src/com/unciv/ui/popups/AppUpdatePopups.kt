@@ -193,7 +193,7 @@ object AppUpdatePopups {
         val screen = currentScreen() ?: return
         Log.info(tag, "Explaining the 'install unknown apps' permission (build %d)", info.build)
         val popup = Popup(screen)
-        popup.addGoodSizedLabel("To install the update, allow Unciv Online to install unknown apps: turn on the switch in the settings that open, then come back and press Install.").colspan(3).row()
+        popup.addGoodSizedLabel("To install the update, allow Unciv Online to install unknown apps: turn on the switch in the settings that open and come back to the game. If the game restarts, press Update again.").colspan(3).row()
         popup.addCloseButton("Later") { Log.info(tag, "Install of build %d postponed at the permission step", info.build) }
         popup.addButton("Open settings") {
             Log.info(tag, "Opening the 'install unknown apps' settings")
