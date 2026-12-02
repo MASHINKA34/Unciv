@@ -223,6 +223,9 @@ class Civilization : IsPartOfGameInfoSerialization {
     /** Unciv Online, stage 4: areas revealed by recon drones, visible to this civ until their last turn - see [com.unciv.online.ReconDrones] */
     var reconSpots = ArrayList<com.unciv.online.ReconDrones.ReconSpot>()
 
+    /** Unciv Online, stage 6: the developer panel switch "Show all mines" - this civ sees the mines of everybody, see [com.unciv.online.Mines] */
+    var developerShowsAllMines = false
+
     /** Arraylist instead of HashMap as the same unique might appear multiple times
      * We don't use pairs, as these cannot be serialized due to having no no-arg constructor
      * We ALSO can't use a class inheriting from ArrayList<TemporaryUnique>() because ANNOYINGLY that doesn't pass deserialization
@@ -384,6 +387,7 @@ class Civilization : IsPartOfGameInfoSerialization {
         toReturn.resourceStockpiles = resourceStockpiles.clone()
         toReturn.developerResourceSupply = developerResourceSupply.clone()
         toReturn.reconSpots = ArrayList(reconSpots.map { it.clone() })
+        toReturn.developerShowsAllMines = developerShowsAllMines
         return toReturn
     }
 
@@ -1220,6 +1224,7 @@ class Civilization : IsPartOfGameInfoSerialization {
             civ.addNotification(destructionText, LocationAction(location), NotificationCategory.General, civName, NotificationIcon.Death)
         }
         units.getCivUnits().forEach { it.destroy() }
+        com.unciv.online.Mines.removeAllOf(this) // Unciv Online, stage 6: the mines of a destroyed civ are gone
         tradeRequests.clear() // if we don't do this then there could be resources taken by "pending" trades forever
         for (diplomacyManager in diplomacy.values) {
             diplomacyManager.trades.clear()

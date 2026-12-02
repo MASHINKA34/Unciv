@@ -121,6 +121,10 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                 descriptionTable.add("${unit.getLoadedShellCount()}/${unit.getShellCapacity()}".toLabel()).padRight(10f)
             }
 
+            // Unciv Online, stage 6: the mines a sapper holds, stock/capacity
+            if (unit.isSapper())
+                descriptionTable.add("Mines: [${unit.getMineStock()}/${unit.getMineCapacity()}]".toLabel()).padRight(10f)
+
             if (baseUnit.religiousStrength > 0) {
                 descriptionTable.add(ImageGetter.getStatIcon("ReligiousStrength")).size(20f)
                 descriptionTable.add((baseUnit.religiousStrength - unit.religiousStrengthLost).tr())

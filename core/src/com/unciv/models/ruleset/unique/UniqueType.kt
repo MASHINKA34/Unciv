@@ -457,6 +457,10 @@ enum class UniqueType(
         docDescription = ADDITIVE_BONUS_EXPLANATION),
     StrengthAmount("[relativeAmount] Strength", UniqueTarget.Unit, UniqueTarget.Global),
     StrengthNearCapital("[relativeAmount]% Strength decreasing with distance from the capital", UniqueTarget.Unit, UniqueTarget.Global),
+    /** Unciv Online (stage 6): see [com.unciv.logic.battle.BattleDamage.getDamageDealtFactor] */
+    DamageDealtPercent("[relativeAmount]% damage dealt", UniqueTarget.Unit, UniqueTarget.Global,
+        docDescription = "Changes the damage this unit deals in combat, after strengths are compared (unlike \"[relativeAmount]% Strength\", " +
+            "the damage changes by exactly this percentage). Use combat conditionals such as <vs cities>."),
     FlankAttackBonus("[relativeAmount]% to Flank Attack bonuses", UniqueTarget.Unit, UniqueTarget.Global,
         docDescription = MULTIPLICATIVE_BONUS_EXPLANATION),
     StrengthForAdjacentEnemies("[relativeAmount]% Strength for enemy [mapUnitFilter] units in adjacent [tileFilter] tiles", UniqueTarget.Unit),
@@ -511,6 +515,18 @@ enum class UniqueType(
         docDescription = "Air unit: once per turn it may scout any tile within its range without leaving its base, the tiles within the radius around the " +
             "target are visible to its owner during this and the next turn. Any successful interception by a civilization at war with the owner destroys it, " +
             "the scouting still happens."),
+    /** Unciv Online (stage 6): see [com.unciv.online.Mines] */
+    LaysMines("Can lay mines on its own or an adjacent tile, holding up to [positiveAmount] mines", UniqueTarget.Unit,
+        docDescription = "The unit may lay a mine of its owner on its own or an adjacent land tile (not a city center, not under a foreign unit, " +
+            "one mine per tile) and remove a visible mine there - a foreign one is destroyed, an own one returns to the stock. " +
+            "Both use up the rest of its turn. At the start of the owner's turn in an own city center the stock grows by 1. " +
+            "Mines of other civilizations are visible to the owner of such a unit within 1 tile of it."),
+    /** Unciv Online (stage 6): see [com.unciv.online.Mines.getDamage] */
+    MineDamage("Takes [nonNegativeAmount] damage from mines", UniqueTarget.Unit,
+        docDescription = "How much damage a mine deals to this unit when it sets it off (a unit's own unique wins over its unit type's). " +
+            "Without this unique a unit takes 15 damage."),
+    /** Unciv Online (stage 6): see [com.unciv.online.Mines.setsOffMines] */
+    IgnoresMines("Does not set off mines", UniqueTarget.Unit),
 
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
@@ -561,6 +577,9 @@ enum class UniqueType(
     DamageWhenIntercepting("[relativeAmount]% Damage when intercepting", UniqueTarget.Unit),
     ExtraInterceptionsPerTurn("[amount] extra interceptions may be made per turn", UniqueTarget.Unit),
     CannotBeIntercepted("Cannot be intercepted", UniqueTarget.Unit),
+    /** Unciv Online (stage 6): see [com.unciv.logic.battle.AirInterception.tryInterceptAirAttack] */
+    DestroyedWhenIntercepted("Destroyed when intercepted", UniqueTarget.Unit,
+        docDescription = "A successful interception destroys the unit before its attack, whatever damage the interceptor would deal."),
     CannotInterceptUnits("Cannot intercept [mapUnitFilter] units", UniqueTarget.Unit),
     StrengthWhenAirsweep("[relativeAmount]% Strength when performing Air Sweep", UniqueTarget.Unit),
 

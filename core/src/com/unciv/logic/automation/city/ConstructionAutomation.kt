@@ -16,7 +16,11 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.Building
 import com.unciv.online.RailwayGuns
+import com.unciv.online.Mines
+import com.unciv.online.OnlineLogTags
 import com.unciv.online.ReconDrones
+import com.unciv.online.StrikeUnits
+import com.unciv.utils.Log
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.MilestoneType
@@ -56,6 +60,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         val stateForConditionals = cityState
         if (construction is BaseUnit && (RailwayGuns.firesShells(construction) || construction.name in shellUnitNames)) return true
         if (construction is BaseUnit && ReconDrones.aiShouldAvoid(construction)) return true // Unciv Online, stage 4
+        if (construction is BaseUnit && StrikeUnits.aiShouldAvoid(construction, civInfo)) return true // Unciv Online, stage 6
         for (toAvoid in constructionsToAvoid) {
             if (construction is Building && construction.matchesFilter(toAvoid, stateForConditionals))
                 return true
@@ -126,6 +131,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         if (!city.isPuppet) {
             addSpaceshipPartChoice()
             addWorkerChoice()
+            addSapperChoice()
             addWorkBoatChoice()
             addMilitaryUnitChoice()
         }
@@ -255,6 +261,16 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
             val modifier = numberOfWorkersWeWant / (workers + 0.17f) // The worse our worker to city ratio is, the more desperate we are
             addChoice(relativeCostEffectiveness, workerEquivalents.minBy { it.cost }, modifier)
         }
+    }
+
+    /** Unciv Online, stage 6: while at war the AI keeps up to [Mines.AI_MAX_SAPPERS] sappers to mine the land around its cities */
+    private fun addSapperChoice() {
+        if (!civInfo.isAIOrAutoPlaying() || !Mines.aiWantsSapper(civInfo)) return
+        val sapper = units.filter { Mines.isSapper(it) }.filterBuildable().minByOrNull { it.cost } ?: return
+        val modifier = if (civUnits.none { Mines.isSapper(it) }) 2f else 1f
+        Log.debug(OnlineLogTags.mines, "Turn %d, %s AI: %s considers building a %s (modifier %.1f)",
+            civInfo.gameInfo.turns, civInfo.civID, city.name, sapper.name, modifier)
+        addChoice(relativeCostEffectiveness, sapper, modifier)
     }
 
     private fun addSpaceshipPartChoice() {

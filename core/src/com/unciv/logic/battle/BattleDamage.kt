@@ -303,7 +303,8 @@ object BattleDamage {
         if (defender.isCivilian()) return 0
         val ratio = getAttackingStrength(attacker, defender, tileToAttackFrom) / getDefendingStrength(
                 attacker, defender, tileToAttackFrom)
-        return (damageModifier(ratio, true, randomnessFactor) * getHealthDependantDamageRatio(defender)).roundToInt()
+        return (damageModifier(ratio, true, randomnessFactor) * getHealthDependantDamageRatio(defender)
+            * getDamageDealtFactor(defender, attacker, CombatAction.Defend)).roundToInt()
     }
 
     @Readonly
@@ -318,7 +319,24 @@ object BattleDamage {
         if (defender.isCivilian()) return BattleConstants.DAMAGE_TO_CIVILIAN_UNIT
         val ratio = getAttackingStrength(attacker, defender, tileToAttackFrom) /
                 getDefendingStrength(attacker, defender, tileToAttackFrom)
-        return (damageModifier(ratio, false, randomnessFactor) * getHealthDependantDamageRatio(attacker)).roundToInt()
+        return (damageModifier(ratio, false, randomnessFactor) * getHealthDependantDamageRatio(attacker)
+            * getDamageDealtFactor(attacker, defender, CombatAction.Attack)).roundToInt()
+    }
+
+    /**
+     * Unciv Online (stage 6): [UniqueType.DamageDealtPercent] of [dealer] fighting [receiver] as a factor on the damage it deals
+     * (1 without such uniques, never below 0). Unlike Strength, the damage changes by exactly this percentage - e.g. the unmanned boat's
+     * "[-50]% damage dealt <vs cities>".
+     */
+    @Readonly
+    fun getDamageDealtFactor(dealer: ICombatant, receiver: ICombatant, combatAction: CombatAction): Float {
+        if (dealer !is MapUnitCombatant) return 1f
+        val gameContext = getGameContext(combatAction, dealer, receiver)
+        var percent = 0
+        dealer.unit.forEachMatchingUnique(UniqueType.DamageDealtPercent, gameContext, checkCivInfoUniques = true) { unique ->
+            percent += unique.params[0].toInt()
+        }
+        return (1f + percent / 100f).coerceAtLeast(0f)
     }
 
     /** (max, min) bonus damage dealt to [defender] from an additional [UniqueType.ExtraRangedAttack] - `(0, 0)` if not applicable. */

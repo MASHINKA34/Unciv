@@ -12,6 +12,7 @@ import com.unciv.logic.battle.BattleDamage
 import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.battle.Nuke
 import com.unciv.logic.battle.TargetHelper
+import com.unciv.online.Mines
 import com.unciv.online.OnlineLogTags
 import com.unciv.online.RailwayGuns
 import com.unciv.online.ReconDrones
@@ -273,6 +274,33 @@ class MapUnitView internal constructor(
     } catch (ex: ReconDrones.ReconException) {
         Log.debug(OnlineLogTags.army, "UI scouting of %s (id %d) refused: %s", unit.name, unit.id, ex.message)
         null
+    }
+    // Unciv Online, stage 6: sappers and mines, see [Mines]
+    @Readonly fun isSapper(): Boolean = Mines.isSapper(unit)
+    /** How many mines this sapper holds now and at most */
+    @Readonly fun getMineStock(): Int = Mines.getStock(unit)
+    @Readonly fun getMineCapacity(): Int = Mines.getCapacity(unit)
+    /** Why this sapper cannot lay a mine on [targetTileView] now, `null` if it can */
+    @Readonly fun getCannotLayMineReason(targetTileView: TileView): String? = Mines.getCannotLayReason(unit, targetTileView.unwrap())
+    /** Why this sapper cannot remove the mine on [targetTileView] now, `null` if it can */
+    @Readonly fun getCannotRemoveMineReason(targetTileView: TileView): String? = Mines.getCannotRemoveReason(unit, targetTileView.unwrap())
+    /** Lays a mine on [targetTileView] if allowed
+     *  @return `false` if it was refused (the refusal is logged) */
+    fun tryLayMine(targetTileView: TileView): Boolean = try {
+        Mines.lay(unit, targetTileView.unwrap())
+        true
+    } catch (ex: Mines.MineException) {
+        Log.debug(OnlineLogTags.mines, "UI mine laying of %s (id %d) refused: %s", unit.name, unit.id, ex.message)
+        false
+    }
+    /** Removes the mine on [targetTileView] if allowed
+     *  @return `false` if it was refused (the refusal is logged) */
+    fun tryRemoveMine(targetTileView: TileView): Boolean = try {
+        Mines.remove(unit, targetTileView.unwrap())
+        true
+    } catch (ex: Mines.MineException) {
+        Log.debug(OnlineLogTags.mines, "UI mine removal of %s (id %d) refused: %s", unit.name, unit.id, ex.message)
+        false
     }
     fun tryAirSweep(targetTileView: TileView): Boolean {
         AirInterception.airSweep(MapUnitCombatant(unit), targetTileView.unwrap())

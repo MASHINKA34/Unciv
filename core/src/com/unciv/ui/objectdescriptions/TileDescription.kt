@@ -83,6 +83,11 @@ object TileDescription {
             lineList += FormattedLine(milUnitString, link = "Unit/${tileView.militaryUnit!!.name}")
         }
 
+        // Unciv Online, stage 6: a mine the viewer sees
+        val mineOwner = tileView.getVisibleMineOwner()
+        if (mineOwner != null)
+            lineList += FormattedLine("Mine ([${mineOwner.civName}])", color = "#F96")
+
         val defenceBonus = tileView.getDefensiveBonus()
         if (defenceBonus != 0f) {
             val defencePercentString = (defenceBonus * 100).toInt().toStringSigned() + "%"

@@ -92,6 +92,10 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
 
     var history: TileHistory = TileHistory()
 
+    /** Unciv Online (stage 6): the civilization ([com.unciv.logic.civilization.Civilization.civID]) whose mine lies on this tile,
+     *  `null` if there is none - see [com.unciv.online.Mines] */
+    var mineOwner: String? = null
+
     private var continent = -1
     //endregion
 
@@ -262,6 +266,7 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
         toReturn.continent = continent
         toReturn.exploredBy = exploredBy
         toReturn.history = history.clone()
+        toReturn.mineOwner = mineOwner
         // Setting even though it's transient - where it's needed, it's a real performance saver
         toReturn.tileResourceCache = tileResourceCache
         return toReturn

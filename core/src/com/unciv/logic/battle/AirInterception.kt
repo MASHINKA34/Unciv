@@ -8,6 +8,8 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.unique.GameContext
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.OnlineLogTags
+import com.unciv.utils.Log
 
 object AirInterception {
 
@@ -182,6 +184,13 @@ object AirInterception {
         damageFactor *= attacker.unit.receivedInterceptDamageFactor()
 
         damage = (damage.toFloat() * damageFactor).toInt().coerceAtMost(attacker.unit.health)
+        // Unciv Online (stage 6): e.g. the Shahed drone - a successful interception destroys it before its attack
+        if (attacker.unit.hasUnique(UniqueType.DestroyedWhenIntercepted, attackContext)) {
+            Log.info(OnlineLogTags.mines, "Turn %d: %s (id %d) of %s shot down by %s (id %d) of %s over %s (interception damage would be %d)",
+                interceptingCiv.gameInfo.turns, attacker.unit.name, attacker.unit.id, attacker.getCivInfo().civID,
+                interceptor.name, interceptor.id, interceptingCiv.civID, attackedTile.position, damage)
+            damage = attacker.unit.health
+        }
 
         attacker.takeDamage(damage)
         if (damage > 0)

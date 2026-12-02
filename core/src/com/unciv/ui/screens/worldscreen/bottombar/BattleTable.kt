@@ -75,6 +75,15 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             return showTable()
         }
 
+        // Unciv Online, stage 6: a selected sapper and its own or an adjacent tile - the mine panel
+        val sapper = tryGetSapper()
+        if (sapper != null) {
+            val selectedTileView = worldScreen.mapHolder.selectedTile ?: return hide()
+            if (sapper.getTile().aerialDistanceTo(selectedTileView) > 1) return hide()
+            simulateMine(sapper, selectedTileView)
+            return showTable()
+        }
+
         val attackerUnitView = tryGetAttackerUnit()
         val attackerCityView = if (attackerUnitView == null) worldScreen.bottomUnitTable.selectedCity else null
         if (attackerUnitView == null && attackerCityView == null) return hide()
@@ -169,6 +178,56 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             }
         }
         add(scoutButton)
+        row()
+    }
+
+    /** Unciv Online, stage 6: the selected unit if it is an own sapper */
+    @Readonly
+    private fun tryGetSapper(): MapUnitView? {
+        val unit = worldScreen.bottomUnitTable.selectedUnit ?: return null
+        if (unit.tryGetMapUnitView() == null) return null
+        return unit.takeIf { it.isSapper() }
+    }
+
+    /** Unciv Online, stage 6: the sapper's mines and the tile - "Remove the mine" if the tile has a visible one, else "Lay a mine",
+     *  grey with the reason when it is not possible now */
+    private fun simulateMine(sapperView: MapUnitView, targetTileView: TileView) {
+        clear()
+        val nameWrapper = Table()
+        nameWrapper.add(UnitIconGroup(sapperView, 25f)).padRight(5f)
+        nameWrapper.add(sapperView.displayName().toLabel(hideIcons = true))
+        nameWrapper.add("Mines: [${sapperView.getMineStock()}/${sapperView.getMineCapacity()}]".toLabel()).padLeft(10f)
+        add(nameWrapper).row()
+        val mineOwner = targetTileView.getVisibleMineOwner()
+        val tileText = when {
+            mineOwner == null -> "No visible mine on this tile"
+            mineOwner.civID == sapperView.civ().civID -> "Our mine is on this tile"
+            else -> "A mine of [${mineOwner.civName}] is on this tile"
+        }
+        add(tileText.toLabel(fontSize = 14)).row()
+        addSeparator().pad(0f)
+        row().pad(5f)
+
+        val removing = mineOwner != null
+        val button = (if (removing) "Remove the mine" else "Lay a mine").toTextButton()
+        val reason = when {
+            !worldScreen.isPlayersTurn -> "Available only in your turn"
+            removing -> sapperView.getCannotRemoveMineReason(targetTileView)
+            else -> sapperView.getCannotLayMineReason(targetTileView)
+        }
+        if (reason != null) {
+            add(reason.toLabel(Color.ORANGE, 14)).row()
+            button.disable()
+            button.label.color = Color.GRAY
+        } else {
+            button.onClick(UncivSound.Click) {
+                if (removing) sapperView.tryRemoveMine(targetTileView) else sapperView.tryLayMine(targetTileView)
+                worldScreen.mapHolder.removeUnitActionOverlay()
+                worldScreen.shouldUpdate = true
+                worldScreen.clearUndoCheckpoints()
+            }
+        }
+        add(button)
         row()
     }
 

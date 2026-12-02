@@ -63,6 +63,9 @@ object UnitAutomation {
 
         // Unciv Online, stage 4: recon drones (civilian air units) are flown by hand only
         if (com.unciv.online.ReconDrones.isReconDrone(unit)) return
+        // Unciv Online, stage 6: sappers lay and remove mines, unmanned boats ram targets in reach or wait in port
+        if (com.unciv.online.Mines.isSapper(unit)) return com.unciv.online.Mines.automateSapper(unit)
+        if (com.unciv.online.StrikeUnits.isStrikeBoat(unit)) return com.unciv.online.StrikeUnits.automateBoat(unitView)
 
         if (unitView.isCivilian()) {
             CivilianUnitAutomation.automateCivilianUnit(unitView, getDangerousTiles(unitView), cache)

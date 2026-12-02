@@ -212,6 +212,27 @@ class TileLayerImprovement(tileGroup: TileGroup, size: Float) : TileLayer(tileGr
             UncivGame.Current.settings.showResourcesAndImprovements else true
 
         updateImprovementIcon(showResourcesAndImprovements)
+        updateMineIcon()
+    }
+
+    /** Unciv Online, stage 6: the visible mine on this tile, a mine icon on a circle in its owner's colours (always shown) */
+    private var mineIcon: Actor? = null
+    private var mineIconOwner: String? = null
+
+    private fun updateMineIcon() {
+        val owner = tileGroup.tileView.getVisibleMineOwner()
+        if (owner?.civID == mineIconOwner) return
+        mineIcon?.let { removeOwnedActor(it) }
+        mineIcon = null
+        mineIconOwner = owner?.civID
+        if (owner == null) return
+        val image = ImageGetter.getImage(if (ImageGetter.imageExists(MINE_ICON)) MINE_ICON else MINE_ICON_FALLBACK, owner.getInnerColor())
+        val icon = image.surroundWithCircle(18f, color = owner.getOuterColor())
+        // Bottom center of the tile, below the unit and between the improvement and resource icons
+        icon.x = tileX + (tileGroup.width - icon.width) / 2
+        icon.y = tileY + (tileGroup.height - icon.height) / 2 - 24f
+        addOwnedActor(icon)
+        mineIcon = icon
     }
 
     fun dimImprovement(dim: Boolean) { improvementIcon?.color?.a = if (dim) 0.5f else 1f }
@@ -244,11 +265,20 @@ class TileLayerImprovement(tileGroup: TileGroup, size: Float) : TileLayer(tileGr
     }
 
     override fun determineVisibility() {
-        isVisible = improvementIcon?.isVisible == true
+        isVisible = improvementIcon?.isVisible == true || mineIcon != null
     }
 
     fun reset() {
         updateImprovementIcon(false)
+        mineIcon?.let { removeOwnedActor(it) }
+        mineIcon = null
+        mineIconOwner = null
+    }
+
+    companion object {
+        /** Unciv Online, stage 6: the mine icon, and the stand-in until it is drawn */
+        const val MINE_ICON = "OtherIcons/Mine"
+        const val MINE_ICON_FALLBACK = "OtherIcons/Fire"
     }
 }
 

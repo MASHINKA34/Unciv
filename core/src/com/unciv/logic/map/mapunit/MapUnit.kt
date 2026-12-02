@@ -91,6 +91,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Unciv Online: shells loaded into a railway gun, shell unit name to count - see [com.unciv.online.RailwayGuns] */
     var loadedShells: HashMap<String, Int> = hashMapOf()
 
+    /** Unciv Online (stage 6): mines a sapper has laid and not yet got back - its stock is the capacity minus this, see [com.unciv.online.Mines] */
+    var minesSpent: Int = 0
+
     var religion: String? = null
     var religiousStrengthLost = 0
 
@@ -234,6 +237,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.isTransported = isTransported
         toReturn.abilityToTimesUsed = HashMap(abilityToTimesUsed)
         toReturn.loadedShells = HashMap(loadedShells)
+        toReturn.minesSpent = minesSpent
         toReturn.religion = religion
         toReturn.religiousStrengthLost = religiousStrengthLost
         toReturn.movementMemories = movementMemories.copy()
@@ -1067,6 +1071,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
         }
 
         updateVisibleTiles(true, currentTile.position)
+
+        // Unciv Online, stage 6: an enemy mine on the tile goes off - the unit stops (or dies)
+        com.unciv.online.Mines.onUnitEnteredTile(this, tile)
     }
 
     fun putInTile(tile: Tile) {

@@ -181,6 +181,7 @@ class UnitTurnManager(val unit: MapUnit) {
         // Unciv Online, stage 4: exercises and work on production need the unit to still be where they may happen
         UnitExercises.checkAtTurnStart(unit)
         ProductionWorkers.checkAtTurnStart(unit)
+        com.unciv.online.Mines.startTurn(unit) // Unciv Online, stage 6: sappers restock in own cities
 
         unit.addMovementMemory()
         unit.attacksSinceTurnStart.clear()

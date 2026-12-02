@@ -21,6 +21,7 @@ import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.Stats
 import com.unciv.online.AirBases
+import com.unciv.online.Mines
 import com.unciv.ui.components.extensions.toPercent
 import com.unciv.utils.DebugUtils
 import yairm210.purity.annotations.LocalState
@@ -86,6 +87,16 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
     @Readonly fun getBasedAirUnits(): List<ForeignMapUnitView> {
         if (viewer == null) return emptyList()
         return AirBases.getBasedUnits(tile).filter { isVisible(it) }.map { toForeignMapUnitView(it) }
+    }
+    /** Unciv Online, stage 6: the owner of the mine on this tile if the viewer sees it (own mine, near an own sapper,
+     *  the developer panel switch, a spectator or the debug map), else `null` - see [Mines] */
+    @Readonly fun getVisibleMineOwner(): ForeignCivView? {
+        if (tile.mineOwner == null) return null
+        val viewer = viewer ?: return null
+        val owner = Mines.getOwner(tile) ?: return null
+        if (!DebugUtils.VISIBLE_MAP && !viewer.isSpectator && !Mines.isMineVisibleTo(tile, viewer)) return null
+        val gameView = tileMapView.gameView ?: return null
+        return gameView.getForeignCivView(owner)
     }
     @Readonly fun getCombatant(): CombatantView? {
         if (viewer == null) return null

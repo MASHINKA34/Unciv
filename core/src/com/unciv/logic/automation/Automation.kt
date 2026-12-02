@@ -229,6 +229,7 @@ object Automation {
         val militaryUnits = availableUnits
             .filter { it.isMilitary }
             .filterNot { removeShips && it.isWaterUnit }
+            .filterNot { com.unciv.online.StrikeUnits.aiShouldAvoid(it, city.civ) } // Unciv Online, stage 6: boats and drones - few, at war
             .filter { allowSpendingResource(GameView(city.civ.gameInfo, city.civ).civView, it) }
             .filterNot {
                 // units that can't attack may be very strong meatshields, but current AI

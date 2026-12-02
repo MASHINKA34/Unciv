@@ -4,7 +4,7 @@ import com.unciv.utils.Tag
 
 /**
  * Unciv Online: log tags of our own game mechanics, so each one can be filtered in logcat
- * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy`).
+ * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines`).
  * [com.unciv.utils.Log.info] and [com.unciv.utils.Log.warn] are written in release builds too.
  */
 object OnlineLogTags {
@@ -20,4 +20,6 @@ object OnlineLogTags {
     val army = Tag("UncivArmy")
     /** Stage 5 spy operations ([SpyOperations]): choice and cancel, preparation, rolls, effects on cities, AI decisions */
     val espionage = Tag("UncivSpy")
+    /** Stage 6 mines and sappers ([Mines]), unmanned boats and Shahed drones ([StrikeUnits]): mines laid, removed, set off, AI decisions */
+    val mines = Tag("UncivMines")
 }

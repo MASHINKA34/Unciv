@@ -253,6 +253,45 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         return put
     }
 
+    //region Mines (stage 6)
+
+    /** Lays a mine of [civ] on [tile] - any land tile but city centers and impassable terrain, even under a foreign unit (it goes off
+     *  only when somebody enters), see [Mines] */
+    fun layMine(civ: Civilization, tile: Tile) {
+        if (!Mines.canHoldMine(tile))
+            fail("A mine cannot lie on this tile", "layMine tile=${tile.position} land=${tile.isLand} cityCenter=${tile.isCityCenter()} impassable=${tile.isImpassible()}")
+        if (tile.mineOwner != null) fail("There is already a mine on this tile", "layMine tile=${tile.position}: mine of ${tile.mineOwner}")
+        tile.mineOwner = civ.civID
+        record("laid a mine of [${civ.civName}] at [${tile.label()}]", tile,
+            "layMine civ=${civ.civID} tile=${tile.position} territory=${tile.getOwner()?.civID} units=${tile.getUnits().map { it.name + "/" + it.civ.civID }.toList()}")
+    }
+
+    fun removeMine(tile: Tile) {
+        val ownerId = tile.mineOwner ?: fail("There is no mine on this tile", "removeMine tile=${tile.position}: none")
+        tile.mineOwner = null
+        val ownerName = gameInfo.getCivilizationOrNull(ownerId)?.civName ?: ownerId
+        record("removed the mine of [$ownerName] at [${tile.label()}]", tile, "removeMine tile=${tile.position} owner=$ownerId")
+    }
+
+    /** Switches [Civilization.developerShowsAllMines] of the acting civ
+     *  @return `true` if it sees all mines now */
+    fun toggleShowAllMines(): Boolean {
+        actor.developerShowsAllMines = !actor.developerShowsAllMines
+        val mines = gameInfo.tileMap.values.count { it.mineOwner != null }
+        if (actor.developerShowsAllMines) record("now sees all mines ([$mines] on the map)", null, "toggleShowAllMines -> on, mines on the map=$mines")
+        else record("no longer sees all mines", null, "toggleShowAllMines -> off, mines on the map=$mines")
+        return actor.developerShowsAllMines
+    }
+
+    /** Gives a sapper back all the mines it can hold */
+    fun refillMines(unit: MapUnit) {
+        if (!Mines.isSapper(unit)) fail("This unit cannot lay mines", "refillMines unit=${unit.name} is no sapper")
+        val before = Mines.getStock(unit)
+        unit.minesSpent = 0
+        record("refilled the mines of [${unit.name}] of [${unit.civ.civName}]", unit.getTile(),
+            "refillMines unit=${unit.name} civ=${unit.civ.civID} unitId=${unit.id} stock=$before->${Mines.getStock(unit)}/${Mines.getCapacity(unit)}")
+    }
+
     //endregion
 
     //region Spies (stage 5)

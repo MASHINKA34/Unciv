@@ -13,6 +13,7 @@ import com.unciv.logic.map.tile.Tile
 import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
 import com.unciv.online.DevPanelActions
+import com.unciv.online.Mines
 import com.unciv.online.OnlineLogTags
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.disable
@@ -61,6 +62,7 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
     private val spyCivSelect = civSelect(livingCivs.filter { it.isMajorCiv }).apply {
         onChange { if (currentTab == Tab.Spies) showTab(Tab.Spies) } // the list shows the spies of the chosen nation
     }
+    private val mineCivSelect = civSelect(livingCivs.filter { !it.isBarbarian }) // stage 6
     private val warCivSelect2 = civSelect(livingCivs).apply {
         livingCivs.firstOrNull { it != screen.viewingCiv }?.let { setSelected(it.civName) }
     }
@@ -118,6 +120,7 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
             parts += if (tile.roadIsPillaged) "{${tile.roadStatus.name}} ({pillaged})".tr() else tile.roadStatus.name.tr()
         selectedCity()?.let { parts += "{City}: {${it.name}} ({${it.civ.civName}})".tr() }
         for (unit in tile.getUnits()) parts += "{${unit.name}} ({${unit.civ.civName}})".tr()
+        tile.mineOwner?.let { owner -> parts += "{Land mine} ({${gameInfo.getCivilizationOrNull(owner)?.civName ?: owner}})".tr() }
         return parts.joinToString(", ")
     }
 
@@ -185,6 +188,8 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
 
     private fun requireTile(): Tile = selectedTile() ?: throw DevPanelActions.DevPanelException("Select a tile on the map first")
     private fun requireUnit(): MapUnit = selectedUnit() ?: throw DevPanelActions.DevPanelException("There is no unit on the selected tile")
+    private fun requireSapper(): MapUnit = selectedTile()?.getUnits()?.firstOrNull { Mines.isSapper(it) }
+        ?: throw DevPanelActions.DevPanelException("There is no sapper on the selected tile")
     private fun requireCity(): City = selectedCity() ?: throw DevPanelActions.DevPanelException("Select the center tile of a city first")
     private fun amountOf(field: UncivTextField): Int = field.text.toIntOrNull()?.takeIf { it > 0 }
         ?: throw DevPanelActions.DevPanelException("Enter a positive number")
@@ -303,6 +308,16 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         add(actionButton("Remove improvement") { panelActions.removeImprovement(requireTile()) }).colspan(2).row()
         add(actionButton("Lay / remove railroad") { panelActions.toggleRailroad(requireTile()) }).colspan(2).row()
         add(actionButton("Build / remove fort") { panelActions.toggleFort(requireTile()) }).colspan(2).row()
+        // Stage 6: mines
+        add("Land mines".toLabel(fontSize = 18)).colspan(2).padTop(10f).row()
+        labeled("Nation:", mineCivSelect)
+        val buttons = Table()
+        buttons.defaults().pad(3f)
+        buttons.add(actionButton("Lay a mine of this nation") { panelActions.layMine(civOf(mineCivSelect), requireTile()) })
+        buttons.add(actionButton("Remove the mine") { panelActions.removeMine(requireTile()) }).row()
+        buttons.add(actionButton("Show / hide all mines") { panelActions.toggleShowAllMines() })
+        buttons.add(actionButton("Refill the sapper's mines") { panelActions.refillMines(requireSapper()) }).row()
+        add(buttons).colspan(2).row()
     }
 
     private fun buildConsoleTab() = with(content) {

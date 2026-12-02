@@ -56,6 +56,7 @@ class CityFounder {
         if (civInfo.gameInfo.ruleset.tileImprovements.containsKey(Constants.cityCenter))
             tile.setImprovement(Constants.cityCenter, civInfo)
         tile.stopWorkingOnImprovement()
+        com.unciv.online.Mines.onCityFounded(tile) // Unciv Online, stage 6: no mines in city centers
 
         val ruleset = civInfo.gameInfo.ruleset
         city.workedTiles = hashSetOf() //reassign 1st working tile

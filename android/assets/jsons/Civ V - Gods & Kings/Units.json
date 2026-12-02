@@ -1131,6 +1131,15 @@
 		"promotions": ["Indirect Fire"],
 		"attackSound": "artillery"
 	},
+	{   // Unciv Online, stage 6: lays and removes land mines (com.unciv.online.Mines)
+		"name": "Sapper",
+		"unitType": "Civilian",
+		"movement": 2,
+		"cost": 150,
+		"requiredTech": "Dynamite",
+		"uniques": ["Can lay mines on its own or an adjacent tile, holding up to [3] mines", "Uncapturable",
+			"Comment [Select the sapper and tap its tile or an adjacent one to lay or remove a mine. Foreign mines are visible only within 1 tile of your sapper. In your own city it gets 1 mine back per turn.]"]
+	},
 
 	// Modern era
 
@@ -1285,6 +1294,18 @@
 		"requiredTech": "Combustion",
 		"uniques": ["Can see invisible [Submarine] units", "[40]% chance to intercept air attacks",
 			"Withdraws before melee combat <with [80]% chance>", "[+100]% Strength <vs [Submarine] units>"],
+		"attackSound": "shipguns"
+	},
+	{   // Unciv Online, stage 6: a ramming drone boat - ships, units on water and coastal cities only
+		"name": "Unmanned Boat",
+		"unitType": "Melee Water",
+		"movement": 6,
+		"strength": 60,
+		"cost": 150,
+		"requiredTech": "Electronics",
+		"uniques": ["Self-destructs when attacking", "Unable to capture cities", "[+100]% Strength <vs [Water] units>",
+			"[-50]% damage dealt <vs cities>", "Can only attack [Water] units", "Can only attack [Embarked] units",
+			"Can only attack [City] units", "Never appears as a Barbarian unit"],
 		"attackSound": "shipguns"
 	},
 
@@ -1465,6 +1486,19 @@
 			"[+150]% Strength <vs [Helicopter] units>", "Never appears as a Barbarian unit"],
 		"attackSound": "missile"
 	},
+	{   // Unciv Online, stage 6: a strike drone - a missile that interceptors can shoot down
+		"name": "Shahed",
+		"unitType": "Missile",
+		"movement": 1,
+		"strength": 45,
+		"rangedStrength": 45,
+		"range": 8,
+		"cost": 100,
+		"requiredTech": "Rocketry",
+		"uniques": ["[-100]% maintenance costs", "[+100]% Strength <vs cities>", "Destroyed when intercepted",
+			"Never appears as a Barbarian unit"],
+		"attackSound": "missile"
+	},
 	{
 		"name": "Guided Missile",
 		"unitType": "Missile",
@@ -1474,7 +1508,7 @@
 		"range": 8,
 		"cost": 150,
 		"requiredTech": "Advanced Ballistics",
-		"uniques": ["[-100]% maintenance costs"],
+		"uniques": ["[-100]% maintenance costs", "Cannot be intercepted"],
 		"attackSound": "missile"
 	},
 	{
@@ -1487,7 +1521,7 @@
 		"cost": 1000,
 		"requiredTech": "Advanced Ballistics",
 		"uniques": ["Nuclear weapon of Strength [2]", "Only available <if [Manhattan Project] is constructed>",
-			"Blast radius [2]", "Consumes [2] [Uranium]"],
+			"Blast radius [2]", "Consumes [2] [Uranium]", "Cannot be intercepted"],
 		"attackSound": "nuke"
 	},
 	{
@@ -1525,7 +1559,7 @@
 		"strength": 90,
 		"cost": 375,
 		"requiredTech": "Mobile Tactics",
-		"uniques": ["Never appears as a Barbarian unit"],
+		"uniques": ["Never appears as a Barbarian unit", "Takes [40] damage from mines"],
 		"attackSound": "tankshot"
 	},
 	{
