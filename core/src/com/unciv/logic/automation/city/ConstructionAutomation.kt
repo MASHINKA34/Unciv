@@ -62,6 +62,8 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         if (construction is BaseUnit && ReconDrones.aiShouldAvoid(construction)) return true // Unciv Online, stage 4
         if (construction is BaseUnit && StrikeUnits.aiShouldAvoid(construction, civInfo)) return true // Unciv Online, stage 6
         if (com.unciv.online.FusionAi.isFusionConstruction(construction)) return true // Unciv Online, stage 7: see addFusionChoice
+        if (construction is BaseUnit && com.unciv.online.MissileDefense.isAbm(construction)) return true // stage 7: see addMissileDefenseChoice
+        if (construction is Building && construction.name in missileDefenseWonders) return true
         for (toAvoid in constructionsToAvoid) {
             if (construction is Building && construction.matchesFilter(toAvoid, stateForConditionals))
                 return true
@@ -70,6 +72,9 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         }
         return false
     }
+
+    /** Unciv Online, stage 7: the wonders the missile defense units require ("Dome") */
+    private val missileDefenseWonders: Set<String> by lazy { com.unciv.online.MissileDefense.requiredBuildings(city.getRuleset()) }
 
     private val buildableBuildings = hashMapOf<String, Boolean>()
     private val buildableUnits = hashMapOf<String, Boolean>()
@@ -134,6 +139,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
             addWorkerChoice()
             addSapperChoice()
             addFusionChoice()
+            addMissileDefenseChoice()
             addWorkBoatChoice()
             addMilitaryUnitChoice()
         }
@@ -301,6 +307,32 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         Log.info(OnlineLogTags.nuclear, "Turn %d, %s AI: %s considers %s (fusion step %s, charges %d)",
             civInfo.gameInfo.turns, civInfo.civID, city.name, choice.name, step, chargeStock)
         addChoice(relativeCostEffectiveness, choice, 1.5f)
+    }
+
+    /** Unciv Online, stage 7: the national wonder that unlocks the missile defense units, then at most 2 of the best of them */
+    private fun addMissileDefenseChoice() {
+        if (!civInfo.isAIOrAutoPlaying()) return
+        val ruleset = city.getRuleset()
+        val abms = ruleset.units.values.filter { com.unciv.online.MissileDefense.isAbm(it) }
+        if (abms.isEmpty()) return
+        val hasWonder = missileDefenseWonders.isEmpty() || civInfo.cities.any { c -> missileDefenseWonders.any { c.cityConstructions.isBuilt(it) } }
+        if (!hasWonder) {
+            if (!cityIsOverAverageProduction) return
+            if (civInfo.cities.any { it.cityConstructions.currentConstructionName() in missileDefenseWonders }) return
+            val wonder = missileDefenseWonders.mapNotNull { ruleset.buildings[it] }.firstOrNull { it.isBuildable(cityConstructions) } ?: return
+            Log.info(OnlineLogTags.nuclear, "Turn %d, %s AI: %s considers the missile defense wonder %s",
+                civInfo.gameInfo.turns, civInfo.civID, city.name, wonder.name)
+            addChoice(relativeCostEffectiveness, wonder, 1f)
+            return
+        }
+        val abmNames = abms.map { it.name }.toSet()
+        val count = civUnits.count { it.baseUnit.name in abmNames } +
+            civInfo.cities.count { it.cityConstructions.currentConstructionName() in abmNames }
+        if (count >= com.unciv.online.MissileDefense.AI_MAX_ABMS) return
+        val best = abms.filter { it.isBuildable(cityConstructions) }.maxByOrNull { it.cost } ?: return
+        Log.info(OnlineLogTags.nuclear, "Turn %d, %s AI: %s considers %s (missile defense units %d of %d)",
+            civInfo.gameInfo.turns, civInfo.civID, city.name, best.name, count, com.unciv.online.MissileDefense.AI_MAX_ABMS)
+        addChoice(relativeCostEffectiveness, best, 1f)
     }
 
     private fun addSpaceshipPartChoice() {

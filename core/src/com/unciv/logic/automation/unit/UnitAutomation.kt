@@ -66,6 +66,8 @@ object UnitAutomation {
         // Unciv Online, stage 6: sappers lay and remove mines, unmanned boats ram targets in reach or wait in port
         if (com.unciv.online.Mines.isSapper(unit)) return com.unciv.online.Mines.automateSapper(unit)
         if (com.unciv.online.StrikeUnits.isStrikeBoat(unit)) return com.unciv.online.StrikeUnits.automateBoat(unitView)
+        // Unciv Online, stage 7: missile defense units stand guard in the largest cities
+        if (com.unciv.online.MissileDefense.isAbm(unit)) return com.unciv.online.MissileDefense.automateAbm(unitView)
 
         if (unitView.isCivilian()) {
             CivilianUnitAutomation.automateCivilianUnit(unitView, getDangerousTiles(unitView), cache)

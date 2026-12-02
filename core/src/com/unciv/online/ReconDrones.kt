@@ -126,13 +126,15 @@ object ReconDrones {
         val civ = drone.civ
         val enemies = civ.gameInfo.civilizations.filter { it != civ && it.isAlive() && it.isAtWarWith(civ) }
         for (enemy in enemies) {
+            // Stage 7: missile defense units ("Dome") shoot recon drones down like interceptors, with their own chance
+            fun chanceOf(unit: MapUnit) = if (MissileDefense.isAbm(unit)) MissileDefense.chanceOf(unit) else unit.interceptChance()
             val interceptor = enemy.units.getCivUnits()
-                .filter { it.canIntercept(target) }
-                .filter { unit -> unit.getMatchingUniques(UniqueType.CannotInterceptUnits).none { drone.matchesFilter(it.params[0]) } }
-                .sortedByDescending { it.interceptChance() }
+                .filter { unit -> MissileDefense.canDefend(unit, target) || unit.canIntercept(target)
+                    && unit.getMatchingUniques(UniqueType.CannotInterceptUnits).none { drone.matchesFilter(it.params[0]) } }
+                .sortedByDescending { chanceOf(it) }
                 .firstOrNull() ?: continue
             interceptor.attacksThisTurn++
-            val chance = interceptor.interceptChance()
+            val chance = chanceOf(interceptor)
             val roll = random.nextInt(100)
             val success = roll < chance
             Log.info(OnlineLogTags.army, "Turn %d, %s: %s (id %d) of %s at %s tries to intercept %s (id %d) over %s: chance %d%%, roll %d - %s",

@@ -75,6 +75,15 @@
 					"Removed from the city once constructed",
 					"Unsellable"]
 	},
+	// Unciv Online (stage 7): national project "Dome" - unlocks the missile defense units (online/MissileDefense.kt)
+	{
+		"name": "Dome",
+		"cost": 1500,
+		"isNationalWonder": true,
+		"requiredTech": "Lasers",
+		"uniques": ["Triggers a global alert upon completion",
+					"Comment [Unlocks the missile defense units Edge, Center and Ultima. Lost when the city is captured: the missile defense units stay, new ones need a new Dome]"]
+	},
 	// Unciv Online: given to every city of the developer mode "debug world", never built normally
 	{
 		"name": "Debug Factory",

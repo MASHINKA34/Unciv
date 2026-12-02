@@ -190,11 +190,19 @@ object Nuke {
         }
 
         // Declare war on all potentially hit units. They'll try to intercept the nuke before it drops
-        for (civWhoseUnitWasAttacked in hitTiles
+        val civsWithUnitsHit = hitTiles
             .flatMap { it.getUnits() }
             .map { it.civ }.distinct()
-            .filter { it != attackingCiv }) {
-            tryDeclareWar(civWhoseUnitWasAttacked)
+            .filter { it != attackingCiv }.toList()
+        for (civWhoseUnitWasAttacked in civsWithUnitsHit) tryDeclareWar(civWhoseUnitWasAttacked)
+
+        // Unciv Online (stage 7): the missile defense of every civ hit (land or units) comes first - "Cannot be intercepted" does not help
+        for (civHit in (hitCivsTerritory + civsWithUnitsHit).distinct().filter { it != attackingCiv }) {
+            if (attacker.isDefeated()) break
+            com.unciv.online.MissileDefense.tryDefend(attacker, targetTile, civHit)
+        }
+
+        for (civWhoseUnitWasAttacked in civsWithUnitsHit) {
             if (attacker.unit.baseUnit.isAirUnit() && !attacker.isDefeated()) {
                 AirInterception.tryInterceptAirAttack(
                     attacker,

@@ -117,7 +117,13 @@ object Battle {
         }
 
         val interceptDamage: DamageDealt
+        var missileDefenseDamageFactor = 1f
         if (attacker is MapUnitCombatant && attacker.unit.baseUnit.isAirUnit()) {
+            // Unciv Online (stage 7): missile defense ("Dome") first - a missile shot down is gone without effect,
+            // another air attack goes on with less damage; then the usual interception
+            val missileDefense = com.unciv.online.MissileDefense.tryDefend(attacker, attackedTile, defender.getCivInfo())
+            if (attacker.isDefeated()) return DamageDealt.None
+            if (missileDefense != null) missileDefenseDamageFactor = missileDefense.damageFactor
             interceptDamage = AirInterception.tryInterceptAirAttack(attacker, attackedTile, defender.getCivInfo(), defender)
             if (attacker.isDefeated()) return interceptDamage
         } else interceptDamage = DamageDealt.None
@@ -130,7 +136,7 @@ object Battle {
 
         triggerCombatUniques(attacker, defender, attackedTile)
 
-        val damageDealt = takeDamage(attacker, defender) + extraRangedAttackDamage
+        val damageDealt = takeDamage(attacker, defender, missileDefenseDamageFactor) + extraRangedAttackDamage
 
         // check if unit is captured by the attacker (prize ships unique)
         // As ravignir clarified in issue #4374, this only works for aggressor
@@ -374,10 +380,17 @@ object Battle {
         }
     }
 
-    internal fun takeDamage(attacker: ICombatant, defender: ICombatant): DamageDealt {
+    /** @param defenderDamageFactor Unciv Online (stage 7): what is left of the damage to the defender after missile defense */
+    internal fun takeDamage(attacker: ICombatant, defender: ICombatant, defenderDamageFactor: Float = 1f): DamageDealt {
         val attackerContext = GameContext(attacker, defender, defender.getTile(), CombatAction.Attack)
         val defenderContext = GameContext(defender, attacker, defender.getTile(), CombatAction.Defend)
         var potentialDamageToDefender = BattleDamage.calculateDamageToDefender(attacker, defender)
+        if (defenderDamageFactor != 1f) {
+            val full = potentialDamageToDefender
+            potentialDamageToDefender = (full * defenderDamageFactor).toInt()
+            com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.nuclear, "%s %s attacks %s %s: damage cut by missile defense %d -> %d",
+                attacker.getCivInfo().civID, attacker.getName(), defender.getCivInfo().civID, defender.getName(), full, potentialDamageToDefender)
+        }
         var potentialDamageToAttacker = BattleDamage.calculateDamageToAttacker(attacker, defender)
         val rng = attackerContext.stateBasedRandom("Battle.takeDamage")
 

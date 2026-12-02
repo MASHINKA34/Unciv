@@ -1524,6 +1524,47 @@
 			"Blast radius [2]", "Consumes [2] [Uranium]", "Cannot be intercepted"],
 		"attackSound": "nuke"
 	},
+	// Unciv Online (stage 7): missile defense units of the national project "Dome" - land units that cannot attack;
+	// interceptRange, interceptions per turn (1 + extra), chance and damage cut - see online/MissileDefense.kt
+	{
+		"name": "ABM Edge",
+		"unitType": "Gunpowder",
+		"movement": 8,
+		"interceptRange": 2,
+		"strength": 65,
+		"cost": 350,
+		"requiredTech": "Lasers",
+		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
+			"Missile defense: [60]% chance to shoot down missiles or cut the damage of other air attacks by [50]%",
+			"[1] extra interceptions may be made per turn", "Never appears as a Barbarian unit"],
+		"attackSound": "missile"
+	},
+	{
+		"name": "ABM Center",
+		"unitType": "Gunpowder",
+		"movement": 5,
+		"interceptRange": 7,
+		"strength": 65,
+		"cost": 700,
+		"requiredTech": "Lasers",
+		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
+			"Missile defense: [75]% chance to shoot down missiles or cut the damage of other air attacks by [75]%",
+			"[3] extra interceptions may be made per turn", "Never appears as a Barbarian unit"],
+		"attackSound": "missile"
+	},
+	{
+		"name": "ABM Ultima",
+		"unitType": "Gunpowder",
+		"movement": 2,
+		"interceptRange": 14,
+		"strength": 65,
+		"cost": 1200,
+		"requiredTech": "Lasers",
+		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
+			"Missile defense: [90]% chance to shoot down missiles or cut the damage of other air attacks by [90]%",
+			"[5] extra interceptions may be made per turn", "Limited to [2] per Civilization", "Never appears as a Barbarian unit"],
+		"attackSound": "missile"
+	},
 	// Unciv Online (stage 7): strength 3 = total destruction in the blast radius (Nuke.TOTAL_DESTRUCTION_STRENGTH),
 	// costs one stockpiled Fusion Charge instead of uranium, explodes in a captured or destroyed city (online/FusionDetonation.kt)
 	{

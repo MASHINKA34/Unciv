@@ -591,6 +591,14 @@ enum class UniqueType(
     /** Unciv Online (stage 6): see [com.unciv.logic.battle.AirInterception.tryInterceptAirAttack] */
     DestroyedWhenIntercepted("Destroyed when intercepted", UniqueTarget.Unit,
         docDescription = "A successful interception destroys the unit before its attack, whatever damage the interceptor would deal."),
+    /** Unciv Online (stage 7): see [com.unciv.online.MissileDefense] */
+    MissileDefense("Missile defense: [positiveAmount]% chance to shoot down missiles or cut the damage of other air attacks by [positiveAmount]%",
+        UniqueTarget.Unit,
+        docDescription = "An air attack on its owner's units or cities within its interception range, or a nuke hitting its owner, is first met by " +
+            "the missile defense unit with the best chance that has an interception left this turn (1 + \"[amount] extra interceptions may be made per turn\"). " +
+            "On success a missile (self-destructing or nuclear) is destroyed without effect, \"Cannot be intercepted\" does not help; " +
+            "any other air attack still happens with its damage cut by the second percentage. Recon drones are shot down. " +
+            "Then the usual interceptors act as before. Such units do not take part in the usual interception."),
     CannotInterceptUnits("Cannot intercept [mapUnitFilter] units", UniqueTarget.Unit),
     StrengthWhenAirsweep("[relativeAmount]% Strength when performing Air Sweep", UniqueTarget.Unit),
 
