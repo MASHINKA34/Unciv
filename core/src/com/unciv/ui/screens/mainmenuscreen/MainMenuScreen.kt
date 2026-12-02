@@ -42,6 +42,9 @@ import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.popups.AppUpdatePopups
+import com.unciv.online.AppUpdater
 import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.popups.closeAllPopups
 import com.unciv.ui.popups.hasOpenPopups
@@ -241,22 +244,45 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         rightSideButtons.setPosition(stage.width - buttonsPosFromEdge, buttonsPosFromEdge, Align.bottomRight)
         stage.addActor(rightSideButtons)
 
-        val versionLabel = "{Version} ${UncivGame.VERSION.text}".toLabel()
+        refreshVersionTable()
+        // Unciv Online: once per app start - is a newer APK published on our server?
+        AppUpdatePopups.startupCheck()
+    }
+
+    private var versionTable: Table? = null
+
+    /**
+     * The version at the bottom ("Version 5.0.1 (build 12)"). Unciv Online: while a newer APK is published on our
+     * server, an "Update" button stands next to it ([AppUpdatePopups]). Called again when the startup check finds one.
+     */
+    fun refreshVersionTable() {
+        versionTable?.remove()
+        val versionLabel = "{Version} ${UncivGame.VERSION.text}${AppUpdater.buildSuffix()}".toLabel()
         versionLabel.setAlignment(Align.center)
-        val versionTable = Table()
-        versionTable.background = skinStrings.getUiBackground("MainMenuScreen/Version",
+        val versionInfo = Table()
+        versionInfo.background = skinStrings.getUiBackground("MainMenuScreen/Version",
             skinStrings.roundedEdgeRectangleShape, Color.DARK_GRAY.cpy().apply { a = 0.7f })
-        versionTable.add(versionLabel)
-        versionTable.pack()
-        versionTable.setPosition(stage.width / 2, 10f, Align.bottom)
-        versionTable.touchable = Touchable.enabled
-        versionTable.onClick {
+        versionInfo.add(versionLabel)
+        versionInfo.touchable = Touchable.enabled
+        versionInfo.onClick {
             val popup = Popup(stage)
             popup.add(AboutTab.asTable()).row()
             popup.addCloseButton()
             popup.open()
         }
-        stage.addActor(versionTable)
+        val table = Table()
+        table.add(versionInfo)
+        val update = AppUpdater.availableUpdate
+        if (update != null) {
+            val updateButton = "Update".toTextButton()
+            updateButton.color = Color.GREEN
+            updateButton.onClick { AppUpdatePopups.offer("main menu button", AppUpdatePopups.OfferTrigger.Button) }
+            table.add(updateButton).padLeft(10f)
+        }
+        table.pack()
+        table.setPosition(stage.width / 2, 10f, Align.bottom)
+        stage.addActor(table)
+        versionTable = table
     }
 
     private fun startBackgroundMapGeneration() {

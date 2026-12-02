@@ -7,6 +7,7 @@ import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
+import com.unciv.online.shared.OnlineUpdateRules
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.*
 import io.ktor.serialization.kotlinx.json.*
@@ -167,6 +168,14 @@ private fun ApplicationCall.clientDescription(): String {
     return if (forwarded.isNullOrBlank()) peer else "$peer (for $forwarded)"
 }
 
+/** Unciv Online: which app sent the request, from the update headers - "android/12", "desktop/12", "android/0 (no build headers)" */
+private fun ApplicationCall.appDescription(): String {
+    val platform = request.headers[OnlineUpdateRules.PLATFORM_HEADER]
+    val build = request.headers[OnlineUpdateRules.BUILD_HEADER]
+    return if (platform == null && build == null) "android/0 (no build headers)"
+    else "${OnlineUpdateRules.normalizePlatform(platform)}/${OnlineUpdateRules.parseBuild(build)}"
+}
+
 /**
  * Checks if a [String] is a valid UUID
  */
@@ -248,11 +257,18 @@ private class UncivServerRunner : CliktCommand() {
         envvar = "UncivServerLobbyGames",
         help = "Where started lobby games are remembered for players who were offline"
     ).default("lobby-games.json")
+
+    private val updateFolderName by option(
+        "-update-folder", "--update-folder",
+        envvar = "UncivServerUpdateFolder",
+        help = "Folder with the APK published for the in-game update (update.json + APK, written by publish-update.ps1)"
+    ).default("update")
     // endregion
 
     lateinit var isAliveInfo: IsAliveInfo
     private lateinit var sharedKey: String
     private lateinit var lobbyManager: LobbyManager
+    private lateinit var updateStore: UpdateStore
     private val lobbyJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     override fun run() {
@@ -281,9 +297,9 @@ private class UncivServerRunner : CliktCommand() {
             authVersion = if (authV1Enabled) 1 else 0,
             chatVersion = if (chatV1Enabled) 1 else 0,
         )
-        serverLog.info("Config: host={} port={} folder={} auth={} chat={} identifyOperators={} lobbyHostTimeout={}s lobbyGamesFile={} logDir={} logLevel={}",
+        serverLog.info("Config: host={} port={} folder={} auth={} chat={} identifyOperators={} lobbyHostTimeout={}s lobbyGamesFile={} updateFolder={} logDir={} logLevel={}",
             host, port, File(folder).absolutePath, authV1Enabled, chatV1Enabled, identifyOperators, lobbyHostTimeoutSeconds,
-            File(lobbyGamesFileName).absolutePath, System.getProperty("UNCIV_LOG_DIR") ?: System.getenv("UNCIV_LOG_DIR") ?: "logs",
+            File(lobbyGamesFileName).absolutePath, File(updateFolderName).absolutePath, System.getProperty("UNCIV_LOG_DIR") ?: System.getenv("UNCIV_LOG_DIR") ?: "logs",
             System.getProperty("LOG_LEVEL") ?: System.getenv("LOG_LEVEL") ?: "INFO")
         serverRun(port, folder)
     }
@@ -384,6 +400,9 @@ private class UncivServerRunner : CliktCommand() {
 
         serverLog.info("Loading lobby state from {}", File(lobbyGamesFileName).absolutePath)
         lobbyManager = LobbyManager(File(lobbyGamesFileName), serverLog, hostTimeoutMs = lobbyHostTimeoutSeconds * 1000L)
+        updateStore = UpdateStore(File(updateFolderName), serverLog)
+        val published = updateStore.current()
+        serverLog.info("In-game update: {}", if (published == null) "nothing published" else "build ${published.build} published (${published.file}, ${published.size} bytes)")
         val expiry = Executors.newSingleThreadScheduledExecutor { Thread(it, "lobby-expiry").apply { isDaemon = true } }
         expiry.scheduleAtFixedRate({
             try {
@@ -412,8 +431,8 @@ private class UncivServerRunner : CliktCommand() {
                     } finally {
                         val elapsedMs = (System.nanoTime() - start) / 1_000_000
                         val status = call.response.status()?.value
-                        val line = "[{}] {} {} from {} -> {} in {}ms"
-                        val args = arrayOf<Any?>(requestId, call.request.httpMethod.value, call.request.uri, call.clientDescription(), status ?: "-", elapsedMs)
+                        val line = "[{}] {} {} from {} app {} -> {} in {}ms"
+                        val args = arrayOf<Any?>(requestId, call.request.httpMethod.value, call.request.uri, call.clientDescription(), call.appDescription(), status ?: "-", elapsedMs)
                         if (status != null && status >= 500) serverLog.error(line, *args)
                         else if (status != null && status >= 400) serverLog.warn(line, *args)
                         else serverLog.info(line, *args)
@@ -429,6 +448,26 @@ private class UncivServerRunner : CliktCommand() {
                             call.clientDescription(), call.request.headers[HttpHeaders.UserAgent])
                         call.respondText("${OnlineSecurity.BAD_KEY_MARKER}: missing or wrong server key", status = HttpStatusCode.Unauthorized)
                         finish()
+                    }
+                }
+
+                // Unciv Online: an Android app older than the published build may not open lobbies or whole games
+                // (sending a turn, previews, chat and the update itself stay open) - see OnlineUpdateRules
+                intercept(ApplicationCallPipeline.Plugins) {
+                    val published = updateStore.current() ?: return@intercept
+                    val method = call.request.httpMethod.value
+                    val path = call.request.path()
+                    val platformHeader = call.request.headers[OnlineUpdateRules.PLATFORM_HEADER]
+                    val buildHeader = call.request.headers[OnlineUpdateRules.BUILD_HEADER]
+                    val verdict = OnlineUpdateRules.judge(method, path, platformHeader, buildHeader, published.build)
+                    if (verdict.blocked) {
+                        val clientBuild = OnlineUpdateRules.parseBuild(buildHeader)
+                        serverLog.warn("[{}] Refused {} {} from {}: app {} is outdated, build {} is published ({})", call.rid, method, path,
+                            call.clientDescription(), call.appDescription(), published.build, verdict.description)
+                        call.respondText(OnlineUpdateRules.refusalBody(published.build, clientBuild), status = HttpStatusCode.Unauthorized)
+                        finish()
+                    } else if (verdict != OnlineUpdateRules.Verdict.OpenRoute) {
+                        serverLog.debug("[{}] Update gate passed {} {} for app {}: {}", call.rid, method, path, call.appDescription(), verdict.description)
                     }
                 }
 
@@ -464,6 +503,8 @@ private class UncivServerRunner : CliktCommand() {
                         serverLog.debug("[{}] isalive request from {}", call.rid, call.clientDescription())
                         call.respond(isAliveInfo)
                     }
+
+                    updateRoutes()
 
                     @OptIn(ExperimentalUuidApi::class) authenticate {
                         put("/files/{fileName}") {
@@ -679,6 +720,38 @@ private class UncivServerRunner : CliktCommand() {
         })
         Thread.currentThread().join()
     }
+
+    // region Unciv Online in-game update routes
+
+    private fun Route.updateRoutes() {
+        get(OnlineUpdateRules.UPDATE_INFO_PATH) {
+            val update = updateStore.current()
+            if (update == null) {
+                serverLog.info("[{}] Update check from {} app {}: nothing published", call.rid, call.clientDescription(), call.appDescription())
+                return@get call.respond(HttpStatusCode.NoContent)
+            }
+            val clientBuild = OnlineUpdateRules.parseBuild(call.request.headers[OnlineUpdateRules.BUILD_HEADER])
+            serverLog.info("[{}] Update check from {} app {}: build {} published -> {}", call.rid, call.clientDescription(), call.appDescription(),
+                update.build, if (OnlineUpdateRules.isNewer(update.build, clientBuild)) "update available" else "up to date")
+            val info = UpdateInfoResponse(update.build, update.versionName, update.size, update.sha256)
+            call.respondText(lobbyJson.encodeToString(info), ContentType.Application.Json)
+        }
+        get(OnlineUpdateRules.UPDATE_APK_PATH) {
+            val update = updateStore.current()
+            if (update == null) {
+                serverLog.warn("[{}] APK download from {} app {} refused: nothing published", call.rid, call.clientDescription(), call.appDescription())
+                return@get call.respond(HttpStatusCode.NotFound, "No update published")
+            }
+            val file = updateStore.apkFile(update)
+            serverLog.info("[{}] APK download start: build {} file {} ({} bytes) to {} app {}", call.rid, update.build, file.name,
+                file.length(), call.clientDescription(), call.appDescription())
+            // Served as-is: the client checks size and SHA-256 against /update/android
+            call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"${file.name}\"")
+            call.respondFile(file)
+        }
+    }
+
+    // endregion
 
     // region Unciv Online lobby routes
 

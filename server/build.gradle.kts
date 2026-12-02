@@ -8,6 +8,8 @@ plugins {
 sourceSets {
     main {
         java.srcDir("src/")
+        // Unciv Online: update rules shared with the client (header names, who is refused) - plain Kotlin, no core classes
+        java.srcDir("../core/src/com/unciv/online/shared/")
     }
 }
 

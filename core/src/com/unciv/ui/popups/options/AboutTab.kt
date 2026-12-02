@@ -25,7 +25,7 @@ internal class AboutTab(
             val lines = sequence {
                 yield(FormattedLine(extraImage = "banner", imageSize = 240f, centered = true))
                 yield(FormattedLine())
-                yield(FormattedLine("{Version}: ${UncivGame.VERSION.toNiceString()}", link = "${Constants.uncivRepoURL}blob/master/changelog.md#$versionAnchor"))
+                yield(FormattedLine("{Version}: ${UncivGame.VERSION.toNiceString()}${com.unciv.online.AppUpdater.buildSuffix()}", link = "${Constants.uncivRepoURL}blob/master/changelog.md#$versionAnchor"))
                 yield(FormattedLine("See online Readme", link = "${Constants.uncivRepoURL}blob/master/README.md#unciv---foss-civ-v-for-androiddesktop"))
                 yield(FormattedLine("Visit repository", link = Constants.uncivRepoURL))
                 yield(FormattedLine("Visit the wiki", link = Constants.wikiURL))

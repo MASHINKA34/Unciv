@@ -1,7 +1,10 @@
 package com.unciv.online
 
+import com.badlogic.gdx.Application
+import com.badlogic.gdx.Gdx
 import com.unciv.logic.UncivKtor
 import com.unciv.logic.UncivShowableException
+import com.unciv.online.shared.OnlineUpdateRules
 import com.unciv.utils.Log
 import com.unciv.utils.Tag
 import io.ktor.client.HttpClient
@@ -20,6 +23,8 @@ import javax.net.ssl.SSLException
  *
  * - The default server URL and the shared key are baked in at build time ([OnlineBuildConfig]).
  * - Every request to the multiplayer server carries the key in [KEY_HEADER]; the server answers 401 without it.
+ * - Every request also says which app sent it ([OnlineUpdateRules.BUILD_HEADER], [OnlineUpdateRules.PLATFORM_HEADER]):
+ *   an Android app older than the APK published by the host is refused lobbies and game downloads ([UpdateRequiredException]).
  * - Network failures and proxy errors are mapped to [MultiplayerServerOfflineException] so the player sees
  *   "the server is off" instead of a stack trace: when the host PC is off, Tailscale Funnel cannot reach it.
  */
@@ -55,11 +60,25 @@ object OnlineServer {
     val defaultServerUrl: String get() = OnlineBuildConfig.SERVER_URL
     val hasSharedKey: Boolean get() = OnlineBuildConfig.SHARED_KEY.isNotEmpty()
 
-    /** The key header alone (empty when the build has no key) */
-    fun keyHeader(): Map<String, String> =
-        if (hasSharedKey) mapOf(KEY_HEADER to OnlineBuildConfig.SHARED_KEY) else emptyMap()
+    /** "android", "desktop", ... - sent in [OnlineUpdateRules.PLATFORM_HEADER] */
+    val platformName: String get() = when (Gdx.app?.type) {
+        Application.ApplicationType.Android -> OnlineUpdateRules.PLATFORM_ANDROID
+        Application.ApplicationType.Desktop, Application.ApplicationType.HeadlessDesktop -> "desktop"
+        null -> if (System.getProperty("java.vm.name") == "Dalvik") OnlineUpdateRules.PLATFORM_ANDROID else "desktop" // e.g. the background turn checker
+        else -> Gdx.app.type.name.lowercase()
+    }
 
-    /** [headers] plus the key header */
+    /** The headers telling our server which app this is (build number and platform) */
+    fun appHeaders(): Map<String, String> = mapOf(
+        OnlineUpdateRules.BUILD_HEADER to OnlineBuildConfig.BUILD_NUMBER.toString(),
+        OnlineUpdateRules.PLATFORM_HEADER to platformName,
+    )
+
+    /** The key header (when the build has a key) plus [appHeaders] - for every request to our server */
+    fun keyHeader(): Map<String, String> =
+        (if (hasSharedKey) mapOf(KEY_HEADER to OnlineBuildConfig.SHARED_KEY) else emptyMap()) + appHeaders()
+
+    /** [headers] plus the key header and [appHeaders] */
     fun withKey(headers: Map<String, String>?): Map<String, String> = headers.orEmpty() + keyHeader()
 
     /** 502/503/504 come from the reverse proxy (Tailscale serve/Funnel) when our server process is not running */
@@ -96,7 +115,15 @@ object OnlineServer {
      * @param code HTTP status, null when no response arrived
      */
     fun classifyFailure(operation: String, url: String, code: Int?, body: String?, cause: Throwable? = null): UncivShowableException? {
+        val requiredBuild = if (code == 401) OnlineUpdateRules.parseRequiredBuild(body) else null
         return when {
+            // Checked before the key: the update refusal carries the key marker too, so that old apps show "ask for the current APK"
+            requiredBuild != null -> {
+                Log.warn(tag, "%s refused: the server requires app build %d, this app is build %d (%s) url=%s", operation,
+                    requiredBuild, OnlineBuildConfig.BUILD_NUMBER, platformName, url)
+                AppUpdater.onServerRequiresUpdate(requiredBuild, operation)
+                UpdateRequiredException(requiredBuild, Exception("$operation: $code $body"))
+            }
             code == null || isOfflineStatus(code) -> {
                 Log.warn(tag, "%s failed: server unreachable url=%s code=%s reason=%s", operation, url, code, body ?: cause?.message)
                 MultiplayerServerOfflineException(cause ?: Exception("$operation: $code $body"))
@@ -112,6 +139,10 @@ object OnlineServer {
 
 /** The multiplayer server cannot be reached: the host PC is off or the server is not running */
 class MultiplayerServerOfflineException(cause: Throwable?) : UncivShowableException(OnlineServer.SERVER_OFFLINE_MESSAGE, cause)
+
+/** The host published a newer APK: lobbies and game downloads are closed until the player updates ([AppUpdater]) */
+class UpdateRequiredException(val requiredBuild: Int, cause: Throwable?) : UncivShowableException(
+    "A new version of Unciv Online is needed to play online: build [$requiredBuild] (you have [${OnlineBuildConfig.BUILD_NUMBER}]).", cause)
 
 /** The server rejected the shared key built into this APK (old APK after a key change) */
 class OnlineKeyRejectedException(cause: Throwable?) : UncivShowableException(OnlineServer.BAD_KEY_MESSAGE, cause)

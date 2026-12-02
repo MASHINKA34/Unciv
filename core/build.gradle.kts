@@ -12,12 +12,15 @@ val onlineSecrets = OnlineSecrets.load(rootDir)
 val onlineServerUrl: String = onlineSecrets?.getProperty("server.url")?.trim()?.trimEnd('/')
     ?.takeIf { it.isNotEmpty() } ?: OnlineSecrets.PLACEHOLDER_SERVER_URL
 val onlineSharedKey: String = onlineSecrets?.getProperty("shared.key")?.trim() ?: ""
+// Build counter next to the secrets file: raised by build-all.ps1, a plain gradlew build takes the current value
+val onlineBuildNumber: Int = OnlineSecrets.buildNumber(rootDir)
 val onlineConfigDir = layout.buildDirectory.dir("generated/onlineBuildConfig")
 
 val generateOnlineBuildConfig by tasks.registering {
     description = "Generates com.unciv.online.OnlineBuildConfig from the local Unciv Online secrets file"
     inputs.property("serverUrl", onlineServerUrl)
     inputs.property("sharedKey", onlineSharedKey)
+    inputs.property("buildNumber", onlineBuildNumber)
     outputs.dir(onlineConfigDir)
     val lookup = OnlineSecrets.describeLookup(rootDir)
     doLast {
@@ -34,10 +37,12 @@ val generateOnlineBuildConfig by tasks.registering {
             |    const val SERVER_URL = ${onlineServerUrl.kotlinLiteral()}
             |    /** Shared key sent to the server in every request; empty when built without secrets */
             |    const val SHARED_KEY = ${onlineSharedKey.kotlinLiteral()}
+            |    /** Unciv Online build number (build-number.txt next to the secrets file); 0 when built without it */
+            |    const val BUILD_NUMBER = $onlineBuildNumber
             |}
             |""".trimMargin(), Charsets.UTF_8
         )
-        logger.lifecycle("Unciv Online config: $lookup, server=$onlineServerUrl, sharedKey=${if (onlineSharedKey.isEmpty()) "MISSING" else "set (${onlineSharedKey.length} chars)"}")
+        logger.lifecycle("Unciv Online config: $lookup, server=$onlineServerUrl, sharedKey=${if (onlineSharedKey.isEmpty()) "MISSING" else "set (${onlineSharedKey.length} chars)"}, build=$onlineBuildNumber")
     }
 }
 

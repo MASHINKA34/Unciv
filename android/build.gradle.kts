@@ -11,6 +11,7 @@ plugins {
 
 // Unciv Online: release signing data lives in the local secrets file, see buildSrc OnlineSecrets
 val onlineSecrets: Properties? = OnlineSecrets.load(rootDir)
+val onlineBuildNumber: Int = OnlineSecrets.buildNumber(rootDir)
 
 android {
     compileSdk = 37
@@ -37,7 +38,9 @@ android {
         applicationId = BuildConfig.identifier
         minSdk = 21
         targetSdk = 36
-        versionCode = BuildConfig.appCodeNumber
+        // Unciv Online: the build counter (build-number.txt next to the secrets file, raised by build-all.ps1)
+        // makes every counted build installable over the previous one: 1286 * 1000 + build
+        versionCode = BuildConfig.appCodeNumber * OnlineSecrets.VERSION_CODE_MULTIPLIER + onlineBuildNumber
         versionName = BuildConfig.appVersion
 
         base.archivesName.set(BuildConfig.appName)
@@ -134,10 +137,12 @@ tasks.register("checkOnlineReleaseSecrets") {
     val missing = listOf("server.url", "shared.key", "release.storeFile", "release.storePassword", "release.keyAlias", "release.keyPassword")
         .filter { onlineSecrets?.getProperty(it).isNullOrBlank() }
     val lookup = OnlineSecrets.describeLookup(rootDir)
+    val buildNumber = onlineBuildNumber
+    val versionCode = BuildConfig.appCodeNumber * OnlineSecrets.VERSION_CODE_MULTIPLIER + onlineBuildNumber
     doFirst {
         if (!secretsFound) throw GradleException("Unciv Online release build needs the secrets file: $lookup")
         if (missing.isNotEmpty()) throw GradleException("Unciv Online secrets file is missing keys $missing ($lookup)")
-        logger.lifecycle("Unciv Online release secrets OK ($lookup)")
+        logger.lifecycle("Unciv Online release secrets OK ($lookup), build=$buildNumber versionCode=$versionCode")
     }
 }
 

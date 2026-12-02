@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.multiplayerscreens.lobby
 
+import com.unciv.ui.popups.AppUpdatePopups
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
@@ -69,6 +70,8 @@ class LobbyListScreen : PickerScreen() {
         updateNameLabel()
         statusLabel.setText("Loading...".tr())
         startPolling()
+        // Entering the lobby list - offer the update if the host published a newer APK (the server refuses lobbies to old builds)
+        AppUpdatePopups.checkAndOffer("lobby list")
     }
 
     private fun updateNameLabel() {

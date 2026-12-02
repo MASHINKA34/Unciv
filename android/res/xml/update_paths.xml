@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unciv Online: downloaded update APKs handed to the system installer (AndroidGame.installAppUpdate) -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+    <external-cache-path name="updates_external" path="updates/" />
+</paths>

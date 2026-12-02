@@ -1,5 +1,6 @@
 package com.unciv.utils
 
+import java.io.File
 import java.util.Locale
 
 interface PlatformSpecific {
@@ -24,4 +25,23 @@ interface PlatformSpecific {
 
     /** Get system locale, on Android 13+ app-specific locale */
     fun getDefaultLocale(): Locale = Locale.getDefault()
+
+    // region Unciv Online: in-game APK update (com.unciv.online.AppUpdater) - Android only
+
+    /** Whether this platform can download and install the APK published on our server */
+    val supportsAppUpdate: Boolean get() = false
+
+    /** Where the APK of [build] is downloaded to (its folder holds only update downloads); null when unsupported */
+    fun appUpdateFile(build: Int): File? = null
+
+    /** Whether the system lets this app install packages (Android 8+: "Install unknown apps" for this app) */
+    fun canInstallAppUpdate(): Boolean = false
+
+    /** Opens the system setting where the player allows this app to install packages */
+    fun openAppUpdatePermissionSettings() {}
+
+    /** Hands [apk] to the system installer, which asks the player to confirm; false when it could not be started */
+    fun installAppUpdate(apk: File): Boolean = false
+
+    // endregion
 }

@@ -13,6 +13,8 @@ import java.util.Properties
  *
  * Expected keys: `server.url`, `shared.key`, `release.storeFile`, `release.storePassword`,
  * `release.keyAlias`, `release.keyPassword`.
+ *
+ * Next to the secrets file lives the build counter [BUILD_NUMBER_FILE] (see [buildNumber]).
  */
 object OnlineSecrets {
     const val ENV_VAR = "UNCIV_ONLINE_SECRETS"
@@ -40,6 +42,30 @@ object OnlineSecrets {
         val properties = Properties()
         file.reader(Charsets.UTF_8).use { properties.load(it) }
         return properties
+    }
+
+    /** Build counter next to the secrets file: one integer, raised by build-all.ps1 before every APK build */
+    const val BUILD_NUMBER_FILE = "build-number.txt"
+
+    /** Android versionCode = [BuildConfig.appCodeNumber] * this + build number, so it grows with every counted build */
+    const val VERSION_CODE_MULTIPLIER = 1000
+
+    /** The build number counter file (next to the secrets file), or null when no secrets file is configured */
+    fun buildNumberFile(rootDir: File): File? = locate(rootDir)?.absoluteFile?.parentFile?.let { File(it, BUILD_NUMBER_FILE) }
+
+    /**
+     * The current Unciv Online build number: the counter file is raised by build-all.ps1, a plain `./gradlew`
+     * build takes the current value without raising it. No secrets or no counter file - 0.
+     */
+    fun buildNumber(rootDir: File): Int {
+        val file = buildNumberFile(rootDir) ?: return 0
+        if (!file.isFile) return 0
+        val text = file.readText(Charsets.UTF_8).trim().removePrefix("﻿")
+        val number = text.toIntOrNull() ?: throw IllegalStateException("Build number file ${file.path} must hold one integer, found '$text'")
+        require(number in 0 until VERSION_CODE_MULTIPLIER) {
+            "Build number $number in ${file.path} is out of range 0..${VERSION_CODE_MULTIPLIER - 1} (Android versionCode = appCodeNumber * $VERSION_CODE_MULTIPLIER + build)"
+        }
+        return number
     }
 
     /** Human-readable description of where secrets are looked up, for build log and error messages. */

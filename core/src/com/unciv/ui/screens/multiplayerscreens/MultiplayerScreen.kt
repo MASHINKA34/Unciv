@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.multiplayerscreens
 
+import com.unciv.ui.popups.AppUpdatePopups
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -70,6 +71,8 @@ class MultiplayerScreen : PickerScreen() {
             syncLobbyGames()
             game.onlineMultiplayer.requestUpdate()
         }
+        // Unciv Online: entering online play - offer the update if the host published a newer APK
+        AppUpdatePopups.checkAndOffer("multiplayer screen")
 
         pickerPane.bottomTable.background = skinStrings.getUiBackground("MultiplayerScreen/BottomTable", tintColor = skinStrings.skinConfig.clearColor)
         pickerPane.topTable.background = skinStrings.getUiBackground("MultiplayerScreen/TopTable", tintColor = skinStrings.skinConfig.clearColor)
