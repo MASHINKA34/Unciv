@@ -1524,6 +1524,23 @@
 			"Blast radius [2]", "Consumes [2] [Uranium]", "Cannot be intercepted"],
 		"attackSound": "nuke"
 	},
+	// Unciv Online (stage 7): strength 3 = total destruction in the blast radius (Nuke.TOTAL_DESTRUCTION_STRENGTH),
+	// costs one stockpiled Fusion Charge instead of uranium, explodes in a captured or destroyed city (online/FusionDetonation.kt)
+	{
+		"name": "Thermonuclear Missile",
+		"unitType": "Missile",
+		"movement": 1,
+		"strength": 300,
+		"rangedStrength": 300,
+		"range": 12,
+		"cost": 1200,
+		"requiredTech": "Nuclear Fusion",
+		"uniques": ["Nuclear weapon of Strength [3]", "Only available <if [Manhattan Project] is constructed>",
+			"Blast radius [3]", "Costs [1] [Fusion Charge]", "Cannot be intercepted",
+			"Explodes when its city is captured or destroyed, dealing [50] damage to every unit within [1] tiles",
+			"Never appears as a Barbarian unit"],
+		"attackSound": "nuke"
+	},
 	{
 		// "Hovering unit" unique gives ability to get into impassable tiles - and only that (no vision bonus or flying over ocean)
 		// Unit embarks like any other ground unit and has penalty for attacking over river or from embarked state

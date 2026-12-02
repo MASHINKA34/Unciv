@@ -567,6 +567,7 @@ object Battle {
 
 
     private fun postBattleMoveToAttackedTile(attacker: ICombatant, defender: ICombatant, attackedTile: Tile) {
+        if (attacker.isDefeated()) return // Unciv Online (stage 7): e.g. killed by the detonation of the city it captured
         if (!attacker.isMelee()) return
         if (!defender.isDefeated() && defender.getCivInfo() != attacker.getCivInfo()) return
         if (attacker !is MapUnitCombatant) return
@@ -698,6 +699,8 @@ object Battle {
 
     private fun conquerCity(city: City, attacker: MapUnitCombatant) {
         val attackerCiv = attacker.getCivInfo()
+        // Unciv Online (stage 7): a Fusion Reactor or a Thermonuclear Missile in the city explodes before the city changes hands
+        com.unciv.online.FusionDetonation.onCityCaptured(city, attackerCiv)
 
         attackerCiv.addNotification("We have conquered the city of [${city.name}]!", city.location, NotificationCategory.War, NotificationIcon.War)
 

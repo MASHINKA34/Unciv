@@ -108,6 +108,19 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         record("removed city [${city.name}] of [$civName]", tile, details)
     }
 
+    /**
+     * Stage 7: blows the city up like a captured city with a Fusion Reactor ([FusionDetonation]) - with its own explosives,
+     * or with 50 damage within 1 tile when it has none. The city stays.
+     */
+    fun detonateCity(city: City): FusionDetonation.Result {
+        val tile = city.getCenterTile()
+        val result = FusionDetonation.detonateForDeveloperPanel(city)
+        record("detonated the city [${city.name}] of [${city.civ.civName}]", tile,
+            "detonateCity city=${city.name} civ=${city.civ.civID} damage=${result.damage} radius=${result.radius} " +
+                "unitsHit=${result.unitsHit} unitsKilled=${result.unitsKilled} tilesPillaged=${result.tilesPillaged} source=${result.source}")
+        return result
+    }
+
     /** Adds the building, or one more copy of a repeatable one */
     fun addBuilding(city: City, buildingName: String) {
         val building = ruleset.buildings[buildingName] ?: fail("Unknown building", "unknown building '$buildingName'")

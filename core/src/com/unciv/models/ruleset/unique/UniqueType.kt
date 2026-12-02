@@ -398,6 +398,10 @@ enum class UniqueType(
             "The city counts the copies: every copy acts as a separate building (stats, maintenance, provided and consumed resources, uniques), " +
             "and one-time effects without a trigger condition fire on every construction. " +
             "Selling removes one copy; on city capture every copy is checked for destruction separately. Not meant for wonders."),
+    /** Unciv Online (stage 7): see [com.unciv.logic.city.CityConstructions.addBuilding] */
+    RemovedAfterConstruction("Removed from the city once constructed", UniqueTarget.Building,
+        docDescription = "The building fires its one-time effects (e.g. \"Instantly provides [1] [Fusion Charge]\") and is removed right away, " +
+            "so the city does not keep it. Combine with \"Can be constructed repeatedly\" to build it again and queue it several times."),
     ObsoleteWith("Obsolete with [tech]", UniqueTarget.Building, UniqueTarget.Resource, UniqueTarget.Improvement),
     IndicatesCapital("Indicates the capital city", UniqueTarget.Building),
     MovesToNewCapital("Moves to new capital when capital changes", UniqueTarget.Building),
@@ -530,6 +534,13 @@ enum class UniqueType(
 
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
+    /** Unciv Online (stage 7): see [com.unciv.online.FusionDetonation] */
+    ExplodesOnCityLoss("Explodes when its city is captured or destroyed, dealing [nonNegativeAmount] damage to every unit within [nonNegativeAmount] tiles",
+        UniqueTarget.Building, UniqueTarget.Unit,
+        docDescription = "A building with it, or a unit with it standing in the city center, blows up when the city is captured or destroyed: " +
+            "every unit within the radius (of any civilization) takes the damage, improvements there are pillaged and get fallout, " +
+            "the exploding building is removed and the exploding units are destroyed. One explosion per city, with the largest damage and radius. " +
+            "No diplomatic penalty, no declaration of war."),
     IndirectFire("Ranged attacks may be performed over obstacles", UniqueTarget.Unit, UniqueTarget.Global),
     NuclearWeapon("Nuclear weapon of Strength [amount]", UniqueTarget.Unit),
 

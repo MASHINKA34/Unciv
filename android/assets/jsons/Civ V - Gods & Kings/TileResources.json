@@ -518,5 +518,16 @@
 					"Excluded from map editor",
 					"Doesn't generate naturally",
 					"Comment [Each Hookah Lounge built gives 1 hookah. Each hookah gives +1 Happiness. Hookahs can be given to other civilizations in a trade]"]
+	},
+	// Unciv Online (stage 7): made by the Fusion Charge Assembly, spent by the Thermonuclear Missile
+	{
+		"name": "Fusion Charge",
+		"resourceType": "Strategic",
+		"revealedBy": "Nuclear Fusion",
+		"uniques": ["Stockpiled",
+					"Cannot be traded",
+					"Excluded from map editor",
+					"Doesn't generate naturally",
+					"Comment [Each Fusion Charge Assembly built in a city with a Fusion Reactor gives 1 charge. A Thermonuclear Missile costs 1 charge]"]
 	}
 ]

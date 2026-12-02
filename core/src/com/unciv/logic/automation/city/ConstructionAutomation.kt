@@ -61,6 +61,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         if (construction is BaseUnit && (RailwayGuns.firesShells(construction) || construction.name in shellUnitNames)) return true
         if (construction is BaseUnit && ReconDrones.aiShouldAvoid(construction)) return true // Unciv Online, stage 4
         if (construction is BaseUnit && StrikeUnits.aiShouldAvoid(construction, civInfo)) return true // Unciv Online, stage 6
+        if (com.unciv.online.FusionAi.isFusionConstruction(construction)) return true // Unciv Online, stage 7: see addFusionChoice
         for (toAvoid in constructionsToAvoid) {
             if (construction is Building && construction.matchesFilter(toAvoid, stateForConditionals))
                 return true
@@ -132,6 +133,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
             addSpaceshipPartChoice()
             addWorkerChoice()
             addSapperChoice()
+            addFusionChoice()
             addWorkBoatChoice()
             addMilitaryUnitChoice()
         }
@@ -271,6 +273,34 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         Log.debug(OnlineLogTags.mines, "Turn %d, %s AI: %s considers building a %s (modifier %.1f)",
             civInfo.gameInfo.turns, civInfo.civID, city.name, sapper.name, modifier)
         addChoice(relativeCostEffectiveness, sapper, modifier)
+    }
+
+    /** Unciv Online, stage 7: reactor, charges and thermonuclear missiles - only at war, see [com.unciv.online.FusionAi] */
+    private fun addFusionChoice() {
+        if (!civInfo.isAIOrAutoPlaying()) return
+        val ruleset = city.getRuleset()
+        val reactors = ruleset.buildings.values.filter { com.unciv.online.FusionAi.isReactor(it) }
+        val assemblies = ruleset.buildings.values.filter { com.unciv.online.FusionAi.isChargeAssembly(it) }
+        val missiles = ruleset.units.values.filter { com.unciv.online.FusionAi.isFusionMissile(it) }
+        if (reactors.isEmpty() || missiles.isEmpty()) return
+        val reactorNames = reactors.map { it.name }.toSet()
+        val missileNames = missiles.map { it.name }.toSet()
+        val chargeStock = missiles.flatMap { it.getMatchingUniques(UniqueType.CostsResources) }
+            .map { it.params[1] }.distinct().minOfOrNull { civInfo.getResourceAmount(it) } ?: 0
+        val step = com.unciv.online.FusionAi.nextFusionStep(civInfo,
+            cityHasReactor = reactorNames.any { cityConstructions.isBuilt(it) },
+            chargeStock = chargeStock,
+            reactorAnywhere = civInfo.cities.any { c -> reactorNames.any { c.cityConstructions.isBuilt(it) } },
+            reactorInProduction = civInfo.cities.any { it.cityConstructions.currentConstructionName() in reactorNames },
+            missiles = com.unciv.online.FusionAi.missileCount(civInfo, missileNames)) ?: return
+        val choice: INonPerpetualConstruction = when (step) {
+            com.unciv.online.FusionAi.Step.Reactor -> if (cityIsOverAverageProduction) reactors.firstOrNull { it.isBuildable(cityConstructions) } else null
+            com.unciv.online.FusionAi.Step.ChargeAssembly -> assemblies.firstOrNull { it.isBuildable(cityConstructions) }
+            com.unciv.online.FusionAi.Step.Missile -> missiles.firstOrNull { it.isBuildable(cityConstructions) }
+        } ?: return
+        Log.info(OnlineLogTags.nuclear, "Turn %d, %s AI: %s considers %s (fusion step %s, charges %d)",
+            civInfo.gameInfo.turns, civInfo.civID, city.name, choice.name, step, chargeStock)
+        addChoice(relativeCostEffectiveness, choice, 1.5f)
     }
 
     private fun addSpaceshipPartChoice() {

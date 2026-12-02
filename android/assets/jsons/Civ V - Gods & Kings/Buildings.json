@@ -51,6 +51,30 @@
 		"requiredTech": "Civil Service",
 		"uniques": ["[+1] Unit Supply per [2] population [in this city]"]
 	},
+	// Unciv Online (stage 7): fusion. The reactor and every Thermonuclear Missile in a city explode when it is captured or destroyed
+	// (see online/FusionDetonation.kt); the assembly gives one stockpiled Fusion Charge and is gone (RemovedAfterConstruction)
+	{
+		"name": "Fusion Reactor",
+		"cost": 600,
+		"hurryCostModifier": 25,
+		"maintenance": 5,
+		"requiredTech": "Nuclear Fusion",
+		"uniques": ["Only available <when nuclear weapons are enabled>",
+					"Explodes when its city is captured or destroyed, dealing [50] damage to every unit within [1] tiles",
+					"Comment [Needed to assemble Fusion Charges in this city]"]
+	},
+	{
+		"name": "Fusion Charge Assembly",
+		"cost": 300,
+		"hurryCostModifier": 25,
+		"requiredTech": "Nuclear Fusion",
+		"requiredBuilding": "Fusion Reactor",
+		"uniques": ["Only available <when nuclear weapons are enabled>",
+					"Can be constructed repeatedly",
+					"Instantly provides [1] [Fusion Charge]",
+					"Removed from the city once constructed",
+					"Unsellable"]
+	},
 	// Unciv Online: given to every city of the developer mode "debug world", never built normally
 	{
 		"name": "Debug Factory",

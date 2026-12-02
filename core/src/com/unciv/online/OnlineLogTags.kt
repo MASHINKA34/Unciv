@@ -4,7 +4,7 @@ import com.unciv.utils.Tag
 
 /**
  * Unciv Online: log tags of our own game mechanics, so each one can be filtered in logcat
- * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate`).
+ * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear`).
  * [com.unciv.utils.Log.info] and [com.unciv.utils.Log.warn] are written in release builds too.
  */
 object OnlineLogTags {
@@ -24,4 +24,6 @@ object OnlineLogTags {
     val mines = Tag("UncivMines")
     /** Stage 7 in-game APK update ([AppUpdater]): checks, server refusals, downloads, installation */
     val update = Tag("UncivUpdate")
+    /** Stage 7 fusion and missile defense: fusion charges, thermonuclear blasts, detonations of captured or destroyed cities, ABM interceptions */
+    val nuclear = Tag("UncivNuclear")
 }

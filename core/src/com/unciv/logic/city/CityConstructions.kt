@@ -687,6 +687,13 @@ class CityConstructions : IsPartOfGameInfoSerialization {
 
         triggerNewBuildingUniques(building)
 
+        // Unciv Online (stage 7): e.g. the Fusion Charge Assembly gives its charge and is gone, the city keeps no copies
+        if (building.hasUnique(UniqueType.RemovedAfterConstruction)) {
+            removeBuildingCopy(building)
+            Log.info(OnlineLogTags.nuclear, "City %s (%s): %s fired its effects and was removed (turn %d)",
+                city.name, civ.civID, buildingName, civ.gameInfo.turns)
+        }
+
         if (building.hasUnique(UniqueType.EnemyUnitsSpendExtraMovement))
             civ.cache.updateHasActiveEnemyMovementPenalty()
 

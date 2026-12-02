@@ -472,6 +472,9 @@ class City : IsPartOfGameInfoSerialization, INamed {
         // unless, of course, they are captured by a one-city-challenger.
         if (!canBeDestroyed() && !overrideSafeties) return
 
+        // Unciv Online (stage 7): a Fusion Reactor or a Thermonuclear Missile in the city explodes
+        com.unciv.online.FusionDetonation.onCityDestroyed(this)
+
         // Destroy planes stationed in city
         for (airUnit in getCenterTile().airUnits.toList()) airUnit.destroy()
 

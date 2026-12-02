@@ -8,14 +8,22 @@ import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.unique.GameContext
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.OnlineLogTags
 import com.unciv.ui.components.extensions.toPercent
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTable
+import com.unciv.utils.Log
 import yairm210.purity.annotations.Readonly
 import kotlin.math.ulp
 import kotlin.random.Random
 
 object Nuke {
 
+    /**
+     * Unciv Online (stage 7, the thermonuclear missile): from this strength on every unit in the blast radius is destroyed whatever
+     * protects it, every improvement there is pillaged and every tile gets fallout. Cities: as in the engine for strength 3 -
+     * destroyed, an original capital (which cannot be destroyed) is left with 1 population and half its health.
+     */
+    const val TOTAL_DESTRUCTION_STRENGTH = 3
 
     /**
      *  Checks whether [nuke] is allowed to nuke [targetTile]
@@ -76,10 +84,17 @@ object Nuke {
 
         attacker.unit.attacksSinceTurnStart.add(targetTile.position)
 
+        val isTotal = nukeStrength >= TOTAL_DESTRUCTION_STRENGTH
+        val unitsBefore = if (isTotal) hitTiles.sumOf { it.getUnits().count() } else 0
+        val citiesBefore = if (isTotal) hitTiles.count { it.isCityCenter() } else 0
         for (tile in hitTiles) {
             // Handle complicated effects
             doNukeExplosionForTile(attacker, tile, nukeStrength, targetTile == tile)
         }
+        if (isTotal) Log.info(OnlineLogTags.nuclear,
+            "Turn %d: %s (id %d) of %s exploded at %s - strength %d, radius %d, %d tiles: units %d -> %d, city centers %d -> %d",
+            attackingCiv.gameInfo.turns, attacker.unit.name, attacker.unit.id, attackingCiv.civID, targetTile.position, nukeStrength,
+            blastRadius, hitTiles.count(), unitsBefore, hitTiles.sumOf { it.getUnits().count() }, citiesBefore, hitTiles.count { it.isCityCenter() })
 
 
         // Instead of postBattleAction() just destroy the unit, all other functions are not relevant
@@ -229,7 +244,8 @@ object Nuke {
             val defender = MapUnitCombatant(unit)
             val attackContext = GameContext(attacker.getCivInfo(), ourCombatant = attacker, theirCombatant = defender, tile = tile)
             val rng = attackContext.stateBasedRandom("Nuke.doNukeExplosionForTile")
-            val damage = (when {
+            // Unciv Online (stage 7): total destruction ignores bomb shelters and missing resources
+            val damage = if (nukeStrength >= TOTAL_DESTRUCTION_STRENGTH) unit.health else (when {
                 isGroundZero || nukeStrength >= 2 -> 100
                 // The following constants are NUKE_UNIT_DAMAGE_BASE / NUKE_UNIT_DAMAGE_RAND_1 / NUKE_UNIT_DAMAGE_RAND_2 in Civ5
                 nukeStrength == 1 -> 30 + rng.nextInt(40) + rng.nextInt(40)
@@ -249,6 +265,8 @@ object Nuke {
         if (tile.isCityCenter()) return  // Never touch city centers - if they survived
 
         val tileRng = tileContext.stateBasedRandom("Nuke.doExplosionForTile")
+        // Unciv Online (stage 7): total destruction treats every tile like ground zero
+        val isGroundZero = isGroundZero || nukeStrength >= TOTAL_DESTRUCTION_STRENGTH
         if (tile.terrainHasUnique(UniqueType.DestroyableByNukesChance)) {
             // Note: Safe from concurrent modification exceptions only because removeTerrainFeature
             // *replaces* terrainFeatureObjects and the loop will continue on the old one
@@ -266,7 +284,8 @@ object Nuke {
         }
     }
 
-    private fun applyPillageAndFallout(tile: Tile) {
+    /** Also used by the detonation of captured cities, [com.unciv.online.FusionDetonation] */
+    internal fun applyPillageAndFallout(tile: Tile) {
         val improvement = tile.getUnpillagedTileImprovement()
         if (improvement != null && !improvement.hasUnique(UniqueType.Irremovable)) {
             if (improvement.hasUnique(UniqueType.Unpillagable)) tile.removeImprovement()

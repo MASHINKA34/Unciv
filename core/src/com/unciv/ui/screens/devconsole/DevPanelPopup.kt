@@ -235,6 +235,7 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         buttons.add(actionButton("Remove building") { panelActions.removeBuilding(requireCity(), buildingSelect.selected.value) })
         buttons.add(actionButton("Remove city") { panelActions.removeCity(requireCity()) })
         add(buttons).colspan(2).row()
+        add(actionButton("Detonate the city") { panelActions.detonateCity(requireCity()) }).colspan(2).row()
     }
 
     private fun buildCivilizationTab() = with(content) {
