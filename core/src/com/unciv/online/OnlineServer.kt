@@ -40,15 +40,26 @@ object OnlineServer {
     const val BAD_KEY_MESSAGE = "This app version is not accepted by the server. Ask the host for the current APK."
 
     /**
-     * HTTP client for our server: the shared Unciv client plus short timeouts and a single retry,
-     * so "server is off" shows up in seconds instead of after several long attempts.
+     * How long every request to our server may wait to connect (TCP and TLS). Tailscale Funnel relays were seen taking
+     * 7-9 s for the TLS handshake alone (2026-12-03), so the old 5 s failed for a working server. Not much longer than
+     * needed: when one relay is dead, the next address is only tried after this time.
+     */
+    const val CONNECT_TIMEOUT_MS = 20_000
+    /** How long a request may wait for the next bytes of an answer (a slow relay stalls between packets, not forever) */
+    const val READ_TIMEOUT_MS = 60_000
+    /** Upper bound for a whole small request through [httpClient] (connect + send + answer) */
+    const val REQUEST_TIMEOUT_MS = 120_000L
+
+    /**
+     * HTTP client for our server: the shared Unciv client plus our timeouts and a single retry.
+     * A host PC that is off is still reported quickly: the Funnel relay answers 502 at once.
      */
     val httpClient: HttpClient by lazy {
         UncivKtor.client.config {
             install(HttpTimeout) {
-                connectTimeoutMillis = 5_000
-                requestTimeoutMillis = 20_000
-                socketTimeoutMillis = 20_000
+                connectTimeoutMillis = CONNECT_TIMEOUT_MS.toLong()
+                requestTimeoutMillis = REQUEST_TIMEOUT_MS
+                socketTimeoutMillis = READ_TIMEOUT_MS.toLong()
             }
             install(HttpRequestRetry) {
                 maxRetries = 1

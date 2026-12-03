@@ -68,7 +68,8 @@ object LobbyClient {
     const val MAX_PLAYER_NAME = 24
     const val MAX_LOBBY_NAME = 40
 
-    private const val TIMEOUT_MS = 10_000
+    /** Wait for data; connecting is limited by [OnlineServer.CONNECT_TIMEOUT_MS] (slow Funnel relays, 2026-12-03) */
+    private const val TIMEOUT_MS = OnlineServer.READ_TIMEOUT_MS
     private val tag = OnlineServer.tag
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -166,7 +167,7 @@ object LobbyClient {
         var success = false
         var text = ""
         var status: Int? = null
-        SimpleHttp.sendRequest(method, url, body, TIMEOUT_MS, headers) { ok, result, code ->
+        SimpleHttp.sendRequest(method, url, body, TIMEOUT_MS, headers, OnlineServer.CONNECT_TIMEOUT_MS) { ok, result, code ->
             success = ok
             text = result
             status = code

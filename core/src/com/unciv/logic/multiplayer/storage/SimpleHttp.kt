@@ -20,13 +20,16 @@ import java.net.URL
 private typealias SendRequestCallback = (success: Boolean, result: String, code: Int?)->Unit
 
 object SimpleHttp {
-    fun sendGetRequest(url: String, timeout: Int = 5000, header: Map<String, String>? = null, action: SendRequestCallback) {
-        sendRequest(Net.HttpMethods.GET, url, "", timeout, header, action)
+    fun sendGetRequest(url: String, timeout: Int = 5000, header: Map<String, String>? = null, connectTimeout: Int = timeout,
+                       action: SendRequestCallback) {
+        sendRequest(Net.HttpMethods.GET, url, "", timeout, header, connectTimeout, action)
     }
 
-    fun sendRequest(method: String, url: String, content: String, timeout: Int = 5000, header: Map<String, String>? = null, action: SendRequestCallback) {
+    /** [timeout] limits connecting and every wait for data; Unciv Online callers pass a shorter [connectTimeout] */
+    fun sendRequest(method: String, url: String, content: String, timeout: Int = 5000, header: Map<String, String>? = null,
+                    connectTimeout: Int = timeout, action: SendRequestCallback) {
         val response = try {
-            openStream(method, url, content, timeout, header)
+            openStream(method, url, content, timeout, header, connectTimeout)
         } catch (ex: HttpStatusException) {
             debug("Returning error message [%s]", ex.message)
             action(false, ex.message, ex.code)
@@ -53,7 +56,8 @@ object SimpleHttp {
      * Sends the request and returns as soon as the response headers arrive, so the body can be processed as it arrives.
      * @throws HttpStatusException on a bad URL or error response (with the error body, if any, as message)
      */
-    fun openStream(method: String, url: String, content: String, timeout: Int = 5000, header: Map<String, String>? = null): HttpResponse {
+    fun openStream(method: String, url: String, content: String, timeout: Int = 5000, header: Map<String, String>? = null,
+                   connectTimeout: Int = timeout): HttpResponse {
         var uri = URI(url)
         if (uri.host == null) uri = URI("http://$url")
 
@@ -67,7 +71,7 @@ object SimpleHttp {
 
         with(urlObj.openConnection() as HttpURLConnection) {
             requestMethod = method  // default is GET
-            connectTimeout = timeout
+            this.connectTimeout = connectTimeout
             // Unciv Online: without a read timeout a half-open connection (e.g. a relay that accepted TCP
             // but cannot reach the host PC) would hang forever instead of reporting "server is off"
             readTimeout = timeout

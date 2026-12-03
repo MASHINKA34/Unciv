@@ -26,11 +26,28 @@ object OnlineUpdateRules {
 
     /** GET: JSON with build, versionName, size and sha256 of the published Android build; 204 when nothing is published */
     const val UPDATE_INFO_PATH = "/update/android"
-    /** GET: the published APK file */
+    /**
+     * GET: the published APK file. Resumable: with `Range: bytes=N-` the server answers 206 with the bytes from N on
+     * ([rangeRequest], [parseRangeStart], [contentRange]); without it - 200 and the whole file.
+     */
     const val UPDATE_APK_PATH = "/update/android/apk"
 
     private const val PREVIEW_SUFFIX = "_Preview"
     private val requiredBuildRegex = Regex("""$UPDATE_REQUIRED_MARKER build=(\d+)""")
+    private val openRangeRegex = Regex("""^bytes=(\d+)-$""")
+
+    /** Value of the `Range` header asking for the file from byte [start] (0-based) to its end */
+    fun rangeRequest(start: Long): String = "bytes=$start-"
+
+    /**
+     * The first byte asked for by a `Range` header of the form `bytes=N-` (what [rangeRequest] sends); null for a missing
+     * header and for every other form (closed or suffix ranges, several ranges, garbage) - those get the whole file.
+     */
+    fun parseRangeStart(value: String?): Long? =
+        value?.trim()?.let { openRangeRegex.matchEntire(it) }?.groupValues?.get(1)?.toLongOrNull()
+
+    /** Value of the `Content-Range` header of a 206 answer with the bytes from [start] to the end of a [size]-byte file */
+    fun contentRange(start: Long, size: Long): String = "bytes $start-${size - 1}/$size"
 
     /** Result of [judge]; [blocked] requests are answered with [refusalBody] and HTTP 401 */
     enum class Verdict(val blocked: Boolean, val description: String) {

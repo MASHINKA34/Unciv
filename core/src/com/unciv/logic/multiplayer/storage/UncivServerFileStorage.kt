@@ -15,7 +15,9 @@ import java.io.InputStream
 object UncivServerFileStorage : FileStorage {
     var authHeader: Map<String, String>? = null
     var serverUrl: String = ""
-    var timeout: Int = 30000
+    /** Unciv Online: wait for data (see [OnlineServer.READ_TIMEOUT_MS]); connecting is limited by [connectTimeout] */
+    var timeout: Int = OnlineServer.READ_TIMEOUT_MS
+    var connectTimeout: Int = OnlineServer.CONNECT_TIMEOUT_MS
 
     private val tag = OnlineServer.tag
 
@@ -25,7 +27,7 @@ object UncivServerFileStorage : FileStorage {
         val url = fileUrl(fileName)
         val start = System.currentTimeMillis()
         Log.info(tag, "Upload start: file=%s size=%d chars url=%s", fileName, data.length, url)
-        SimpleHttp.sendRequest(Net.HttpMethods.PUT, url, content=data, timeout=timeout, header=headers()) {
+        SimpleHttp.sendRequest(Net.HttpMethods.PUT, url, content=data, timeout=timeout, header=headers(), connectTimeout=connectTimeout) {
                 success, result, code ->
             if (!success) {
                 Log.warn(tag, "Upload failed: file=%s code=%s in %dms reason=%s", fileName, code, System.currentTimeMillis() - start, result.take(500))
@@ -43,7 +45,7 @@ object UncivServerFileStorage : FileStorage {
         val url = fileUrl(fileName)
         val start = System.currentTimeMillis()
         try {
-            val response = SimpleHttp.openStream(Net.HttpMethods.GET, url, "", timeout, headers())
+            val response = SimpleHttp.openStream(Net.HttpMethods.GET, url, "", timeout, headers(), connectTimeout)
             debug("Download headers received: file=%s code=%s in %dms", fileName, response.code, System.currentTimeMillis() - start)
             return response.body
         } catch (ex: SimpleHttp.HttpStatusException) {
@@ -64,7 +66,7 @@ object UncivServerFileStorage : FileStorage {
     override fun deleteFile(fileName: String) {
         val url = fileUrl(fileName)
         Log.info(tag, "Delete: file=%s url=%s", fileName, url)
-        SimpleHttp.sendRequest(Net.HttpMethods.DELETE, url, content="", timeout=timeout, header=headers()) {
+        SimpleHttp.sendRequest(Net.HttpMethods.DELETE, url, content="", timeout=timeout, header=headers(), connectTimeout=connectTimeout) {
                 success, result, code ->
             if (!success) {
                 Log.warn(tag, "Delete failed: file=%s code=%s reason=%s", fileName, code, result.take(500))
@@ -82,7 +84,7 @@ object UncivServerFileStorage : FileStorage {
         val preEncodedAuthValue = "$userId:$password"
         authHeader = mapOf("Authorization" to "Basic ${Base64Coder.encodeString(preEncodedAuthValue)}")
         val url = "$serverUrl/auth"
-        SimpleHttp.sendGetRequest(url, timeout=timeout, header=headers()) {
+        SimpleHttp.sendGetRequest(url, timeout=timeout, header=headers(), connectTimeout=connectTimeout) {
                 success, result, code ->
             if (!success) {
                 Log.warn(tag, "Authentication failed: userId=%s passwordSet=%s code=%s reason=%s", userId, password.isNotEmpty(), code, result.take(500))
@@ -104,7 +106,7 @@ object UncivServerFileStorage : FileStorage {
         var authStatus = AuthStatus.UNKNOWN
         val preEncodedAuthValue = "$userId:$password"
         authHeader = mapOf("Authorization" to "Basic ${Base64Coder.encodeString(preEncodedAuthValue)}")
-        SimpleHttp.sendGetRequest("$serverUrl/auth", timeout = timeout, header = headers()) { _, result, code ->
+        SimpleHttp.sendGetRequest("$serverUrl/auth", timeout = timeout, header = headers(), connectTimeout = connectTimeout) { _, result, code ->
             authStatus = when {
                 code == 200 -> AuthStatus.VERIFIED
                 code == 204 -> AuthStatus.UNREGISTERED
@@ -123,7 +125,7 @@ object UncivServerFileStorage : FileStorage {
 
         var setSuccessful = false
         val url = "$serverUrl/auth"
-        SimpleHttp.sendRequest(Net.HttpMethods.PUT, url, content=newPassword, timeout=timeout, header=headers()) {
+        SimpleHttp.sendRequest(Net.HttpMethods.PUT, url, content=newPassword, timeout=timeout, header=headers(), connectTimeout=connectTimeout) {
                 success, result, code ->
             if (!success) {
                 Log.warn(tag, "Set password failed: code=%s reason=%s", code, result.take(500))

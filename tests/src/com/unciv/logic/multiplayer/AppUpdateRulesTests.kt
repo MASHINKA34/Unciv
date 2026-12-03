@@ -125,6 +125,36 @@ class AppUpdateRulesTests {
     }
 
     @Test
+    fun `only an open range bytes=N- is continued`() {
+        assertEquals("bytes=1310720-", OnlineUpdateRules.rangeRequest(1_310_720))
+        assertEquals(1_310_720L, OnlineUpdateRules.parseRangeStart("bytes=1310720-"))
+        assertEquals(0L, OnlineUpdateRules.parseRangeStart(" bytes=0- "))
+        assertEquals(1_310_720L, OnlineUpdateRules.parseRangeStart(OnlineUpdateRules.rangeRequest(1_310_720)))
+        // everything else gets the whole file
+        assertNull(OnlineUpdateRules.parseRangeStart(null))
+        assertNull(OnlineUpdateRules.parseRangeStart(""))
+        assertNull(OnlineUpdateRules.parseRangeStart("bytes=0-99"))
+        assertNull(OnlineUpdateRules.parseRangeStart("bytes=-500"))
+        assertNull(OnlineUpdateRules.parseRangeStart("bytes=0-,100-"))
+        assertNull(OnlineUpdateRules.parseRangeStart("items=5-"))
+        assertNull(OnlineUpdateRules.parseRangeStart("bytes=abc-"))
+    }
+
+    @Test
+    fun `content range names the rest of the file`() {
+        assertEquals("bytes 1310720-28000764/28000765", OnlineUpdateRules.contentRange(1_310_720, 28_000_765))
+        assertEquals("bytes 0-9/10", OnlineUpdateRules.contentRange(0, 10))
+    }
+
+    @Test
+    fun `network timeouts leave room for a slow relay`() {
+        // 2026-12-03: the TLS handshake through a Funnel relay took 7-9 s, a whole update check 25 s
+        assertTrue(OnlineServer.CONNECT_TIMEOUT_MS >= 15_000)
+        assertTrue(OnlineServer.READ_TIMEOUT_MS >= 30_000)
+        assertTrue(OnlineServer.REQUEST_TIMEOUT_MS >= OnlineServer.CONNECT_TIMEOUT_MS + OnlineServer.READ_TIMEOUT_MS)
+    }
+
+    @Test
     fun `update texts translate to Russian`() {
         UncivGame.Current = UncivGame()
         UncivGame.Current.settings = GameSettings()

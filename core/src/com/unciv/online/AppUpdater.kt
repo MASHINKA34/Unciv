@@ -42,9 +42,10 @@ object AppUpdater {
     /** The download was cancelled by the player */
     class AppUpdateCancelledException : Exception("Update download cancelled")
 
-    private const val CHECK_TIMEOUT_MS = 10_000
-    private const val DOWNLOAD_TIMEOUT_MS = 30_000
-    private const val PROGRESS_INTERVAL_MS = 100L
+    /** Wait for the answer of the update check; connecting is limited by [OnlineServer.CONNECT_TIMEOUT_MS] */
+    private const val CHECK_TIMEOUT_MS = OnlineServer.READ_TIMEOUT_MS
+    /** Next to the part file: the SHA-256 of the APK it belongs to, so a partial download is only continued for the same APK */
+    private const val PART_SHA_SUFFIX = ".sha256"
     private val json = Json { ignoreUnknownKeys = true }
 
     /** The build of this app */
@@ -86,7 +87,7 @@ object AppUpdater {
         var text = ""
         var code: Int? = null
         try {
-            SimpleHttp.sendRequest(Net.HttpMethods.GET, url, "", CHECK_TIMEOUT_MS, OnlineServer.keyHeader()) { success, result, status ->
+            SimpleHttp.sendRequest(Net.HttpMethods.GET, url, "", CHECK_TIMEOUT_MS, OnlineServer.keyHeader(), OnlineServer.CONNECT_TIMEOUT_MS) { success, result, status ->
                 ok = success; text = result; code = status
             }
         } catch (ex: Exception) {
@@ -147,7 +148,9 @@ object AppUpdater {
 
     /**
      * Downloads the APK of [info] (or reuses an already downloaded, intact one) and checks its size and SHA-256.
-     * Blocking. [onProgress] gets (bytes so far, total) at most every [PROGRESS_INTERVAL_MS] and at the end.
+     * A broken connection is retried and continued from the bytes already downloaded ([ResumableDownload]); if every
+     * attempt breaks off, those bytes stay in the part file and the player's "Retry" continues from there.
+     * Blocking. [onProgress] gets (bytes so far, total) a few times a second and at the end.
      * @throws AppUpdateException with a translatable reason; [AppUpdateCancelledException] when [isCancelled]
      */
     fun download(info: UpdateInfo, onProgress: (Long, Long) -> Unit, isCancelled: () -> Boolean): File {
@@ -161,80 +164,78 @@ object AppUpdater {
             onProgress(info.size, info.size)
             return target
         }
+        if (target.exists()) {
+            Log.warn(tag, "Download: removing a damaged earlier download %s (%d bytes)", target.name, target.length())
+            target.delete()
+        }
         val server = serverUrl() ?: throw AppUpdateException("no update is published on the server")
         val url = server + OnlineUpdateRules.UPDATE_APK_PATH
         val part = File(target.path + ".part")
+        val partSha = File(part.path + PART_SHA_SUFFIX)
+        val partOwner = if (partSha.isFile) partSha.readText().trim() else null
+        if (part.exists() && partOwner != info.sha256) {
+            Log.info(tag, "Download: discarding %d bytes of a partial download of another APK (sha256 %s, now %s)",
+                part.length(), partOwner, info.sha256)
+            part.delete()
+        }
+        try {
+            partSha.writeText(info.sha256)
+        } catch (ex: IOException) {
+            Log.error(tag, "Download: cannot write $partSha", ex)
+            throw AppUpdateException("could not save the file", ex)
+        }
         val start = System.currentTimeMillis()
-        Log.info(tag, "Download start: build %d, %d bytes expected, GET %s -> %s", info.build, info.size, url, part)
+        Log.info(tag, "Download start: build %d, %d bytes expected, GET %s -> %s (%d bytes already there)",
+            info.build, info.size, url, part, if (part.isFile) part.length() else 0L)
 
-        val response = try {
-            SimpleHttp.openStream(Net.HttpMethods.GET, url, "", DOWNLOAD_TIMEOUT_MS, OnlineServer.keyHeader())
-        } catch (ex: SimpleHttp.HttpStatusException) {
+        val stats = try {
+            ResumableDownload(url, OnlineServer.keyHeader(), part, info.size, "build ${info.build}", tag)
+                .run(onProgress, isCancelled)
+        } catch (ex: ResumableDownload.Cancelled) {
+            Log.info(tag, "Download of build %d cancelled by the player, %d of %d bytes kept for later", info.build, ex.bytesKept, info.size)
+            throw AppUpdateCancelledException()
+        } catch (ex: ResumableDownload.HttpFailure) {
             val reason = when {
                 ex.code == null || OnlineServer.isOfflineStatus(ex.code) -> OnlineServer.SERVER_OFFLINE_MESSAGE
                 ex.code == 404 -> "no update is published on the server"
                 else -> "the server answered [${ex.code}]"
             }
-            Log.warn(tag, "Download of build %d failed before data: code %s after %dms: %s", info.build, ex.code,
-                System.currentTimeMillis() - start, ex.message.take(300))
+            Log.warn(tag, "Download of build %d failed: code %s after %dms: %s", info.build, ex.code,
+                System.currentTimeMillis() - start, ex.message?.take(300))
             throw AppUpdateException(reason, ex)
-        }
-
-        val digest = MessageDigest.getInstance("SHA-256")
-        var received = 0L
-        try {
-            response.body.use { input ->
-                part.outputStream().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var lastReport = 0L
-                    while (true) {
-                        if (isCancelled()) throw AppUpdateCancelledException()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        digest.update(buffer, 0, read)
-                        received += read
-                        if (received > info.size) throw AppUpdateException("the downloaded file is damaged")
-                        val now = System.currentTimeMillis()
-                        if (now - lastReport >= PROGRESS_INTERVAL_MS) {
-                            lastReport = now
-                            onProgress(received, info.size)
-                        }
-                    }
-                }
-            }
-        } catch (ex: AppUpdateCancelledException) {
-            part.delete()
-            Log.info(tag, "Download of build %d cancelled by the player after %d of %d bytes", info.build, received, info.size)
-            throw ex
-        } catch (ex: AppUpdateException) {
-            part.delete()
-            Log.warn(tag, "Download of build %d stopped: %s after %d bytes", info.build, ex.message, received)
-            throw ex
-        } catch (ex: IOException) {
-            part.delete()
-            Log.warn(tag, "Download of build %d broke off after %d of %d bytes in %dms: %s", info.build, received, info.size,
-                System.currentTimeMillis() - start, ex.toString())
+        } catch (ex: ResumableDownload.TooLarge) {
+            partSha.delete()
+            Log.error(tag, "Download of build %d damaged: %d bytes arrived, %d expected", info.build, ex.received, ex.expected)
+            throw AppUpdateException("the downloaded file is damaged", ex)
+        } catch (ex: ResumableDownload.ConnectionLost) {
+            Log.warn(tag, "Download of build %d: connection lost %d time(s), %d of %d bytes kept - Retry continues from there",
+                info.build, ex.attempts, ex.bytesKept, info.size)
             throw AppUpdateException("the connection was lost", ex)
+        } catch (ex: IOException) {
+            Log.error(tag, "Download of build ${info.build}: cannot write $part", ex)
+            throw AppUpdateException("could not save the file", ex)
         }
-        onProgress(received, info.size)
 
-        val sha256 = digest.digest().toHex()
+        val sha256 = sha256Hex(part)
         val elapsed = System.currentTimeMillis() - start
-        if (received != info.size || sha256 != info.sha256) {
+        if (part.length() != info.size || sha256 != info.sha256) {
+            Log.error(tag, "Download of build %d damaged: %d of %d bytes, sha256 %s, expected %s (%dms) - part file deleted",
+                info.build, part.length(), info.size, sha256, info.sha256, elapsed)
             part.delete()
-            Log.error(tag, "Download of build %d damaged: %d of %d bytes, sha256 %s, expected %s (%dms)", info.build, received,
-                info.size, sha256, info.sha256, elapsed)
+            partSha.delete()
             throw AppUpdateException("the downloaded file is damaged")
         }
-        if (target.exists()) target.delete()
         if (!part.renameTo(target)) {
             part.delete()
+            partSha.delete()
             Log.error(tag, "Download of build %d: cannot rename %s to %s", info.build, part, target)
             throw AppUpdateException("could not save the file")
         }
-        Log.info(tag, "Download done: build %d, %d bytes in %dms (%d KB/s), sha256 ok, saved to %s", info.build, received, elapsed,
-            if (elapsed > 0) received * 1000 / 1024 / elapsed else 0, target)
+        partSha.delete()
+        val fresh = info.size - stats.resumedFrom
+        Log.info(tag, "Download done: build %d, %d bytes (%d continued from an earlier try) in %dms (%d KB/s), %d attempt(s), %d restart(s), sha256 ok, saved to %s",
+            info.build, info.size, stats.resumedFrom, elapsed, if (elapsed > 0) fresh * 1000 / 1024 / elapsed else 0,
+            stats.attempts, stats.restarts, target)
         return target
     }
 
@@ -260,14 +261,22 @@ object AppUpdater {
         return allowed
     }
 
-    /** Removes downloads of builds that are installed now (or older), and broken partial downloads */
+    /**
+     * Removes downloads (finished or partial) of builds that are installed now or older. A partial download of a newer
+     * build is kept: the next "Update" continues it.
+     */
     fun cleanupDownloads() {
         if (!isSupported) return
         val folder = UncivGame.Current.appUpdateFile(installedBuild)?.absoluteFile?.parentFile ?: return
         val files = folder.listFiles() ?: return
         for (file in files) {
-            val build = Regex("""-b(\d+)\.apk(\.part)?$""").find(file.name)?.groupValues?.get(1)?.toIntOrNull()
-            if (build == null || build > installedBuild && !file.name.endsWith(".part")) continue
+            // UncivOnline-b6.apk, UncivOnline-b6.apk.part, UncivOnline-b6.apk.part.sha256 (PART_SHA_SUFFIX)
+            val build = Regex("""-b(\d+)\.apk(\.part(\.sha256)?)?$""").find(file.name)?.groupValues?.get(1)?.toIntOrNull()
+            if (build == null || build > installedBuild) {
+                if (build != null && file.name.endsWith(".part"))
+                    Log.info(tag, "Cleanup: keeping the partial download %s (%d bytes) of build %d for the next try", file.name, file.length(), build)
+                continue
+            }
             val size = file.length()
             if (file.delete()) Log.info(tag, "Cleanup: removed old update download %s (%d bytes)", file.name, size)
             else Log.warn(tag, "Cleanup: could not remove %s", file)

@@ -195,6 +195,8 @@ private class UncivServerRunner : CliktCommand() {
         const val maxGameFileSizeBytes = 32 * 1024 * 1024
         const val maxWebSocketFrameSizeBytes = 64L * 1024L
         const val previewSuffix = "_Preview"
+        /** Content type of a continued (206) APK download; the whole file goes through respondFile */
+        const val APK_CONTENT_TYPE = "application/vnd.android.package-archive"
     }
 
     private val port by option(
@@ -743,11 +745,44 @@ private class UncivServerRunner : CliktCommand() {
                 return@get call.respond(HttpStatusCode.NotFound, "No update published")
             }
             val file = updateStore.apkFile(update)
-            serverLog.info("[{}] APK download start: build {} file {} ({} bytes) to {} app {}", call.rid, update.build, file.name,
-                file.length(), call.clientDescription(), call.appDescription())
+            val size = file.length()
+            val rangeHeader = call.request.headers[HttpHeaders.Range]
+            val start = OnlineUpdateRules.parseRangeStart(rangeHeader)
             // Served as-is: the client checks size and SHA-256 against /update/android
             call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"${file.name}\"")
-            call.respondFile(file)
+            call.response.header(HttpHeaders.AcceptRanges, "bytes")
+            when {
+                start == null || start == 0L -> {
+                    if (rangeHeader != null && start == null)
+                        serverLog.info("[{}] APK download: Range '{}' is not of the form bytes=N- - sending the whole file", call.rid, rangeHeader)
+                    serverLog.info("[{}] APK download start: build {} file {} ({} bytes) to {} app {}", call.rid, update.build, file.name,
+                        size, call.clientDescription(), call.appDescription())
+                    call.respondFile(file)
+                }
+                start >= size -> {
+                    serverLog.warn("[{}] APK download from {} app {}: range from byte {} but the file has {} bytes -> 416",
+                        call.rid, call.clientDescription(), call.appDescription(), start, size)
+                    call.response.header(HttpHeaders.ContentRange, "bytes */$size")
+                    call.respond(HttpStatusCode.RequestedRangeNotSatisfiable)
+                }
+                else -> {
+                    serverLog.info("[{}] APK download resume: build {} file {} from byte {} ({} of {} bytes left) to {} app {}",
+                        call.rid, update.build, file.name, start, size - start, size, call.clientDescription(), call.appDescription())
+                    call.response.header(HttpHeaders.ContentRange, OnlineUpdateRules.contentRange(start, size))
+                    call.respondOutputStream(ContentType.parse(APK_CONTENT_TYPE), HttpStatusCode.PartialContent, size - start) {
+                        java.io.RandomAccessFile(file, "r").use { raf ->
+                            raf.seek(start)
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val read = raf.read(buffer)
+                                if (read < 0) break
+                                write(buffer, 0, read)
+                            }
+                        }
+                    }
+                    serverLog.info("[{}] APK download resume sent: {} bytes from byte {}", call.rid, size - start, start)
+                }
+            }
         }
     }
 
