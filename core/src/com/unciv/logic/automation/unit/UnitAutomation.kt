@@ -70,6 +70,11 @@ object UnitAutomation {
         if (com.unciv.online.MissileDefense.isAbm(unit)) return com.unciv.online.MissileDefense.automateAbm(unitView)
 
         if (unitView.isCivilian()) {
+            // Unciv Online, stage 8: AI swarms merge when they outnumber the cities, idle ones work on production
+            if (com.unciv.online.Swarms.isSwarm(unit) && unit.civ.isAIOrAutoPlaying())
+                return com.unciv.online.Swarms.automateAiSwarm(unit) {
+                    CivilianUnitAutomation.automateCivilianUnit(unitView, getDangerousTiles(unitView), cache)
+                }
             CivilianUnitAutomation.automateCivilianUnit(unitView, getDangerousTiles(unitView), cache)
             return
         }

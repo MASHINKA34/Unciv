@@ -14,6 +14,7 @@ import com.unciv.online.ArmyAssembly
 import com.unciv.online.ProductionWorkers
 import com.unciv.online.RailwayGuns
 import com.unciv.online.ReconDrones
+import com.unciv.online.Swarms
 import com.unciv.online.UnitExercises
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
@@ -99,7 +100,10 @@ object UnitActions {
         // Unciv Online, stage 4
         UnitActionType.Exercises to UnitExercises::getExercisesActions,
         UnitActionType.WorkOnProduction to ProductionWorkers::getWorkOnProductionActions,
-        UnitActionType.AssembleArmy to ArmyAssembly::getAssembleArmyActions
+        UnitActionType.AssembleArmy to ArmyAssembly::getAssembleArmyActions,
+        // Unciv Online, stage 8
+        UnitActionType.MergeSwarm to Swarms::getMergeActions,
+        UnitActionType.SplitSwarm to Swarms::getSplitActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit) {

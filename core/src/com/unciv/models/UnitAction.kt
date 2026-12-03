@@ -120,5 +120,9 @@ enum class UnitActionType(val value: String) {
     /** Unciv Online (stage 4): a worker stays in a city center for a Production bonus, see [com.unciv.online.ProductionWorkers] */
     WorkOnProduction("Work on production"),
     /** Unciv Online (stage 4): a great general is replaced by an army, see [com.unciv.online.ArmyAssembly] */
-    AssembleArmy("Assemble an army")
+    AssembleArmy("Assemble an army"),
+    /** Unciv Online (stage 8): a swarm merges with an adjacent own swarm, see [com.unciv.online.Swarms.getMergeActions] */
+    MergeSwarm("Merge swarms"),
+    /** Unciv Online (stage 8): a size 1 swarm splits off onto an adjacent tile, see [com.unciv.online.Swarms.getSplitActions] */
+    SplitSwarm("Split the swarm")
 }

@@ -107,6 +107,10 @@ object UiUnitActions {
 }
 
 private fun portrait(name: String): () -> Actor = { ImageGetter.getUnitActionPortrait(name) }
+/** Unciv Online: the icon [name], or [fallback] while that icon is not drawn yet */
+private fun portraitOr(name: String, fallback: String): () -> Actor = {
+    ImageGetter.getUnitActionPortrait(if (ImageGetter.imageExists("UnitActionIcons/$name")) name else fallback)
+}
 
 /**
  *  The unit action types the UI knows about, with all their UI properties: icon, sound, key binding and page.
@@ -210,7 +214,10 @@ enum class UiUnitActionType private constructor(
     // Unciv Online, stage 4
     Exercises(UnitActionType.Exercises, portrait("Exercises"), uncivSound = UncivSound.Fortify, useFrequency = 60f),
     WorkOnProduction(UnitActionType.WorkOnProduction, portrait("WorkOnProduction"), uncivSound = UncivSound.Construction, useFrequency = 88f),
-    AssembleArmy(UnitActionType.AssembleArmy, portrait("AssembleArmy"), uncivSound = UncivSound.Promote, useFrequency = 78f)
+    AssembleArmy(UnitActionType.AssembleArmy, portrait("AssembleArmy"), uncivSound = UncivSound.Promote, useFrequency = 78f),
+    // Unciv Online, stage 8: the swarm of the Mechanites
+    MergeSwarm(UnitActionType.MergeSwarm, portraitOr("MergeSwarm", "Upgrade"), uncivSound = UncivSound.Upgrade, useFrequency = 85f),
+    SplitSwarm(UnitActionType.SplitSwarm, portraitOr("SplitSwarm", "Swap"), uncivSound = UncivSound.Setup, useFrequency = 55f)
     ;
 
     /** For types backed by a logic [UnitActionType] */

@@ -4,7 +4,7 @@ import com.unciv.utils.Tag
 
 /**
  * Unciv Online: log tags of our own game mechanics, so each one can be filtered in logcat
- * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear`).
+ * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm`).
  * [com.unciv.utils.Log.info] and [com.unciv.utils.Log.warn] are written in release builds too.
  */
 object OnlineLogTags {
@@ -26,4 +26,6 @@ object OnlineLogTags {
     val update = Tag("UncivUpdate")
     /** Stage 7 fusion and missile defense: fusion charges, thermonuclear blasts, detonations of captured or destroyed cities, ABM interceptions */
     val nuclear = Tag("UncivNuclear")
+    /** Stage 8 Mechanites: swarms ([Swarms]: merges, splits, repairs, AI decisions) and the Recovery Protocol ([RecoveryProtocol]) */
+    val swarm = Tag("UncivSwarm")
 }

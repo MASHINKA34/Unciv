@@ -5,6 +5,8 @@ import com.unciv.logic.civilization.*
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.online.ProductionWorkers
+import com.unciv.online.RecoveryProtocol
+import com.unciv.online.Swarms
 import com.unciv.online.UnitExercises
 
 class UnitTurnManager(val unit: MapUnit) {
@@ -34,8 +36,15 @@ class UnitTurnManager(val unit: MapUnit) {
 
         // Unciv Online, stage 4: exercising units lose HP and gain XP instead of healing
         val exercised = UnitExercises.endTurn(unit)
+        var healed = 0
         if (!exercised && ((!unit.hasUnitMovedThisTurn() && unit.attacksThisTurn == 0) || unit.hasUnique(UniqueType.HealsEvenAfterAction)))
-            healUnit()
+            healed = healUnit()
+        // Unciv Online, stage 8: the Recovery Protocol heals units that got no normal healing (moved, attacked,
+        // or a tile without healing), then the best swarm around repairs vehicles - neither during exercises
+        if (!exercised) {
+            if (healed == 0) RecoveryProtocol.healWithoutRest(unit)
+            Swarms.repair(unit)
+        }
 
         if (unit.isPreparingParadrop() || unit.isPreparingAirSweep())
             unit.action = null
@@ -68,11 +77,13 @@ class UnitTurnManager(val unit: MapUnit) {
     }
 
 
-    private fun healUnit() {
+    /** @return the healing amount applied, 0 if the unit cannot heal here (Unciv Online, stage 8: for the Recovery Protocol) */
+    private fun healUnit(): Int {
         val amountToHealBy = unit.getHealAmountForCurrentTile()
-        if (amountToHealBy == 0) return
+        if (amountToHealBy == 0) return 0
 
         unit.healBy(amountToHealBy)
+        return amountToHealBy
     }
 
 

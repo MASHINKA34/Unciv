@@ -69,6 +69,10 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
         var turnsToImprovement: Int = turnsToImprovement
             private set
         override fun toString() = "$improvement: $turnsToImprovement${Fonts.turn}"
+        /** Unciv Online (stage 8): a swarm merge or split rescales the turns left, see [com.unciv.online.Swarms] */
+        fun setTurns(turns: Int) {
+            turnsToImprovement = turns
+        }
         /** @return `true` if it's still counting and not finished */
         fun countDown(): Boolean {
             turnsToImprovement = (turnsToImprovement - 1).coerceAtLeast(0)
@@ -1117,6 +1121,11 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
         val turns = if (civInfo.gameInfo.gameParameters.godMode) 1
             else improvement.getTurnsToBuild(civInfo, unit)
         queueImprovement(improvement.name, turns)
+    }
+
+    /** Unciv Online (stage 8): sets the turns left of the improvement in progress (nothing if none), see [com.unciv.online.Swarms] */
+    fun setTurnsToImprovementInProgress(turns: Int) {
+        improvementQueue.firstOrNull()?.setTurns(turns)
     }
 
     /** Adds an entry to the [improvementQueue] with explicit [turnsToImprovement] */

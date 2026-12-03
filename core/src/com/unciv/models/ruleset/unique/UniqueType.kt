@@ -509,6 +509,22 @@ enum class UniqueType(
     WorksOnCityProduction("Can work on the production of a city for [relativeAmount]% Production", UniqueTarget.Unit,
         docDescription = "In the center of one of its own cities the unit gets the action \"Work on production\": while it stays there, " +
             "the city gets the given Production bonus. Any other order or a move ends it. One civilian per tile, so one such unit per city."),
+    /** Unciv Online (stage 8): see [com.unciv.online.Swarms] */
+    SwarmSize("Swarm of size [positiveAmount]", UniqueTarget.Unit,
+        docDescription = "The unit is a swarm of this size. It gets the action \"Merge swarms\" with an own swarm on an adjacent tile " +
+            "when a unit with \"Swarm of size\" of the total size exists (the civilization's own unique one first): both are replaced by it " +
+            "on the tile of the merging swarm. A swarm of size 2 or more gets \"Split the swarm\": it becomes the swarm one size smaller " +
+            "and a size 1 swarm appears on a free adjacent land tile. Both actions use up the rest of the turn; an improvement " +
+            "in progress on the tile keeps its progress, rescaled to the build speed of the new swarm."),
+    /** Unciv Online (stage 8): see [com.unciv.online.Swarms.repair] */
+    RepairsAdjacentUnits("Repairs [mapUnitFilter] units on its own and adjacent tiles for [positiveAmount] HP every turn", UniqueTarget.Unit,
+        docDescription = "At the end of its owner's turn every own damaged unit matching the filter on the same tile or an adjacent one " +
+            "heals this much, even if it moved or attacked (not embarked units). Several such units around do not add up: " +
+            "the largest repair counts."),
+    /** Unciv Online (stage 8): see [com.unciv.online.RecoveryProtocol] */
+    HealsEvenAfterActionAmount("Heals [positiveAmount] HP every turn, even after moving or attacking", UniqueTarget.Unit, UniqueTarget.Global,
+        docDescription = "At the end of a turn in which the unit got no normal healing (it moved or attacked, or rested where it cannot heal) " +
+            "it heals this much. Not embarked units, not units that heal only by pillaging."),
     /** Unciv Online (stage 4): see [com.unciv.online.ArmyAssembly] */
     AssemblesArmy("Can assemble an army with [positiveAmount] units of the [unit] upgrade line", UniqueTarget.Unit,
         docDescription = "In own territory the unit gets the action \"Assemble an army\": it is consumed, and for every such unique the given number " +

@@ -1112,6 +1112,38 @@
 	},
 
 
+	// Unciv Online: Mechanites (stage 8) - a fictional ancient machine civilization; ability "Recovery Protocol"
+	// (com.unciv.online.RecoveryProtocol), the swarm instead of the Worker (com.unciv.online.Swarms)
+	{
+		"name": "Mechanites",
+		"leaderName": "Var-Ammon",
+		"adjective": ["Mechanite"],
+		"preferredVictoryType": "Domination",
+		"personality": "Var-Ammon",
+
+		"startIntroPart1": "Greetings, Var-Ammon the Awakened, sovereign of the Mechanites. For untold ages your people slept beneath the sands in vaults of living metal. Now the vaults are open: swarms of tiny machines rise into the air, mend what was broken and raise what was lost.",
+		"startIntroPart2": "Var-Ammon, the world has forgotten your name. Will you build an empire that makes it remember?",
+
+		"declaringWar": "Your time has run out. Our legions are waking.",
+		"attacked": "You strike at metal that remembers every blow. We will rebuild, and we will return.",
+		"defeated": "Our vaults fall silent... but metal never forgets.",
+		"denounced": "Your words are noise. Our memory is long.",
+		"introduction": "I am Var-Ammon the Awakened, sovereign of the Mechanites. We slept for ages and woke to a world grown loud.",
+		"neutralHello": "Speak, short-lived one.",
+		"hateHello": "You again.",
+		"tradeRequest": "An exchange of resources serves both our purposes. Consider it.",
+		"outerColor": [25, 25, 30],
+		"innerColor": [60, 230, 140],
+		"uniqueName": "Recovery Protocol",
+		"uniqueText": "Military units heal 10 more HP when they rest and 10 HP even after moving or attacking. Every new city gets a free Small Swarm.",
+		"uniques": ["[+10] HP when healing <for [Military] units>",
+			"Heals [10] HP every turn, even after moving or attacking <for [Military] units>",
+			"Free [Small Swarm] appears <upon founding a city>"],
+		"cities": ["Ksarat","Nem-Ori","Tel-Kass","Am-Shedar","Orrahan","Set-Veil","Kalamun","Ir-Tahet","Velmos","Zurah"],
+		"spyNames": ["Seret", "Kaimar", "Ithra", "Vossan", "Nareth", "Oluun", "Tavrin", "Meshet", "Ilkar", "Zenu"]
+	},
+
+
 	// City-States sorted by cityStateType, name
 	{
 		"name": "Brussels",

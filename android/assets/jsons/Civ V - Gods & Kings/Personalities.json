@@ -1361,5 +1361,35 @@
       "Autocracy": 4,
       "Order": 10
     }
+  },
+  {
+    "name": "Var-Ammon",
+    "production": 9,
+    "food": 5,
+    "gold": 5,
+    "science": 6,
+    "culture": 4,
+    "happiness": 5,
+    "faith": 3,
+    "military": 7,
+    "aggressive": 6,
+    "declareWar": 5,
+    "commerce": 4,
+    "diplomacy": 4,
+    "loyal": 6,
+    "expansion": 7,
+    "denounceWillingness": 5,
+    "priorities": {
+      "Tradition": 5,
+      "Liberty": 6,
+      "Honor": 6,
+      "Commerce": 4,
+      "Patronage": 3,
+      "Piety": 2,
+      "Rationalism": 8,
+      "Freedom": 4,
+      "Autocracy": 5,
+      "Order": 6
+    }
   }
 ]

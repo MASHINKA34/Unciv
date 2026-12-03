@@ -20,6 +20,7 @@ import com.unciv.online.Mines
 import com.unciv.online.OnlineLogTags
 import com.unciv.online.ReconDrones
 import com.unciv.online.StrikeUnits
+import com.unciv.online.Swarms
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
@@ -90,7 +91,8 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
 
     private val civUnits = civInfo.units.getCivUnits()
     private val militaryUnits = civUnits.count { it.baseUnit.isMilitary }
-    private val workers = civUnits.count { it.cache.hasUniqueToBuildImprovements}.toFloat()
+    // Unciv Online, stage 8: a swarm counts by its size, so merging swarms does not make the AI build more
+    private val workers = civUnits.filter { it.cache.hasUniqueToBuildImprovements }.sumOf { Swarms.getWorkerWeight(it) }.toFloat()
     private val cities = civInfo.cities.size
     private val allTechsAreResearched = civInfo.tech.allTechsAreResearched()
 
