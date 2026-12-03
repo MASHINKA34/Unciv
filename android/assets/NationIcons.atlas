@@ -11,6 +11,13 @@ LeaderIcons/Stalin
   orig: 256, 256
   offset: 0, 0
   index: -1
+LeaderIcons/Var-Ammon
+  rotate: false
+  xy: 268, 220
+  size: 256, 256
+  orig: 256, 256
+  offset: 0, 0
+  index: -1
 NationIcons/America
   rotate: false
   xy: 4, 112
@@ -20,7 +27,7 @@ NationIcons/America
   index: -1
 NationIcons/Arabia
   rotate: false
-  xy: 268, 376
+  xy: 532, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
@@ -41,14 +48,14 @@ NationIcons/Aztecs
   index: -1
 NationIcons/Babylon
   rotate: false
-  xy: 268, 268
+  xy: 532, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Barbarians
   rotate: false
-  xy: 376, 376
+  xy: 640, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
@@ -62,308 +69,315 @@ NationIcons/Byzantium
   index: -1
 NationIcons/Carthage
   rotate: false
-  xy: 376, 268
+  xy: 220, 112
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Celts
   rotate: false
-  xy: 484, 376
+  xy: 640, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/China
   rotate: false
-  xy: 592, 376
+  xy: 220, 4
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/CityState
   rotate: false
-  xy: 592, 268
+  xy: 328, 112
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Denmark
   rotate: false
-  xy: 808, 376
+  xy: 328, 4
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Egypt
   rotate: false
-  xy: 916, 268
+  xy: 964, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/England
   rotate: false
-  xy: 1024, 376
+  xy: 1072, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Ethiopia
   rotate: false
-  xy: 1024, 268
+  xy: 1072, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/France
   rotate: false
-  xy: 1132, 376
+  xy: 1180, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Germany
   rotate: false
-  xy: 1132, 268
+  xy: 1180, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Greece
   rotate: false
-  xy: 1240, 376
+  xy: 1288, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Inca
   rotate: false
-  xy: 1348, 376
+  xy: 1396, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/India
   rotate: false
-  xy: 1348, 268
+  xy: 1396, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Iroquois
   rotate: false
-  xy: 1456, 376
+  xy: 1504, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Japan
   rotate: false
-  xy: 1456, 268
+  xy: 1504, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Korea
   rotate: false
-  xy: 1564, 376
+  xy: 1612, 376
+  size: 100, 100
+  orig: 100, 100
+  offset: 0, 0
+  index: -1
+NationIcons/Mechanites
+  rotate: false
+  xy: 1612, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Mongolia
   rotate: false
-  xy: 1564, 268
+  xy: 1720, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Persia
   rotate: false
-  xy: 1672, 268
+  xy: 1828, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Polynesia
   rotate: false
-  xy: 1780, 376
+  xy: 1828, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Random
   rotate: false
-  xy: 1780, 268
+  xy: 1936, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Rome
   rotate: false
-  xy: 1888, 268
+  xy: 436, 112
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Russia
   rotate: false
-  xy: 220, 112
+  xy: 436, 4
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Siam
   rotate: false
-  xy: 328, 160
+  xy: 544, 52
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Songhai
   rotate: false
-  xy: 328, 52
+  xy: 652, 160
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Soviet Union
   rotate: false
-  xy: 436, 160
+  xy: 652, 52
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Spain
   rotate: false
-  xy: 436, 52
+  xy: 760, 160
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Spectator
   rotate: false
-  xy: 544, 160
+  xy: 760, 52
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/Sweden
   rotate: false
-  xy: 544, 52
+  xy: 868, 160
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/The Huns
   rotate: false
-  xy: 652, 160
+  xy: 868, 52
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/The Maya
   rotate: false
-  xy: 652, 52
+  xy: 976, 160
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/The Netherlands
   rotate: false
-  xy: 760, 160
+  xy: 976, 52
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 NationIcons/The Ottomans
   rotate: false
-  xy: 760, 52
+  xy: 1084, 160
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryScreenIcons/Charts
   rotate: false
-  xy: 484, 268
+  xy: 748, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryScreenIcons/Demographics
   rotate: false
-  xy: 700, 268
+  xy: 856, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryScreenIcons/Rankings
   rotate: false
-  xy: 700, 268
+  xy: 856, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryScreenIcons/Global
   rotate: false
-  xy: 868, 102
+  xy: 1192, 210
   size: 50, 50
   orig: 50, 50
   offset: 0, 0
   index: -1
 VictoryScreenIcons/Illustration
   rotate: false
-  xy: 1240, 268
+  xy: 1288, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryScreenIcons/OurStatus
   rotate: false
-  xy: 1672, 376
+  xy: 1720, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryScreenIcons/Replay
   rotate: false
-  xy: 1888, 376
+  xy: 1936, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryTypeIcons/Cultural
   rotate: false
-  xy: 700, 376
+  xy: 748, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryTypeIcons/Diplomatic
   rotate: false
-  xy: 808, 268
+  xy: 856, 268
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryTypeIcons/Domination
   rotate: false
-  xy: 916, 376
+  xy: 964, 376
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryTypeIcons/Scientific
   rotate: false
-  xy: 220, 4
+  xy: 544, 160
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
   index: -1
 VictoryTypeIcons/Time
   rotate: false
-  xy: 868, 160
+  xy: 1084, 52
   size: 100, 100
   orig: 100, 100
   offset: 0, 0
