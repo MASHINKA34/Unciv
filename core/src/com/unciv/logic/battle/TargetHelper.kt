@@ -147,7 +147,7 @@ object TargetHelper {
                 return false
 
             if (combatant.unit.getMatchingUniques(UniqueType.CanOnlyAttackTiles, gameContext).run {
-                    any() && none { tile.matchesFilter(it.params[0]) }
+                    any() && none { tile.matchesFilter(it.params[0], combatant.getCivInfo()) }
                 }
             )
                 return false

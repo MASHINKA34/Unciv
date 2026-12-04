@@ -102,14 +102,14 @@ object RailwayGuns {
         .firstOrNull()
 
     /** The "Load the shell" action of a shell unit next to a gun; disabled when every gun in reach is full */
-    fun getLoadShellActions(unit: MapUnit, tile: Tile): Sequence<UnitAction> {
+    fun getLoadShellAction(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): UnitAction? {
         val guns = getGunsInReach(unit)
-        if (guns.isEmpty()) return emptySequence()
+        if (guns.isEmpty()) return null
         val gun = getGunToLoad(unit)
         val title = if (gun == null) "{${UnitActionType.LoadShell.value}} ({All railway guns nearby are full})"
             else "{${UnitActionType.LoadShell.value}}: {${gun.name}} (${getLoadedCount(gun)}/${getCapacity(gun)})"
-        return sequenceOf(UnitAction(UnitActionType.LoadShell, title = title.tr(),
-            action = gun?.let { { tryLoadShell(unit, it) } }))
+        return UnitAction(UnitActionType.LoadShell, title = title.tr(),
+            action = gun?.let { { tryLoadShell(unit, it) } })
     }
 
     /** [loadShell] for the unit action button: a refusal (already logged by [loadShell]) must not break the UI */

@@ -66,7 +66,7 @@ class ArmyAssemblyTests {
         val civ = setUpCiv()
         research(civ, "Rifling", "Military Science", "Chemistry")
         val general = game.addUnit("Great General", civ, game.getTile(1, 0))
-        val action = ArmyAssembly.getAssembleArmyActions(general, general.getTile()).single()
+        val action = ArmyAssembly.getAssembleArmyAction(general, general.getTile())!!
         assertNotNull(action.action)
         assertNotNull("the player is asked first", action.confirmation)
 
@@ -112,13 +112,13 @@ class ArmyAssemblyTests {
     fun `not outside own territory, not without movement`() {
         val civ = setUpCiv()
         val outside = game.addUnit("Great General", civ, game.getTile(6, 0))
-        assertTrue(ArmyAssembly.getAssembleArmyActions(outside, outside.getTile()).none())
+        assertNull(ArmyAssembly.getAssembleArmyAction(outside, outside.getTile()))
         assertTrue(ArmyAssembly.assemble(outside).isEmpty())
         assertTrue(!outside.isDestroyed)
 
         val tired = game.addUnit("Great General", civ, game.getTile(1, 0))
         tired.currentMovement = 0f
-        assertNull(ArmyAssembly.getAssembleArmyActions(tired, tired.getTile()).single().action)
+        assertNull(ArmyAssembly.getAssembleArmyAction(tired, tired.getTile())!!.action)
     }
 
     @Test

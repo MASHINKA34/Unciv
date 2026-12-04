@@ -74,7 +74,7 @@ class RailwayGunTests {
 
     private fun loaded(name: String) = RailwayGuns.getLoaded(gun, name)
 
-    private fun loadAction(shellUnit: MapUnit) = RailwayGuns.getLoadShellActions(shellUnit, shellUnit.getTile()).singleOrNull()
+    private fun loadAction(shellUnit: MapUnit) = RailwayGuns.getLoadShellAction(shellUnit, shellUnit.getTile())
 
     //region Movement
 

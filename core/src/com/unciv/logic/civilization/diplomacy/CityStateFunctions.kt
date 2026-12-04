@@ -60,7 +60,7 @@ class CityStateFunctions(val civInfo: Civilization) {
         }
 
         // Unique unit for militaristic city-states
-        if (uniqueTypes.contains(UniqueType.CityStateMilitaryUnits)) {
+        if (uniqueTypes.contains(UniqueType.CityStateMilitaryUnits) || uniqueTypes.contains(UniqueType.CityStateMilitaryUnitsOld)) {
             val possibleUnits = possibleUnits()
             if (possibleUnits.isNotEmpty())
                 civInfo.cityStateUniqueUnit = possibleUnits.random(rng).name
@@ -127,7 +127,7 @@ class CityStateFunctions(val civInfo: Civilization) {
 
         // Great Prophets can't be gotten from CS
         val giftableUnits = civInfo.gameInfo.ruleset.units.values.filter { it.isGreatPerson
-                && !it.hasUnique(UniqueType.MayFoundReligion) }
+                && !it.hasUnique(UniqueType.MayFoundReligion, GameContext.IgnoreConditionals) }
         if (giftableUnits.isEmpty()) // For badly defined mods that don't have great people but do have the policy that makes city states grant them
             return
         val rng = civInfo.getDiplomacyManager(receivingCiv)!!.state.stateBasedRandom("CityStateFunctions.giveGreatPersonToPatron")
@@ -143,6 +143,11 @@ class CityStateFunctions(val civInfo: Civilization) {
     fun giveMilitaryUnitToPatron(receivingCiv: Civilization) {
         val city = NextTurnAutomation.getForeignCityNearCapital(civInfo.getCapital(), receivingCiv)?.city ?: return
         val rng = civInfo.getDiplomacyManager(receivingCiv)!!.state.stateBasedRandom("CityStateFunctions.giveGreatPersonToPatron")
+        val relationship = civInfo.getDiplomacyManager(receivingCiv)!!.relationshipIgnoreAfraid()
+        val unitFilters = getMilitaryUnitBonuses(civInfo.cityStateType, relationship)
+            .filter { it.conditionalsApply(receivingCiv.state) }
+            .map { giftedUnitFilter(it) }
+            .toList()
 
         @Readonly
         fun giftableUniqueUnit(): BaseUnit? {
@@ -157,7 +162,8 @@ class CityStateFunctions(val civInfo: Civilization) {
         @Readonly
         fun randomGiftableUnit() =
                 city.cityConstructions.getConstructableUnits()
-                .filter { !it.isCivilian() && it.isLandUnit && it.uniqueTo == null }
+                .filter { it.uniqueTo == null }
+                .filter { unit -> unitFilters.any { unit.matchesFilter(it, receivingCiv.state) } }
                 // Does not make us go over any resource quota
                 .filter { unit -> unit.getResourceRequirementsPerTurn(receivingCiv.state).none {
                     it.value > 0 && receivingCiv.getResourceAmount(it.key) < it.value
@@ -332,7 +338,8 @@ class CityStateFunctions(val civInfo: Civilization) {
             )
             if (newAlly != null && oldAlly.knows(newAlly)){
                 val diplomacyManager = oldAlly.getDiplomacyManager(newAlly)!!
-                diplomacyManager.addModifier(DiplomaticModifiers.StoleOurAlly, -10f)
+                // Match the -100f floor used by other city-state grievance modifiers
+                diplomacyManager.addModifier(DiplomaticModifiers.StoleOurAlly, -10f, limit = -100f)
             }
             oldAlly.cache.updateViewableTiles()
             oldAlly.cache.updateCivResources()
@@ -581,7 +588,7 @@ class CityStateFunctions(val civInfo: Civilization) {
             if (modifiers.containsKey("Military near City-State"))
                 potentialDreadFromMilitary += modifiers["Military near City-State"]!!.toFloat()
             
-            modifiers["From Uniques"] = (potentialDreadFromMilitary * dreadfulMilitaryModifier).toInt()
+            modifiers["Intimidation bonus"] = (potentialDreadFromMilitary * dreadfulMilitaryModifier).toInt()
         }
 
         return modifiers
@@ -845,6 +852,13 @@ class CityStateFunctions(val civInfo: Civilization) {
     fun cityStateDestroyed(attacker: Civilization) {
         if (!civInfo.isCityState) return // What are we doing here?
 
+        // If this City-State is later liberated, it should remember
+        // We hates it forever* (*forever not guaranteed) 
+        val destroyedInfluence = -120f
+        val attackerDiplomacy = civInfo.getDiplomacyManager(attacker)
+        if (attackerDiplomacy != null && attackerDiplomacy.influence > destroyedInfluence)
+            attackerDiplomacy.setInfluenceWithoutSideEffects(destroyedInfluence)
+        
         for (protector in civInfo.cityStateFunctions.getProtectorCivs()) {
             if (!protector.knows(attacker)) // Who?
                 continue
@@ -929,5 +943,21 @@ class CityStateFunctions(val civInfo: Civilization) {
             return if (uniqueType == null) cityStateUniqueMap.getAllUniques()
             else cityStateUniqueMap.getUniques(uniqueType)
         }
+
+        /** The unit gifts a city-state of [cityStateType] provides at [relationshipLevel] */
+        @Readonly
+        fun getMilitaryUnitBonuses(cityStateType: CityStateType, relationshipLevel: RelationshipLevel): Sequence<Unique> =
+            getCityStateBonuses(cityStateType, relationshipLevel, UniqueType.CityStateMilitaryUnits) +
+                getCityStateBonuses(cityStateType, relationshipLevel, UniqueType.CityStateMilitaryUnitsOld)
+
+        /** The [baseUnitFilter][com.unciv.models.ruleset.unique.UniqueParameterType.BaseUnitFilter] of a unit gift unique */
+        @Readonly
+        fun giftedUnitFilter(unique: Unique): String =
+            if (unique.type == UniqueType.CityStateMilitaryUnitsOld) "{Military} {Land}"
+            else unique.params[0]
+
+        /** The turns between gifts of a unit gift unique */
+        @Readonly
+        fun giftedUnitTurns(unique: Unique): Int = unique.params.last().toInt()
     }
 }

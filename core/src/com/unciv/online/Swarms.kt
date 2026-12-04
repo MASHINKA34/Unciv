@@ -73,13 +73,13 @@ object Swarms {
     }
 
     /** "Merge swarms" for a swarm with a partner on an adjacent tile; disabled without movement */
-    fun getMergeActions(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): Sequence<UnitAction> {
-        if (!isSwarm(unit)) return emptySequence()
-        val partner = getMergePartner(unit) ?: return emptySequence()
-        val result = getSwarmUnit(unit.civ, getSize(unit) + getSize(partner)) ?: return emptySequence()
+    fun getMergeAction(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): UnitAction? {
+        if (!isSwarm(unit)) return null
+        val partner = getMergePartner(unit) ?: return null
+        val result = getSwarmUnit(unit.civ, getSize(unit) + getSize(partner)) ?: return null
         val title = "{${UnitActionType.MergeSwarm.value}}: {${partner.name}} → {${result.name}}".tr()
-        return sequenceOf(UnitAction(UnitActionType.MergeSwarm, title = title,
-            action = { tryMerge(unit, partner) }.takeIf { unit.hasMovement() }))
+        return UnitAction(UnitActionType.MergeSwarm, title = title,
+            action = { tryMerge(unit, partner) }.takeIf { unit.hasMovement() })
     }
 
     private fun tryMerge(unit: MapUnit, partner: MapUnit) {
@@ -152,16 +152,16 @@ object Swarms {
     }
 
     /** "Split the swarm" for a swarm of size 2 or more; disabled without a free adjacent tile or without movement */
-    fun getSplitActions(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): Sequence<UnitAction> {
+    fun getSplitAction(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): UnitAction? {
         val size = getSize(unit)
-        if (size < 2) return emptySequence()
-        val remainder = getSwarmUnit(unit.civ, size - 1) ?: return emptySequence()
-        val small = getSwarmUnit(unit.civ, 1) ?: return emptySequence()
+        if (size < 2) return null
+        val remainder = getSwarmUnit(unit.civ, size - 1) ?: return null
+        val small = getSwarmUnit(unit.civ, 1) ?: return null
         val splitTile = getSplitTile(unit)
         val title = if (splitTile == null) "{${UnitActionType.SplitSwarm.value}} ({No free tile nearby})"
             else "{${UnitActionType.SplitSwarm.value}}: {${remainder.name}} + {${small.name}}"
-        return sequenceOf(UnitAction(UnitActionType.SplitSwarm, title = title.tr(),
-            action = { trySplit(unit) }.takeIf { splitTile != null && unit.hasMovement() }))
+        return UnitAction(UnitActionType.SplitSwarm, title = title.tr(),
+            action = { trySplit(unit) }.takeIf { splitTile != null && unit.hasMovement() })
     }
 
     private fun trySplit(unit: MapUnit) {

@@ -87,7 +87,7 @@ enum class UniqueType(
 
     // region City-State related uniques
 
-    CityStateMilitaryUnits("Provides military units every ≈[positiveAmount] turns", UniqueTarget.CityState),
+    CityStateMilitaryUnits("Provides [baseUnitFilter] units every ≈[positiveAmount] turns", UniqueTarget.CityState),
     CityStateUniqueLuxury("Provides a unique luxury", UniqueTarget.CityState), // No conditional support as of yet
 
     // Todo: Lowercase the 'U' of 'Units' in this unique
@@ -647,6 +647,7 @@ enum class UniqueType(
 
     RuinsUpgrade("May upgrade to [unit] through ruins-like effects", UniqueTarget.Unit),
     CanUpgrade("Can upgrade to [unit]", UniqueTarget.Unit),
+    CannotUpgrade("Cannot upgrade", UniqueTarget.Unit),
 
     DestroysImprovementUponAttack("Destroys tile improvements when attacking", UniqueTarget.Unit),
 
@@ -1239,6 +1240,8 @@ enum class UniqueType(
     ///////////////////////////////////////////// region 99 DEPRECATED /////////////////////////////////////////////
     
     // Deprecated uniques should be moved as-is to the DeprecatedUniques.kt file
+    @Deprecated("As of 5.0.3", ReplaceWith("Provides [{Military} {Land}] units every ≈[positiveAmount] turns"), DeprecationLevel.WARNING)
+    CityStateMilitaryUnitsOld("Provides military units every ≈[positiveAmount] turns", UniqueTarget.CityState),
 
     // Keep the endregion after the semicolon or it won't work
     ;

@@ -54,17 +54,17 @@ object UnitExercises {
     }
 
     /** "Exercises" in own territory; disabled when the XP limit is reached; the current action while exercising */
-    fun getExercisesActions(unit: MapUnit, tile: Tile): Sequence<UnitAction> {
-        if (!mayEverExercise(unit) || unit.isEmbarked()) return emptySequence()
+    fun getExercisesAction(unit: MapUnit, tile: Tile): UnitAction? {
+        if (!mayEverExercise(unit) || unit.isEmbarked()) return null
         val xp = "${unit.promotions.totalXpProduced()}/$MAX_TOTAL_XP"
         if (isExercising(unit))
-            return sequenceOf(UnitAction(UnitActionType.Exercises,
-                title = "{${UnitActionType.Exercises.value}} ({XP} $xp)".tr(), isCurrentAction = true))
-        if (tile.getOwner() != unit.civ) return emptySequence()
+            return UnitAction(UnitActionType.Exercises,
+                title = "{${UnitActionType.Exercises.value}} ({XP} $xp)".tr(), isCurrentAction = true)
+        if (tile.getOwner() != unit.civ) return null
         val reason = getCannotStartReason(unit)
-        return sequenceOf(UnitAction(UnitActionType.Exercises,
+        return UnitAction(UnitActionType.Exercises,
             title = "{${UnitActionType.Exercises.value}} ({XP} $xp)".tr(),
-            action = { start(unit); Unit }.takeIf { reason == null }))
+            action = { start(unit); Unit }.takeIf { reason == null })
     }
 
     /** Starts the exercises; the penalty applies at once */

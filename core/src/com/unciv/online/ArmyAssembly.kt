@@ -74,17 +74,17 @@ object ArmyAssembly {
     }
 
     /** "Assemble an army: 3 Rifleman, 1 Cavalry, 1 Cannon" in own territory, with a confirmation; disabled with the reason otherwise */
-    fun getAssembleArmyActions(unit: MapUnit, tile: Tile): Sequence<UnitAction> {
-        if (!unit.hasUnique(UniqueType.AssemblesArmy)) return emptySequence()
-        if (tile.getOwner() != unit.civ) return emptySequence()
+    fun getAssembleArmyAction(unit: MapUnit, tile: Tile): UnitAction? {
+        if (!unit.hasUnique(UniqueType.AssemblesArmy)) return null
+        if (tile.getOwner() != unit.civ) return null
         val reason = getCannotAssembleReason(unit)
         val summary = describe(getGroups(unit))
         val title = if (reason != null) "{${UnitActionType.AssembleArmy.value}} ({$reason})"
             else "{${UnitActionType.AssembleArmy.value}}: $summary"
-        return sequenceOf(UnitAction(UnitActionType.AssembleArmy, title = title.tr(),
+        return UnitAction(UnitActionType.AssembleArmy, title = title.tr(),
             confirmation = UnitActionConfirmation(
                 "Assemble an army ([$summary])? The [${unit.name}] will be gone.", UnitActionType.AssembleArmy.value),
-            action = { assemble(unit); Unit }.takeIf { reason == null }))
+            action = { assemble(unit); Unit }.takeIf { reason == null })
     }
 
     /**

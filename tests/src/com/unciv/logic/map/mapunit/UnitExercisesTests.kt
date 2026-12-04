@@ -45,7 +45,7 @@ class UnitExercisesTests {
         unit = game.addUnit("Warrior", civ, game.getTile(1, 0)) // in the city's territory
     }
 
-    private fun exercisesAction(u: MapUnit = unit) = UnitExercises.getExercisesActions(u, u.getTile()).singleOrNull()
+    private fun exercisesAction(u: MapUnit = unit) = UnitExercises.getExercisesAction(u, u.getTile())
 
     /** The end of the unit's own turn and the start of the next one */
     private fun passTurn(u: MapUnit = unit) {

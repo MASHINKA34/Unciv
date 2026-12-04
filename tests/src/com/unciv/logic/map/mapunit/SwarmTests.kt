@@ -90,7 +90,7 @@ class SwarmTests {
         val a = swarm("Small Swarm", 0, 0)
         val b = swarm("Small Swarm", 1, 0)
         assertEquals(b, Swarms.getMergePartner(a))
-        val action = Swarms.getMergeActions(a, a.getTile()).single()
+        val action = Swarms.getMergeAction(a, a.getTile())!!
         assertNotNull(action.action)
         action.action!!.invoke()
 
@@ -114,7 +114,7 @@ class SwarmTests {
         large.currentMovement = 2f
         swarm("Small Swarm", 1, 0)
         assertNull("3 + 1 has no swarm", Swarms.getMergePartner(large))
-        assertTrue(Swarms.getMergeActions(large, large.getTile()).none())
+        assertNull(Swarms.getMergeAction(large, large.getTile()))
     }
 
     @Test
@@ -131,11 +131,11 @@ class SwarmTests {
         swarm("Small Swarm", 2, 0)
         swarm("Small Swarm", 1, 0, civ = other)
         assertNull(Swarms.getMergePartner(a))
-        assertTrue(Swarms.getMergeActions(a, a.getTile()).none())
+        assertNull(Swarms.getMergeAction(a, a.getTile()))
 
         val b = swarm("Small Swarm", 0, 1)
         a.currentMovement = 0f
-        val action = Swarms.getMergeActions(a, a.getTile()).single()
+        val action = Swarms.getMergeAction(a, a.getTile())!!
         assertNull("shown, but disabled without movement", action.action)
         assertNull(Swarms.merge(a, b))
         assertFalse(a.isDestroyed)
@@ -167,7 +167,7 @@ class SwarmTests {
     @Test
     fun `a large swarm splits into a medium and a small one`() {
         val large = swarm("Large Swarm", 0, 0)
-        val action = Swarms.getSplitActions(large, large.getTile()).single()
+        val action = Swarms.getSplitAction(large, large.getTile())!!
         assertNotNull(action.action)
         action.action!!.invoke()
 
@@ -188,7 +188,7 @@ class SwarmTests {
         assertEquals("Small Swarm", b.name)
         assertEquals(1, a.getTile().aerialDistanceTo(b.getTile()))
         a.currentMovement = 2f
-        assertTrue(Swarms.getSplitActions(a, a.getTile()).none())
+        assertNull(Swarms.getSplitAction(a, a.getTile()))
         assertNull(Swarms.split(a))
     }
 
@@ -198,7 +198,7 @@ class SwarmTests {
         for (neighbor in large.getTile().neighbors.toList())
             game.addUnit("Worker", mechanites, neighbor)
         assertNull(Swarms.getSplitTile(large))
-        val action = Swarms.getSplitActions(large, large.getTile()).single()
+        val action = Swarms.getSplitAction(large, large.getTile())!!
         assertNull(action.action)
         assertTrue(action.title, action.title.contains("No free tile nearby"))
         assertNull(Swarms.split(large))

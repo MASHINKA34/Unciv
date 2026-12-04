@@ -29,6 +29,9 @@ open class UnitAction(
     val associatedUnique: Unique? = null,
     /** If not null, the UI asks for confirmation before invoking [action] */
     val confirmation: UnitActionConfirmation? = null,
+    /** Distinguishes between several actions of the same [type] - `null` for types that yield at most one action.
+     *  Stable between calls, so the view API can look the action up again by ([type], [id]) to invoke it. */
+    val id: String? = null,
     /** Action is Null if this unit *can* execute the action but *not right now* - it's embarked, out of moves, etc */
     val action: (() -> Unit)? = null
 ) {
@@ -60,7 +63,7 @@ class UpgradeUnitAction(
     title: String,
     val upgrade: PossibleUpgrade,
     action: (() -> Unit)?,
-) : UnitAction(UnitActionType.Upgrade, title, associatedUnique = upgrade.unique, action = action) {
+) : UnitAction(UnitActionType.Upgrade, title, associatedUnique = upgrade.unique, id = upgrade.upgradedUnit.name, action = action) {
     val unitToUpgradeTo: BaseUnit get() = upgrade.upgradedUnit
 }
 
@@ -113,7 +116,7 @@ enum class UnitActionType(val value: String) {
     GiftUnit("Gift unit"),
     Skip("Skip turn"),
     AddInCapital("Add in capital"),
-    /** Unciv Online: a shell unit is loaded into an adjacent railway gun, see [com.unciv.online.RailwayGuns.getLoadShellActions] */
+    /** Unciv Online: a shell unit is loaded into an adjacent railway gun, see [com.unciv.online.RailwayGuns.getLoadShellAction] */
     LoadShell("Load the shell"),
     /** Unciv Online (stage 4): a military land unit trains in place, see [com.unciv.online.UnitExercises] */
     Exercises("Exercises"),
@@ -121,8 +124,8 @@ enum class UnitActionType(val value: String) {
     WorkOnProduction("Work on production"),
     /** Unciv Online (stage 4): a great general is replaced by an army, see [com.unciv.online.ArmyAssembly] */
     AssembleArmy("Assemble an army"),
-    /** Unciv Online (stage 8): a swarm merges with an adjacent own swarm, see [com.unciv.online.Swarms.getMergeActions] */
+    /** Unciv Online (stage 8): a swarm merges with an adjacent own swarm, see [com.unciv.online.Swarms.getMergeAction] */
     MergeSwarm("Merge swarms"),
-    /** Unciv Online (stage 8): a size 1 swarm splits off onto an adjacent tile, see [com.unciv.online.Swarms.getSplitActions] */
+    /** Unciv Online (stage 8): a size 1 swarm splits off onto an adjacent tile, see [com.unciv.online.Swarms.getSplitAction] */
     SplitSwarm("Split the swarm")
 }

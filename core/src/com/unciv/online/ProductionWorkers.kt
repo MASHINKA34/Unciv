@@ -64,16 +64,16 @@ object ProductionWorkers {
     }
 
     /** "Work on production" for a unit that may work where it stands; shown as the current action while it works */
-    fun getWorkOnProductionActions(unit: MapUnit, tile: Tile): Sequence<UnitAction> {
-        if (getBonusPercent(unit) == 0f) return emptySequence()
-        if (getCannotWorkReason(unit) != null) return emptySequence()
+    fun getWorkOnProductionAction(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): UnitAction? {
+        if (getBonusPercent(unit) == 0f) return null
+        if (getCannotWorkReason(unit) != null) return null
         val percent = getBonusPercent(unit).toInt()
         if (isWorkingOnProduction(unit))
-            return sequenceOf(UnitAction(UnitActionType.WorkOnProduction,
-                title = "On production: [+$percent]% Production".tr(), isCurrentAction = true))
-        return sequenceOf(UnitAction(UnitActionType.WorkOnProduction,
+            return UnitAction(UnitActionType.WorkOnProduction,
+                title = "On production: [+$percent]% Production".tr(), isCurrentAction = true)
+        return UnitAction(UnitActionType.WorkOnProduction,
             title = "{${UnitActionType.WorkOnProduction.value}} (+$percent%)".tr(),
-            action = { startWorking(unit); Unit }.takeIf { unit.hasMovement() }))
+            action = { startWorking(unit); Unit }.takeIf { unit.hasMovement() })
     }
 
     /** Starts working on the production of the city [unit] stands in and updates the city's stats */

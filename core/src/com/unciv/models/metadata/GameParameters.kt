@@ -32,6 +32,7 @@ class GameParameters : IsPartOfGameInfoSerialization { // Default values are the
     var espionageEnabled = false
     var noStartBias = false
     var shufflePlayerOrder = false
+    var allowDuplicateCivs = false
 
     /** Unciv Online: a sandbox game - every player has the developer panel (see DevPanelPopup). Not remembered for the next new game. */
     var developerMode = false

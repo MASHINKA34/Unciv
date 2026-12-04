@@ -47,7 +47,7 @@ class ProductionWorkerTests {
         worker = game.addUnit("Worker", civ, city.getCenterTile())
     }
 
-    private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionActions(u, u.getTile()).singleOrNull()
+    private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())
 
     private fun productionBonus(c: City = city): Float =
         c.cityStats.statPercentBonusTree.children[ProductionWorkers.BONUS_SOURCE]?.totalStats?.production ?: 0f
