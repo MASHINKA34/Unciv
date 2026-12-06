@@ -1135,11 +1135,15 @@
 		"outerColor": [25, 25, 30],
 		"innerColor": [60, 230, 140],
 		"uniqueName": "Recovery Protocol",
-		"uniqueText": "Military units heal 10 more HP when they rest and 10 HP even after moving or attacking. Every new city gets a free Small Swarm. +10% Science and Production in all cities, half the unhappiness from population.",
+		"uniqueText": "Military units heal 10 more HP when they rest and 10 HP even after moving or attacking. Every new city gets a free Small Swarm. +10% Science and Production in all cities, half the unhappiness from population. A captured city keeps a tomb: while at war with its owner, a squad of 3 units may rise from it once.",
 		"uniques": ["[+10] HP when healing <for [Military] units>",
 			"Heals [10] HP every turn, even after moving or attacking <for [Military] units>",
 			"Free [Small Swarm] appears <upon founding a city>",
-			"[+10]% [Science]", "[+10]% [Production]", "[-50]% Unhappiness from [Population] [in all cities]"], // pack 3
+			"[+10]% [Science]", "[+10]% [Production]", "[-50]% Unhappiness from [Population] [in all cities]", // pack 3
+			// pack 4: the tomb under captured cities (com.unciv.online.MechaniteTombs)
+			"Its cities captured by others keep a tomb: every turn at war with their owner the chance that a squad rises from it grows by [5]% up to [50]%",
+			"A squad rising from its tombs has [2] units of the [Warrior] upgrade line",
+			"A squad rising from its tombs has [1] units of the [Archer] upgrade line"],
 		"cities": ["Ksarat","Nem-Ori","Tel-Kass","Am-Shedar","Orrahan","Set-Veil","Kalamun","Ir-Tahet","Velmos","Zurah"],
 		"spyNames": ["Seret", "Kaimar", "Ithra", "Vossan", "Nareth", "Oluun", "Tavrin", "Meshet", "Ilkar", "Zenu"]
 	},

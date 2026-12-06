@@ -79,6 +79,7 @@ class TurnManager(val civInfo: Civilization) {
         }
 
         for (unit in civInfo.units.getCivUnits()) UnitTurnManager(unit).startTurn()
+        com.unciv.online.MechaniteTombs.startTurn(civInfo) // Unciv Online, pack 4: squads may rise from tombs under lost cities (after the units' start of turn, so a squad has no movement)
 
         if (civInfo.playerType == PlayerType.Human && UncivGame.Current.settings.automatedUnitsMoveOnTurnStart) {
             civInfo.hasMovedAutomatedUnits = true

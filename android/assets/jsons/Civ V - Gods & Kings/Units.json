@@ -2096,6 +2096,26 @@
 			"Never appears as a Barbarian unit",
 			"Comment [Its bonuses add to those of a Great General. It dies if an enemy enters its tile.]"]
 	},
+	// Unciv Online (edits after stage 8, pack 4): the Soviet recon group of Kirill (com.unciv.online.Plastuns) - invisible but to
+	// adjacent enemies until it attacks, an ambush deals more damage, plants a charge against the squad rising from a tomb of the
+	// Mechanites (com.unciv.online.MechaniteTombs) and sees its chance. The AI does not build it.
+	{
+		"name": "Plastuns",
+		"unitType": "Gunpowder",
+		"uniqueTo": "Soviet Union",
+		"movement": 2,
+		"strength": 25,
+		"cost": 200,
+		"requiredTech": "Replaceable Parts",
+		"uniques": ["Invisible to non-adjacent units <for units without [Revealed]>",
+			"Visible to everyone after attacking until the end of its next [1] turns",
+			"[+50]% damage dealt <when attacking> <for units without [Revealed]>",
+			"Can plant a charge in an own city with a tomb: the squad rising from it takes [30] damage and cannot heal for [1] turns",
+			"Shows the chance of a squad rising from tombs within [3] tiles",
+			"Unable to capture cities", "Never appears as a Barbarian unit",
+			"Comment [Only an enemy on an adjacent tile sees it while it is hidden. A tomb stays under a captured city of the Mechanites.]"],
+		"attackSound": "shot"
+	},
 	// Unciv Online: Mechanites units (stage 8). The swarm comes in three sizes (separate units, so the name follows the size):
 	// merged with "Merge swarms", split with "Split the swarm" (com.unciv.online.Swarms)
 	{

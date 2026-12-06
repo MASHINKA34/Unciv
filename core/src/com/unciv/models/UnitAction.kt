@@ -131,5 +131,7 @@ enum class UnitActionType(val value: String) {
     /** Unciv Online (pack 3): the Undying and the Prefect switch to another weapon, see [com.unciv.online.MechaniteWeapons] */
     SwitchWeapon("Switch weapons"),
     /** Unciv Online (pack 3): the Eternal Commander summons its squad once, see [com.unciv.online.Squads] */
-    SummonSquad("Summon a squad")
+    SummonSquad("Summon a squad"),
+    /** Unciv Online (pack 4): the Plastuns plant a charge in the tomb under an own city, see [com.unciv.online.Plastuns] */
+    PlantCharge("Plant a charge")
 }

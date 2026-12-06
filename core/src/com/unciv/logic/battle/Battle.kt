@@ -138,6 +138,7 @@ object Battle {
 
         val damageDealt = takeDamage(attacker, defender, missileDefenseDamageFactor) + extraRangedAttackDamage
         com.unciv.online.SovietUnits.afterStrike(attacker, defender, attackedTile) // Unciv Online, pack 5: zone strikes, grenade, deaths
+        com.unciv.online.Plastuns.afterAttack(attacker, defender) // Unciv Online, pack 4: an attack reveals the Plastuns
 
         // check if unit is captured by the attacker (prize ships unique)
         // As ravignir clarified in issue #4374, this only works for aggressor

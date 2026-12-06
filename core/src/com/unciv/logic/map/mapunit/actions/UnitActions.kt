@@ -112,7 +112,9 @@ object UnitActions {
         UnitActionType.MergeSwarm to Swarms::getMergeAction,
         UnitActionType.SplitSwarm to Swarms::getSplitAction,
         // Unciv Online, pack 3
-        UnitActionType.SummonSquad to Squads::getSummonSquadAction
+        UnitActionType.SummonSquad to Squads::getSummonSquadAction,
+        // Unciv Online, pack 4
+        UnitActionType.PlantCharge to com.unciv.online.Plastuns::getPlantChargeAction
     )
 
     /** Action types that can yield several actions, e.g. one per matching unique */

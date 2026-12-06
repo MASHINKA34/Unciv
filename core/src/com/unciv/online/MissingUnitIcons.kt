@@ -24,6 +24,8 @@ object MissingUnitIcons {
         // Pack 5: the extra Soviet units until they get their own icons
         "Guards Assault Infantry" to "Infantry",
         "Politruk" to "Great General",
+        // Pack 4: the Soviet recon group until it gets its own icon
+        "Plastuns" to "Scout",
     )
 
     /**

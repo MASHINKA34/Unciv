@@ -89,6 +89,13 @@ open class ForeignCityView(protected open val city: City,
     @Readonly fun getPressureDeficit(otherReligion: String?): Int = city.religion.getPressureDeficit(otherReligion)
     @Readonly fun getReligion(religionName: String?): Religion? = if (religionName == null) null else city.civ.gameInfo.religions[religionName]
 
+    /** Unciv Online (pack 4): "Tomb: 25%" over a city with a tomb of the Mechanites if the viewer detects its chance
+     *  (see [com.unciv.online.MechaniteTombs.getVisibleChance]), with the charge if the viewer planted it; `null` otherwise */
+    @Readonly fun getTombLabel(): String? {
+        val chance = com.unciv.online.MechaniteTombs.getVisibleChance(city, viewer) ?: return null
+        return if (city.mechaniteTomb?.chargedBy == viewer.civID) "Tomb: [$chance]%, charge planted" else "Tomb: [$chance]%"
+    }
+
     /** Wraps [city] as a [CityCombatantView] for battle purposes. */
     @Readonly fun asCombatant(): CityCombatantView = CityCombatantView(this, city, viewer, spectatorMode, gameView)
 }

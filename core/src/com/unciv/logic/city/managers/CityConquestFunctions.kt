@@ -132,6 +132,7 @@ class CityConquestFunctions(val city: City) {
 
         destroyBuildingsOnCapture()
 
+        com.unciv.online.MechaniteTombs.onCityCaptured(city, conqueredCiv, receivingCiv) // Unciv Online, pack 4: the tomb of the Mechanites
         city.moveToCiv(receivingCiv)
 
         Battle.destroyIfDefeated(conqueredCiv, conqueringCiv, city.location.toHexCoord())

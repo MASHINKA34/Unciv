@@ -176,6 +176,9 @@ class City : IsPartOfGameInfoSerialization, INamed {
 
     internal var flagsCountdown = HashMap<String, Int>()
 
+    /** Unciv Online, pack 4: the tomb of the Mechanites under this captured city, see [com.unciv.online.MechaniteTombs] */
+    var mechaniteTomb: com.unciv.online.MechaniteTombs.Tomb? = null
+
     @Transient @Cache private val landAttackPathing = ConcurrentHashMap<Civilization, PathingMap>()
     @Transient @Cache private val amphibiousAttackPathing = ConcurrentHashMap<Civilization, PathingMap>()
     
@@ -210,6 +213,7 @@ class City : IsPartOfGameInfoSerialization, INamed {
         toReturn.isPuppet = isPuppet
         toReturn.isOriginalCapital = isOriginalCapital
         toReturn.flagsCountdown.putAll(flagsCountdown)
+        toReturn.mechaniteTomb = mechaniteTomb?.clone()
         toReturn.demandedResource = demandedResource
         toReturn.shouldReassignPopulation = shouldReassignPopulation
         toReturn.cityAIFocus = cityAIFocus

@@ -244,6 +244,15 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         buttons.add(actionButton("Remove city") { panelActions.removeCity(requireCity()) })
         add(buttons).colspan(2).row()
         add(actionButton("Detonate the city") { panelActions.detonateCity(requireCity()) }).colspan(2).row()
+        // Unciv Online, pack 4: the tomb of the Mechanites under the selected city
+        addSeparator(colSpan = 2)
+        if (city?.mechaniteTomb != null)
+            add("{Tomb}: ${city.mechaniteTomb!!.chance}%".tr().toLabel()).colspan(2).row()
+        val tombButtons = Table().apply { defaults().pad(3f) }
+        tombButtons.add(actionButton("Create a tomb") { panelActions.createTomb(requireCity()) })
+        tombButtons.add(actionButton("Remove the tomb") { panelActions.removeTomb(requireCity()) })
+        tombButtons.add(actionButton("Squad next turn") { panelActions.makeTombCertain(requireCity()) })
+        add(tombButtons).colspan(2).row()
     }
 
     private fun buildCivilizationTab() = with(content) {

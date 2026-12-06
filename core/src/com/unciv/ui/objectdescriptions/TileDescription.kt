@@ -91,6 +91,8 @@ object TileDescription {
         val scorchedTurns = tileView.getScorchedTurnsLeft()
         if (scorchedTurns > 0)
             lineList += FormattedLine("Scorched earth: [$scorchedTurns] turns left", color = "#F96")
+        // Unciv Online (pack 4): the tomb of the Mechanites under a captured city
+        for (line in tileView.getTombLines()) lineList += FormattedLine(line, color = "#7CF0A8")
 
         val defenceBonus = tileView.getDefensiveBonus()
         if (defenceBonus != 0f) {

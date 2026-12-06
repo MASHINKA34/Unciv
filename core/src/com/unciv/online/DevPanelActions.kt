@@ -139,6 +139,31 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         return result
     }
 
+    /** Pack 4: a tomb of the Mechanites (the first other living civilization whose cities leave tombs) under [city] */
+    fun createTomb(city: City): MechaniteTombs.Tomb {
+        val owner = gameInfo.civilizations.firstOrNull { it != city.civ && !it.isDefeated() && MechaniteTombs.getRule(it) != null }
+            ?: fail("No other nation leaves tombs (the Mechanites)", "createTomb city=${city.name} civ=${city.civ.civID}: no other civ with a tomb unique")
+        val tomb = MechaniteTombs.createForDeveloperPanel(city, owner)
+        record("created a tomb of [${owner.civName}] under [${city.name}]", city.getCenterTile(),
+            "createTomb city=${city.name} civ=${city.civ.civID} tomb=$tomb")
+        return tomb
+    }
+
+    /** Pack 4: removes the tomb under [city] */
+    fun removeTomb(city: City) {
+        val tomb = city.mechaniteTomb ?: fail("There is no tomb under [${city.name}]", "removeTomb city=${city.name}: no tomb")
+        city.mechaniteTomb = null
+        record("removed the tomb under [${city.name}]", city.getCenterTile(), "removeTomb city=${city.name} civ=${city.civ.civID} tomb=$tomb")
+    }
+
+    /** Pack 4: the squad rises from the tomb under [city] at the next turn of its owner at war (chance 100%) */
+    fun makeTombCertain(city: City) {
+        val tomb = MechaniteTombs.makeCertainForDeveloperPanel(city)
+            ?: fail("There is no tomb under [${city.name}]", "makeTombCertain city=${city.name}: no tomb")
+        record("the squad rises from the tomb under [${city.name}] next turn", city.getCenterTile(),
+            "makeTombCertain city=${city.name} civ=${city.civ.civID} tomb=$tomb")
+    }
+
     /** Adds the building, or one more copy of a repeatable one */
     fun addBuilding(city: City, buildingName: String) {
         val building = ruleset.buildings[buildingName] ?: fail("Unknown building", "unknown building '$buildingName'")

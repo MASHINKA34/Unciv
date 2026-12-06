@@ -785,5 +785,9 @@
 	{
 		"name": "Half healing",
 		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
+	},
+	{	// Unciv Online, pack 4: the Plastuns after an attack - visible to everyone (Plastuns)
+		"name": "Revealed",
+		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
 	}
 ]

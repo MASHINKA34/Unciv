@@ -231,6 +231,7 @@ object Automation {
             .filterNot { removeShips && it.isWaterUnit }
             .filterNot { com.unciv.online.StrikeUnits.aiShouldAvoid(it, city.civ) } // Unciv Online, stage 6: boats and drones - few, at war
             .filterNot { com.unciv.online.Paradrops.aiShouldAvoid(it) } // Unciv Online, pack 2: the Diversant is not for the AI
+            .filterNot { com.unciv.online.Plastuns.aiShouldAvoid(it) } // Unciv Online, pack 4: the Plastuns are not for the AI
             .filter { allowSpendingResource(GameView(city.civ.gameInfo, city.civ).civView, it) }
             .filterNot {
                 // units that can't attack may be very strong meatshields, but current AI

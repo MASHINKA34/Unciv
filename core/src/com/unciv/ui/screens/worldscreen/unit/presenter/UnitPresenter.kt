@@ -139,7 +139,7 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                 descriptionTable.add("Mines: [${unit.getMineStock()}/${unit.getMineCapacity()}]".toLabel()).padRight(10f)
 
             // Unciv Online (pack 5): crew, position, grenade, fallen comrades, healing blocks - each on its own row under the stats
-            for (line in unit.getSovietStatusLines()) {
+            for (line in unit.getSovietStatusLines() + unit.getStealthStatusLines()) { // + pack 4: stealth of the Plastuns
                 descriptionTable.row()
                 descriptionTable.add(line.toLabel(fontSize = 14)).colspan(descriptionTable.columns).left()
             }

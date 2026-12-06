@@ -104,6 +104,19 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
         if (!isExplored()) return 0
         return com.unciv.online.HealingBlocks.getScorchedTurnsLeft(tile, viewer)
     }
+    /** Unciv Online (pack 4): lines about the tomb of the Mechanites under the city whose center is this explored tile - whose tomb,
+     *  the chance if the viewer detects it ([com.unciv.online.MechaniteTombs.getVisibleChance]), the viewer's charge; empty if there is
+     *  none (and on the other tiles of the city) */
+    @Readonly fun getTombLines(): List<String> {
+        val viewer = viewer ?: return emptyList()
+        if (!isExplored() || !tile.isCityCenter()) return emptyList()
+        val city = tile.getCity() ?: return emptyList()
+        val owner = com.unciv.online.MechaniteTombs.getTombOwner(city) ?: return emptyList()
+        val lines = arrayListOf("Tomb of the [${owner.civName}]")
+        com.unciv.online.MechaniteTombs.getVisibleChance(city, viewer)?.let { lines += "Chance that a squad rises next turn: [$it]%" }
+        if (city.mechaniteTomb?.chargedBy == viewer.civID) lines += "Our charge is planted in the tomb"
+        return lines
+    }
     @Readonly fun getCombatant(): CombatantView? {
         if (viewer == null) return null
         if (!isExplored()) return null

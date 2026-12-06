@@ -83,6 +83,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
             // StatusTable
             .mix(city.isBlockaded()).mix(city.isConnectedToCapital()).mix(city.isInResistance())
             .mix(city.isPuppet()).mix(city.isBeingRazed()).mix(city.isWeLoveTheKingDayActive())
+            .mix(city.getTombLabel()) // Unciv Online, pack 4: the tomb of the Mechanites
 
         if (isCityViewable)
             key = key.mix(tileGroup.tileView.getVisibleUnits().count { it.isAirUnit() })
@@ -139,6 +140,9 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         if (isCityViewable && visibleAirUnits.isNotEmpty()) {
             add(AirUnitTable(foreignCityView, visibleAirUnits.size)).padBottom(5f).row()
         }
+
+        // Unciv Online, pack 4: the chance of a squad rising from the tomb under the city, for those who detect it
+        foreignCityView.getTombLabel()?.let { add(TombTable(it)).padBottom(3f).row() }
 
         // Add City strength table
         add(DefenceTable(foreignCityView, selectedPlayer)).row()

@@ -602,6 +602,32 @@ enum class UniqueType(
             "The summoner stays. The new units cannot move this turn."),
     // endregion
 
+    // region Unciv Online (edits after stage 8, pack 4 - the tomb of the Mechanites and the Plastuns of the Soviet Union)
+    /** Unciv Online (pack 4): see [com.unciv.online.MechaniteTombs] */
+    LeavesTombsInLostCities("Its cities captured by others keep a tomb: every turn at war with their owner the chance that a squad rises from it grows by [positiveAmount]% up to [positiveAmount]%",
+        UniqueTarget.Global,
+        docDescription = "A city of this civilization captured by another one keeps a tomb (also when it changes hands again). At the start of every " +
+            "turn of this civilization at war with the city's owner the chance grows by the first number, up to the second, and is rolled: " +
+            "on success a squad of this civilization (see \"A squad rising from its tombs\") appears on the free tiles around the city and the tomb is empty. " +
+            "Retaken by this civilization or destroyed - the tomb is gone."),
+    /** Unciv Online (pack 4): see [com.unciv.online.MechaniteTombs.getSquadGroups] */
+    TombSquadUnits("A squad rising from its tombs has [positiveAmount] units of the [unit] upgrade line", UniqueTarget.Global,
+        docDescription = "From the upgrade line starting with the named unit, the newest unit whose technologies the civilization has researched, " +
+            "as its own version of it (unique units replace the normal ones)."),
+    /** Unciv Online (pack 4): see [com.unciv.online.Plastuns.afterAttack] */
+    RevealedAfterAttacking("Visible to everyone after attacking until the end of its next [positiveAmount] turns", UniqueTarget.Unit,
+        docDescription = "Gives the unit the status \"Revealed\" after each attack, for the turn of the attack and the given number of its next turns. " +
+            "Use it with an invisibility unique limited by <for units without [Revealed]>."),
+    /** Unciv Online (pack 4): see [com.unciv.online.Plastuns.plantCharge] */
+    PlantsTombCharge("Can plant a charge in an own city with a tomb: the squad rising from it takes [positiveAmount] damage and cannot heal for [positiveAmount] turns",
+        UniqueTarget.Unit,
+        docDescription = "In the center of an own city with a tomb of another civilization, one charge per tomb, it uses up the rest of the unit's turn. " +
+            "Every unit of the squad rising from that tomb takes the damage and cannot heal for the given number of turns."),
+    /** Unciv Online (pack 4): see [com.unciv.online.MechaniteTombs.getVisibleChance] */
+    DetectsTombs("Shows the chance of a squad rising from tombs within [positiveAmount] tiles", UniqueTarget.Unit,
+        docDescription = "Over a city with a tomb within this distance of the unit its owner sees the chance that a squad rises from it next turn."),
+    // endregion
+
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
     /** Unciv Online (stage 7): see [com.unciv.online.FusionDetonation] */
