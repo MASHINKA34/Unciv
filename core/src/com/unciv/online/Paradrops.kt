@@ -58,13 +58,13 @@ object Paradrops {
         return unit.civ.gameInfo.civilizations.asSequence()
             .filter { it != unit.civ && it.isAlive() && unit.civ.isAtWarWith(it) }
             .flatMap { it.units.getCivUnits() }
-            .filter { it.canIntercept(destination) }
+            .filter { SovietUnits.getParadropInterceptChance(it, destination) > 0 } // pack 5: the S-60 reaches farther
             .filter { interceptor ->
                 val context = GameContext(interceptor.civ, ourCombatant = MapUnitCombatant(interceptor), theirCombatant = dropper,
                     combatAction = CombatAction.Intercept, attackedTile = destination)
                 interceptor.getMatchingUniques(UniqueType.CannotInterceptUnits, context).none { dropper.matchesFilter(it.params[0]) }
             }
-            .sortedWith(compareByDescending<MapUnit> { it.interceptChance() }
+            .sortedWith(compareByDescending<MapUnit> { SovietUnits.getParadropInterceptChance(it, destination) }
                 .thenBy { it.getTile().aerialDistanceTo(destination) }
                 .thenBy { it.id })
             .firstOrNull()
@@ -99,7 +99,7 @@ object Paradrops {
             return null
         }
 
-        val chance = interceptor.interceptChance()
+        val chance = SovietUnits.getParadropInterceptChance(interceptor, destination)
         val roll = random.nextInt(100)
         interceptor.attacksThisTurn++ // the interception is spent even on a miss, as with air attacks
         if (roll >= chance) {

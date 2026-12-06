@@ -53,8 +53,10 @@ object BattleDamage {
                     modifiers["Missing resource"] = BattleConstants.MISSING_RESOURCES_MALUS
 
             val (greatGeneralName, greatGeneralBonus) = GreatGeneralImplementation.getGreatGeneralBonus(combatant, enemy, combatAction)
-            if (greatGeneralBonus != 0)
+            // Unciv Online (pack 5): the targets of the ZiS-3 get no support; auras of own units (S-60, political officer), morale
+            if (greatGeneralBonus != 0 && !com.unciv.online.SovietUnits.ignoresSupport(enemy, combatAction))
                 modifiers[greatGeneralName] = greatGeneralBonus
+            modifiers.add(com.unciv.online.SovietUnits.getAuraModifiers(combatant, enemy, combatAction))
 
         } else if (combatant is CityCombatant) {
             combatant.city.forEachMatchingUnique(UniqueType.StrengthForCities, conditionalState) { unique ->
@@ -236,11 +238,12 @@ object BattleDamage {
             if (!defender.unit.hasUnique(UniqueType.NoDefensiveTerrainBonus, checkCivInfoUniques = true) && tileDefenceBonus > 0
                 || !defender.unit.hasUnique(UniqueType.NoDefensiveTerrainPenalty, checkCivInfoUniques = true) && tileDefenceBonus < 0
             )
-                modifiers["Tile"] = (tileDefenceBonus * 100).toInt()
+                modifiers["Tile"] = com.unciv.online.SovietUnits.reduceDefenceBonus(attacker, (tileDefenceBonus * 100).toInt()) // Unciv Online, pack 5: B-4
 
 
             if (defender.unit.isFortified() || defender.unit.isGuarding())
-                modifiers["Fortification"] = BattleConstants.FORTIFICATION_BONUS * defender.unit.getFortificationTurns()
+                modifiers["Fortification"] = com.unciv.online.SovietUnits.reduceDefenceBonus(attacker, // Unciv Online, pack 5: B-4
+                    BattleConstants.FORTIFICATION_BONUS * defender.unit.getFortificationTurns())
         }
 
         return modifiers
@@ -327,16 +330,20 @@ object BattleDamage {
      * Unciv Online (stage 6): [UniqueType.DamageDealtPercent] of [dealer] fighting [receiver] as a factor on the damage it deals
      * (1 without such uniques, never below 0). Unlike Strength, the damage changes by exactly this percentage - e.g. the unmanned boat's
      * "[-50]% damage dealt <vs cities>".
+     * Pack 5: also the damage auras and fallen comrades of the dealer ([com.unciv.online.SovietUnits.getExtraDamagePercent]) and
+     * "[x]% damage taken" of the receiver ([com.unciv.online.SovietUnits.getDamageTakenFactor]).
      */
     @Readonly
     fun getDamageDealtFactor(dealer: ICombatant, receiver: ICombatant, combatAction: CombatAction): Float {
-        if (dealer !is MapUnitCombatant) return 1f
+        val receiverAction = if (combatAction == CombatAction.Attack) CombatAction.Defend else CombatAction.Attack
+        val takenFactor = com.unciv.online.SovietUnits.getDamageTakenFactor(receiver, dealer, receiverAction)
+        if (dealer !is MapUnitCombatant) return takenFactor
         val gameContext = getGameContext(combatAction, dealer, receiver)
-        var percent = 0
+        var percent = com.unciv.online.SovietUnits.getExtraDamagePercent(dealer, receiver, combatAction)
         dealer.unit.forEachMatchingUnique(UniqueType.DamageDealtPercent, gameContext, checkCivInfoUniques = true) { unique ->
             percent += unique.params[0].toInt()
         }
-        return (1f + percent / 100f).coerceAtLeast(0f)
+        return (1f + percent / 100f).coerceAtLeast(0f) * takenFactor
     }
 
     /** (max, min) bonus damage dealt to [defender] from an additional [UniqueType.ExtraRangedAttack] - `(0, 0)` if not applicable. */

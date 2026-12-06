@@ -98,6 +98,16 @@ class MapUnit : IsPartOfGameInfoSerialization {
      *  see [com.unciv.online.Paradrops.tryUseFreePillage] */
     var freePillagesUsed: Int = 0
 
+    /** Unciv Online (pack 5): own turns ended without moving since the last move, -1 after a move this turn
+     *  (the position of the ZiS-3) - see [com.unciv.online.SovietUnits.isInPosition] */
+    var turnsInPosition: Int = 0
+
+    /** Unciv Online (pack 5): the grenade of the Guards was thrown and not yet recharged - see [com.unciv.online.SovietUnits] */
+    var grenadeThrown: Boolean = false
+
+    /** Unciv Online (pack 5): own units killed near this unit, for "damage dealt for every own unit killed" - see [com.unciv.online.SovietUnits] */
+    var fallenComrades: Int = 0
+
     var religion: String? = null
     var religiousStrengthLost = 0
 
@@ -243,6 +253,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.loadedShells = HashMap(loadedShells)
         toReturn.minesSpent = minesSpent
         toReturn.freePillagesUsed = freePillagesUsed
+        toReturn.turnsInPosition = turnsInPosition
+        toReturn.grenadeThrown = grenadeThrown
+        toReturn.fallenComrades = fallenComrades
         toReturn.religion = religion
         toReturn.religiousStrengthLost = religiousStrengthLost
         toReturn.movementMemories = movementMemories.copy()
@@ -475,6 +488,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     fun canAttack(): Boolean {
         if (!hasMovement()) return false
         if (isCivilian()) return false
+        if (com.unciv.online.SovietUnits.getCannotAttackReason(this) != null) return false // Unciv Online, pack 5: crew, moved
         return attacksThisTurn < maxAttacksPerTurn()
     }
 

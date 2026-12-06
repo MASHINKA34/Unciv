@@ -68,6 +68,7 @@ class UnitTurnManager(val unit: MapUnit) {
 
         doCitadelDamage()
         doTerrainDamage()
+        com.unciv.online.SovietUnits.endTurn(unit) // Unciv Online, pack 5: the position of the ZiS-3
 
         unit.addMovementMemory()
 
@@ -79,7 +80,8 @@ class UnitTurnManager(val unit: MapUnit) {
 
     /** @return the healing amount applied, 0 if the unit cannot heal here (Unciv Online, stage 8: for the Recovery Protocol) */
     private fun healUnit(): Int {
-        val amountToHealBy = unit.getHealAmountForCurrentTile()
+        // Unciv Online, pack 5: scorched earth, grenade and high-explosive shell block or halve healing
+        val amountToHealBy = com.unciv.online.HealingBlocks.adjust(unit, unit.getHealAmountForCurrentTile(), "normal healing")
         if (amountToHealBy == 0) return 0
 
         unit.healBy(amountToHealBy)
@@ -194,6 +196,7 @@ class UnitTurnManager(val unit: MapUnit) {
         UnitExercises.checkAtTurnStart(unit)
         ProductionWorkers.checkAtTurnStart(unit)
         com.unciv.online.Mines.startTurn(unit) // Unciv Online, stage 6: sappers restock in own cities
+        com.unciv.online.SovietUnits.startTurn(unit) // Unciv Online, pack 5: the grenade of the Guards recharges in own territory
 
         unit.addMovementMemory()
         unit.attacksSinceTurnStart.clear()

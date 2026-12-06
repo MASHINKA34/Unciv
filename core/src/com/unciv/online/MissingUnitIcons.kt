@@ -21,6 +21,9 @@ object MissingUnitIcons {
         "Undying (Tesla)" to "Gatling Gun",
         "Prefect (Decay Blade)" to "Paratrooper",
         "Prefect (Particle Projector)" to "Paratrooper",
+        // Pack 5: the extra Soviet units until they get their own icons
+        "Guards Assault Infantry" to "Infantry",
+        "Politruk" to "Great General",
     )
 
     /**

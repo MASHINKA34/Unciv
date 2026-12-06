@@ -87,6 +87,10 @@ object TileDescription {
         val mineOwner = tileView.getVisibleMineOwner()
         if (mineOwner != null)
             lineList += FormattedLine("Mine ([${mineOwner.civName}])", color = "#F96")
+        // Unciv Online (pack 5): scorched earth of a B-4 - no unit heals here
+        val scorchedTurns = tileView.getScorchedTurnsLeft()
+        if (scorchedTurns > 0)
+            lineList += FormattedLine("Scorched earth: [$scorchedTurns] turns left", color = "#F96")
 
         val defenceBonus = tileView.getDefensiveBonus()
         if (defenceBonus != 0f) {

@@ -138,6 +138,12 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             if (unit.isSapper())
                 descriptionTable.add("Mines: [${unit.getMineStock()}/${unit.getMineCapacity()}]".toLabel()).padRight(10f)
 
+            // Unciv Online (pack 5): crew, position, grenade, fallen comrades, healing blocks - each on its own row under the stats
+            for (line in unit.getSovietStatusLines()) {
+                descriptionTable.row()
+                descriptionTable.add(line.toLabel(fontSize = 14)).colspan(descriptionTable.columns).left()
+            }
+
             if (baseUnit.religiousStrength > 0) {
                 descriptionTable.add(ImageGetter.getStatIcon("ReligiousStrength")).size(20f)
                 descriptionTable.add((baseUnit.religiousStrength - unit.religiousStrengthLost).tr())

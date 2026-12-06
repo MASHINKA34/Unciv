@@ -325,6 +325,15 @@ class MapUnitView internal constructor(
     /** Pillages per turn without movement cost, 0 for most units */
     @Readonly fun getFreePillagesPerTurn(): Int = Paradrops.getFreePillagesPerTurn(unit)
     @Readonly fun getFreePillagesLeft(): Int = Paradrops.getFreePillagesLeft(unit)
+    // Unciv Online (pack 5): crew, position, grenade, fallen comrades and healing blocks of the Soviet units (translatable lines)
+    @Readonly fun getSovietStatusLines(): List<String> = com.unciv.online.SovietUnits.getStatusLines(unit)
+    /** Why this unit cannot attack [target] now because of the pack 5 uniques (crew, moved, too close), `null` if they allow it */
+    @Readonly fun getSovietCannotAttackReason(target: TileView): String? {
+        com.unciv.online.SovietUnits.getCannotAttackReason(unit)?.let { return it }
+        if (com.unciv.online.SovietUnits.isTooClose(unit, unit.getTile(), target.unwrap()))
+            return "Too close: the target must be at least [${com.unciv.online.SovietUnits.getMinimumRange(unit)}] tiles away"
+        return null
+    }
     // Unciv Online, stage 6: sappers and mines, see [Mines]
     @Readonly fun isSapper(): Boolean = Mines.isSapper(unit)
     /** How many mines this sapper holds now and at most */

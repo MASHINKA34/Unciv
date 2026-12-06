@@ -271,7 +271,8 @@ class UnitUniquesTests {
         )
 
         // then
-        UniqueTriggerActivation.triggerUnique(merchantOfVenice.getUniques().first(), merchantOfVenice)
+        // Unciv Online, pack 5: the Sword type carries the "Infantry" tag now, so the unit's first unique is not the takeover one
+        UniqueTriggerActivation.triggerUnique(merchantOfVenice.getUniques().first { it.type == UniqueType.OneTimeUnitTakeOverCityState }, merchantOfVenice)
         Assert.assertTrue(cityStateCapital.civ == mainCiv)
     }
 }

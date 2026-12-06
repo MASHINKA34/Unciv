@@ -4,7 +4,7 @@ import com.unciv.utils.Tag
 
 /**
  * Unciv Online: log tags of our own game mechanics, so each one can be filtered in logcat
- * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm UncivVolley UncivParadrop UncivMechanites`).
+ * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm UncivVolley UncivParadrop UncivMechanites UncivSoviet`).
  * [com.unciv.utils.Log.info] and [com.unciv.utils.Log.warn] are written in release builds too.
  */
 object OnlineLogTags {
@@ -34,4 +34,7 @@ object OnlineLogTags {
     val paradrop = Tag("UncivParadrop")
     /** Pack 3 Mechanites: deaths, reanimations and revivals ([Revival]), squads and summons ([Squads]), weapon switches and chain lightning ([MechaniteWeapons]) */
     val mechanites = Tag("UncivMechanites")
+    /** Pack 5 Soviet units ([SovietUnits], [AreaStrikes], [HealingBlocks]): zone strikes, scorched earth, grenades, high-explosive splash,
+     *  crews, positions, auras, withdrawals, deaths of political officers, blocked healing */
+    val soviet = Tag("UncivSoviet")
 }

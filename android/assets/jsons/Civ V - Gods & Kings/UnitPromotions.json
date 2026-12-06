@@ -777,5 +777,13 @@
 	{	// Unciv Online, stage 4: status of a unit holding exercises and for 2 turns after (UnitExercises), never chosen as a promotion
 		"name": "Exercises",
 		"uniques": ["[-10]% Strength", "Will not be displayed in Civilopedia"]
+	},
+	{	// Unciv Online, pack 5: statuses of units hit by the grenade of the Guards / the shell of the KV-2 (HealingBlocks)
+		"name": "No healing",
+		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
+	},
+	{
+		"name": "Half healing",
+		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
 	}
 ]

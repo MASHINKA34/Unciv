@@ -897,6 +897,49 @@ enum class UniqueType(
             " Therefore, most conditionals will not work, only those **not** dependent on game state."),
     //endregion
 
+    // Unciv Online (edits after stage 8, pack 5 - the Soviet units of Kirill): see [com.unciv.online.SovietUnits],
+    // [com.unciv.online.AreaStrikes] and [com.unciv.online.HealingBlocks]. "The 4-tile zone" is [com.unciv.online.AreaStrikes.getZone].
+    DamageTakenPercent("[relativeAmount]% damage taken", UniqueTarget.Unit, UniqueTarget.Global,
+        docDescription = "Changes the damage the unit takes in combat, after strengths are compared: e.g. [+100]% doubles it, " +
+            "as if the unit had half the health. Use combat conditionals such as <vs [Air] units>."),
+    IgnoresTargetDefenseBonuses("Ignores [positiveAmount]% of the target's terrain and fortification defense bonuses", UniqueTarget.Unit,
+        docDescription = "When this unit attacks, the defensive terrain bonus and the fortification bonus of the target are reduced by this percentage."),
+    MinimumAttackRange("Cannot attack targets closer than [positiveAmount] tiles", UniqueTarget.Unit),
+    NeedsCrewToAttack("Can only attack with [positiveAmount] own [mapUnitFilter] units on adjacent tiles", UniqueTarget.Unit,
+        docDescription = "The crew: the unit attacks only while at least this many own military units matching the filter stand on adjacent tiles."),
+    StrikesWholeZone("Each attack also strikes every other enemy unit in the 4-tile zone with the same Strength", UniqueTarget.Unit,
+        docDescription = "The zone is the target tile and the 3 tiles nearest behind it along the line of fire. Every other enemy (at war, " +
+            "or barbarian) military land unit there is attacked as by a ranged attack of this unit; cities are not hit. " +
+            "Movement, attacks and experience are spent once, for the main attack."),
+    LeavesScorchedEarth("Leaves scorched earth on the 4-tile zone of its attacks for [positiveAmount] turns", UniqueTarget.Unit,
+        docDescription = "No unit (own ones too) heals on scorched earth at the end of its turn, for the given number of each civilization's turns."),
+    InterceptsParadropsFarther("Intercepts paradrops up to [positiveAmount] tiles away with a [positiveAmount]% chance", UniqueTarget.Unit,
+        docDescription = "Beyond its normal interception range (and up to the given distance) the unit may still intercept a paradrop of an enemy, " +
+            "with this chance; within the normal range its normal interception chance counts. See \"Paradrops\" of Unciv Online."),
+    StrengthAuraForOwnUnits("[relativeAmount]% Strength for own [mapUnitFilter] units within [positiveAmount] tiles", UniqueTarget.Unit,
+        docDescription = "Combat conditionals apply to the receiving unit, e.g. <when defending> <vs [Air] units>. Adds to the bonus of great generals; " +
+            "several units of the same kind do not add up, the largest bonus counts."),
+    DamageAuraForOwnUnits("[relativeAmount]% damage dealt for own [mapUnitFilter] units within [positiveAmount] tiles", UniqueTarget.Unit,
+        docDescription = "Like \"[relativeAmount]% damage dealt\" for the receiving units; combat conditionals apply to the receiving unit, e.g. <when attacking>. " +
+            "Several units of the same kind do not add up, the largest bonus counts."),
+    IgnoresTargetSupportBonuses("Its targets get no Strength bonus from great generals and other nearby units", UniqueTarget.Unit),
+    CannotAttackAfterMoving("Cannot attack after moving this turn", UniqueTarget.Unit),
+    KillsCannotBeRevived("Units it kills cannot be revived", UniqueTarget.Unit),
+    ThrowsGrenade("Throws a grenade when attacking: [positiveAmount] damage to every enemy unit in the 4-tile zone, which cannot heal for [positiveAmount] turns",
+        UniqueTarget.Unit,
+        docDescription = "Once, then the grenade is recharged at the start of a turn in own territory. The grenade explodes right after the attack " +
+            "(on the target too, if it survived)."),
+    DamageForFallenComrades("[relativeAmount]% damage dealt for every own [mapUnitFilter] unit killed within [positiveAmount] tiles, up to [relativeAmount]%",
+        UniqueTarget.Unit,
+        docDescription = "Counts every own unit matching the filter killed in combat within that distance of this unit; the bonus stays for good."),
+    HighExplosiveSplash("Each attack deals [positiveAmount] damage to every other enemy [mapUnitFilter] unit in the 4-tile zone and halves the healing of the hit units for [positiveAmount] turns",
+        UniqueTarget.Unit),
+    PreventsWithdrawals("No unit withdraws from melee combat within [positiveAmount] tiles", UniqueTarget.Unit,
+        docDescription = "Neither own nor enemy units within this distance withdraw before melee combat (\"Withdraws before melee combat\" does not work there)."),
+    NegatesUnhappinessPenalty("Own [mapUnitFilter] units within [positiveAmount] tiles do not lose Strength from unhappiness", UniqueTarget.Unit),
+    DiesWhenTileAttacked("Dies when its tile is attacked", UniqueTarget.Unit,
+        docDescription = "For civilians: the unit is destroyed by any attack on its tile, even if the military unit there survives."),
+
     /////////////////////////////////// region 07 PERSONALITY UNIQUES ////////////////////////////////////////
 
     WillNotBuild("Will not build [baseUnitFilter/buildingFilter]", UniqueTarget.Personality),
@@ -1013,6 +1056,11 @@ enum class UniqueType(
     ConditionalAdjacentUnit("when adjacent to a [mapUnitFilter] unit", UniqueTarget.Conditional),
     ConditionalAboveHP("when above [positiveAmount] HP", UniqueTarget.Conditional),
     ConditionalBelowHP("when below [positiveAmount] HP", UniqueTarget.Conditional),
+    /** Unciv Online (pack 5): see [com.unciv.online.SovietUnits.isInPosition] */
+    ConditionalHeldPosition("when it has held its position for a whole turn", UniqueTarget.Conditional,
+        docDescription = "The unit has not moved since before its previous turn: through its whole previous turn and this turn so far."),
+    /** Unciv Online (pack 5): the enemy unit in combat has less health than this */
+    ConditionalVsUnitsBelowHP("vs units below [positiveAmount] HP", UniqueTarget.Conditional),
     ConditionalBelowMovement("when below [positiveAmount] movement", UniqueTarget.Conditional),
     ConditionalAboveMovement("when above [nonNegativeAmount] movement", UniqueTarget.Conditional),
     ConditionalHasNotUsedOtherActions("if it hasn't used other actions yet", UniqueTarget.Conditional),

@@ -98,6 +98,12 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
         val gameView = tileMapView.gameView ?: return null
         return gameView.getForeignCivView(owner)
     }
+    /** Unciv Online (pack 5): turns of the viewer the scorched earth of a B-4 still blocks healing on this explored tile, 0 if none */
+    @Readonly fun getScorchedTurnsLeft(): Int {
+        val viewer = viewer ?: return 0
+        if (!isExplored()) return 0
+        return com.unciv.online.HealingBlocks.getScorchedTurnsLeft(tile, viewer)
+    }
     @Readonly fun getCombatant(): CombatantView? {
         if (viewer == null) return null
         if (!isExplored()) return null

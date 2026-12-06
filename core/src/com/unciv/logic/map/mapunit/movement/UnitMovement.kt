@@ -556,6 +556,7 @@ class UnitMovement(val unit: MapUnit) {
         val lastReachableTile = movableTiles.lastOrNull { canMoveTo(it, carriedPayload = payloadUnits) }
             ?: return  // no tiles can pass though/can move to
         unit.mostRecentMoveType = UnitMovementMemoryType.UnitMoved
+        com.unciv.online.SovietUnits.onMoved(unit) // Unciv Online, pack 5: the ZiS-3 loses its position
         val pathToLastReachableTile = distanceToTiles.getPathToTile(lastReachableTile)
 
         if (unit.isFortified() || unit.isGuarding() || unit.isSetUpForSiege() || unit.isSleeping()
@@ -699,6 +700,7 @@ class UnitMovement(val unit: MapUnit) {
         // Step 6: Update states
         otherUnit.mostRecentMoveType = UnitMovementMemoryType.UnitMoved
         unit.mostRecentMoveType = UnitMovementMemoryType.UnitMoved
+        com.unciv.online.SovietUnits.onMoved(unit); com.unciv.online.SovietUnits.onMoved(otherUnit) // Unciv Online, pack 5
         clearPathfindingCache()
         unit.getOtherEscortUnit()?.movement?.clearPathfindingCache()
     }

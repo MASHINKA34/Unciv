@@ -100,6 +100,12 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
      *  `null` if there is none - see [com.unciv.online.Mines] */
     var mineOwner: String? = null
 
+    /** Unciv Online (pack 5): the turn number when scorched earth was left here (-1: never), and by which civilization -
+     *  see [com.unciv.online.HealingBlocks] */
+    var scorchedTurn: Int = -1
+    var scorchedBy: String? = null
+    var scorchedTurns: Int = 0
+
     private var continent = -1
     //endregion
 
@@ -271,6 +277,9 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
         toReturn.exploredBy = exploredBy
         toReturn.history = history.clone()
         toReturn.mineOwner = mineOwner
+        toReturn.scorchedTurn = scorchedTurn
+        toReturn.scorchedBy = scorchedBy
+        toReturn.scorchedTurns = scorchedTurns
         // Setting even though it's transient - where it's needed, it's a real performance saver
         toReturn.tileResourceCache = tileResourceCache
         return toReturn
