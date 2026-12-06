@@ -119,7 +119,10 @@ object Paradrops {
             if (destroyed) ", destroyed in the air" else ", lands with no movement", INTERCEPTOR_XP)
         notifyInterception(unit, interceptor, origin, destination, damage, destroyed)
 
-        if (destroyed) unit.destroy()
+        if (destroyed) {
+            unit.destroy()
+            Revival.onUnitKilled(unit, MapUnitCombatant(interceptor), "shot down during a paradrop") // pack 3: the Prefect rises again
+        }
         else unit.takeDamage(damage)
         return Interception(interceptor, chance, roll, hit = true, damage = damage, destroyed = destroyed)
     }

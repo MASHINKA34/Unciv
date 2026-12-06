@@ -388,6 +388,8 @@ object Conditionals {
                 val filter = conditional.params[0]
                 (gameParameters.mods.asSequence() + gameParameters.baseRuleset).none { ModCompatibility.modNameFilter(it, filter) }
             }
+            // Unciv Online (pack 3): a squad of own units around the unit
+            UniqueType.ConditionalSquad -> com.unciv.online.Squads.isInSquad(state, conditional)
 
             else -> false
         }

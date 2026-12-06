@@ -226,6 +226,9 @@ class Civilization : IsPartOfGameInfoSerialization {
     /** Unciv Online, stage 6: the developer panel switch "Show all mines" - this civ sees the mines of everybody, see [com.unciv.online.Mines] */
     var developerShowsAllMines = false
 
+    /** Unciv Online, pack 3: killed units waiting to rise again and the reanimation memory - see [com.unciv.online.Revival] */
+    var revivals = com.unciv.online.Revival.CivRevivals()
+
     /** Arraylist instead of HashMap as the same unique might appear multiple times
      * We don't use pairs, as these cannot be serialized due to having no no-arg constructor
      * We ALSO can't use a class inheriting from ArrayList<TemporaryUnique>() because ANNOYINGLY that doesn't pass deserialization
@@ -388,6 +391,7 @@ class Civilization : IsPartOfGameInfoSerialization {
         toReturn.developerResourceSupply = developerResourceSupply.clone()
         toReturn.reconSpots = ArrayList(reconSpots.map { it.clone() })
         toReturn.developerShowsAllMines = developerShowsAllMines
+        toReturn.revivals = revivals.clone()
         return toReturn
     }
 

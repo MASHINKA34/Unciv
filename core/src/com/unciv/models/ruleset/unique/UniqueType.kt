@@ -573,6 +573,35 @@ enum class UniqueType(
     /** Unciv Online (stage 6): see [com.unciv.online.Mines.setsOffMines] */
     IgnoresMines("Does not set off mines", UniqueTarget.Unit),
 
+    // region Unciv Online (edits after stage 8, pack 3 - the Mechanites): revival, squads, weapons, summoning
+    /** Unciv Online (pack 3): see [com.unciv.online.Revival] */
+    RevivesAfterDeath("Rises again near the nearest own city [positiveAmount] turns after being killed, with [positiveAmount] HP", UniqueTarget.Unit,
+        docDescription = "When the unit is killed by an enemy (damage of any kind, or as the garrison of a captured city; a civilian when an enemy " +
+            "enters its tile), it comes back after the given number of its owner's turns near the own city nearest to where it died, " +
+            "with the given health, its experience and promotions, and no movement in that turn. Not when its civilization has no city left. " +
+            "Disbanding, upgrading, capture and consumption are no death."),
+    /** Unciv Online (pack 3): see [com.unciv.online.Revival.tryReanimate] */
+    ReanimatesWhenKilled("[positiveAmount]% chance to rise again on the spot with [positiveAmount] HP when killed", UniqueTarget.Unit,
+        docDescription = "When the unit is killed, with this chance it stands up again at once where it died (or on the nearest free tile) " +
+            "with the given health, instead of dying. At most once per turn per unit. Usually limited with a squad conditional."),
+    /** Unciv Online (pack 3): see [com.unciv.online.Squads.isInSquad] */
+    ConditionalSquad("when at least [positiveAmount] other [mapUnitFilter] units of yours are within [positiveAmount] tiles", UniqueTarget.Conditional,
+        docDescription = "Counts the own units matching the filter (not the unit itself) on tiles within the given distance of the unit."),
+    /** Unciv Online (pack 3): see [com.unciv.online.MechaniteWeapons] */
+    SwitchesWeapons("Can switch weapons to [unit]", UniqueTarget.Unit,
+        docDescription = "The unit gets the action \"Switch weapons\": it is replaced by the named unit (same health, experience, promotions), " +
+            "only if it has not moved or attacked this turn, and it cannot act any more this turn."),
+    /** Unciv Online (pack 3): see [com.unciv.online.MechaniteWeapons.chainLightning] */
+    ChainLightning("After attacking, deals [positiveAmount] damage to up to [positiveAmount] other enemy units adjacent to the target", UniqueTarget.Unit,
+        docDescription = "After each attack on a unit, the given number of other enemy (at war, or barbarian) military non-air units next to the target " +
+            "take the damage, the most damaged first. It never kills: a unit keeps at least 1 HP."),
+    /** Unciv Online (pack 3): see [com.unciv.online.Squads.summon] */
+    SummonsSquad("Can summon a squad with [positiveAmount] [unit] units", UniqueTarget.Unit,
+        docDescription = "Once per unit it gets the action \"Summon a squad\": for every such unique the given number of the named units " +
+            "(the civilization's own version of it) appear on the nearest free tiles, only units whose technology is researched. " +
+            "The summoner stays. The new units cannot move this turn."),
+    // endregion
+
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
     /** Unciv Online (stage 7): see [com.unciv.online.FusionDetonation] */

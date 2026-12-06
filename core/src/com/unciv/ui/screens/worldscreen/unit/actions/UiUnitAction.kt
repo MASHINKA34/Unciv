@@ -230,7 +230,10 @@ enum class UiUnitActionType private constructor(
     AssembleArmy(UnitActionType.AssembleArmy, portrait("AssembleArmy"), uncivSound = UncivSound.Promote, useFrequency = 78f),
     // Unciv Online, stage 8: the swarm of the Mechanites
     MergeSwarm(UnitActionType.MergeSwarm, portraitOr("MergeSwarm", "Upgrade"), uncivSound = UncivSound.Upgrade, useFrequency = 85f),
-    SplitSwarm(UnitActionType.SplitSwarm, portraitOr("SplitSwarm", "Swap"), uncivSound = UncivSound.Setup, useFrequency = 55f)
+    SplitSwarm(UnitActionType.SplitSwarm, portraitOr("SplitSwarm", "Swap"), uncivSound = UncivSound.Setup, useFrequency = 55f),
+    // Unciv Online, pack 3: weapons of the Undying and the Prefect, the squad of the Eternal Commander
+    SwitchWeapon(UnitActionType.SwitchWeapon, portraitOr("SwitchWeapon", "Transform"), uncivSound = UncivSound.Upgrade, useFrequency = 65f),
+    SummonSquad(UnitActionType.SummonSquad, portraitOr("SummonSquad", "AssembleArmy"), uncivSound = UncivSound.Promote, useFrequency = 78f)
     ;
 
     /** For types backed by a logic [UnitActionType] */

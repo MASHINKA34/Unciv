@@ -172,6 +172,7 @@ object Battle {
             else if (defender is CityCombatant && com.unciv.online.Paradrops.onAttackedCity(attacker, defender)) Unit
             else if (attacker.unit.isMoving())
                 attacker.unit.action = null
+            com.unciv.online.MechaniteWeapons.chainLightning(attacker, defender, attackedTile) // Unciv Online, pack 3: the Undying's tesla
             doDestroyImprovementsAbility(attacker, attackedTile, defender)
         }
 
@@ -399,6 +400,7 @@ object Battle {
         val attackerHealthBefore = attacker.getHealth()
         val defenderHealthBefore = defender.getHealth()
 
+        com.unciv.online.Revival.beginCombat(attacker, defender) // Unciv Online, pack 3: a unit killed now knows its killer
         if (defender is MapUnitCombatant && defender.unit.isCivilian() && attacker.isMelee()) {
             BattleUnitCapture.captureCivilianUnit(attacker, defender)
         } else if (attacker.isRanged() && !attacker.isAirUnit()) {  // Air Units are Ranged, but take damage as well
@@ -420,6 +422,7 @@ object Battle {
             }
         }
 
+        com.unciv.online.Revival.endCombat() // Unciv Online, pack 3
         val defenderDamageDealt = attackerHealthBefore - attacker.getHealth()
         val attackerDamageDealt = defenderHealthBefore - defender.getHealth()
 
@@ -721,7 +724,8 @@ object Battle {
 
         city.hasJustBeenConquered = true
         city.getCenterTile().apply {
-            if (militaryUnit != null) militaryUnit!!.destroy()
+            // Unciv Online, pack 3: the garrison of a captured city may rise again
+            militaryUnit?.let { it.destroy(); com.unciv.online.Revival.onUnitKilled(it, attacker, "garrison of a captured city") }
             if (civilianUnit != null) BattleUnitCapture.captureCivilianUnit(attacker, MapUnitCombatant(civilianUnit!!), checkDefeat = false)
             for (airUnit in airUnits.toList()) airUnit.destroy()
         }

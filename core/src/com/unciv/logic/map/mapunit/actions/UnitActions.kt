@@ -9,9 +9,11 @@ import com.unciv.logic.map.tile.Tile
 import com.unciv.models.UnitAction
 import com.unciv.models.UnitActionType
 import com.unciv.online.ArmyAssembly
+import com.unciv.online.MechaniteWeapons
 import com.unciv.online.ProductionWorkers
 import com.unciv.online.RailwayGuns
 import com.unciv.online.ReconDrones
+import com.unciv.online.Squads
 import com.unciv.online.Swarms
 import com.unciv.online.UnitExercises
 import com.unciv.models.ruleset.unique.UniqueType
@@ -108,14 +110,18 @@ object UnitActions {
         UnitActionType.AssembleArmy to ArmyAssembly::getAssembleArmyAction,
         // Unciv Online, stage 8
         UnitActionType.MergeSwarm to Swarms::getMergeAction,
-        UnitActionType.SplitSwarm to Swarms::getSplitAction
+        UnitActionType.SplitSwarm to Swarms::getSplitAction,
+        // Unciv Online, pack 3
+        UnitActionType.SummonSquad to Squads::getSummonSquadAction
     )
 
     /** Action types that can yield several actions, e.g. one per matching unique */
     private val actionTypeToMultiFunctions = linkedMapOf<UnitActionType, (unit: MapUnit, tile: Tile) -> Sequence<UnitAction>>(
         UnitActionType.Transform to UnitActionsFromUniques::getTransformActions,
         UnitActionType.CreateImprovement to UnitActionsFromUniques::getImprovementCreationActions,
-        UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions
+        UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions,
+        // Unciv Online, pack 3
+        UnitActionType.SwitchWeapon to MechaniteWeapons::getSwitchActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit, tile: Tile) {

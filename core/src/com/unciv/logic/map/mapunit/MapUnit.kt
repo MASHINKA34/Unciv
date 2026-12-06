@@ -976,7 +976,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         health -= amount
         if (health > 100) health = 100 // For cheating modders, e.g. negative tile damage
         if (health < 0) health = 0
-        if (health == 0) destroy()
+        if (health == 0) { destroy(); com.unciv.online.Revival.onUnitKilled(this) } // Unciv Online, pack 3: reanimation and revival
         else cache.updateUniques()
     }
 

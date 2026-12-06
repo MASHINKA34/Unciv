@@ -72,6 +72,7 @@ object UnitAutomation {
         if (com.unciv.online.RocketVolleys.firesVolley(unit)) com.unciv.online.RocketVolleys.aiTryVolley(unit)
 
         if (unitView.isCivilian()) {
+            if (unit.civ.isAIOrAutoPlaying()) com.unciv.online.Squads.aiTrySummon(unit) // Unciv Online, pack 3: the Eternal Commander's squad in war
             // Unciv Online, stage 8: AI swarms merge when they outnumber the cities, idle ones work on production
             if (com.unciv.online.Swarms.isSwarm(unit) && unit.civ.isAIOrAutoPlaying())
                 return com.unciv.online.Swarms.automateAiSwarm(unit) {

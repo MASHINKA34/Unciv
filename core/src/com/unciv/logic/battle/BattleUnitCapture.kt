@@ -124,6 +124,7 @@ object BattleUnitCapture {
             // Uncapturable units are destroyed
             defender.unit.hasUnique(UniqueType.Uncapturable) -> {
                 capturedUnit.destroy()
+                com.unciv.online.Revival.onUnitKilled(capturedUnit, attacker, "an enemy entered its tile") // Unciv Online, pack 3
                 wasDestroyedInstead = true
             }
             // City states can never capture settlers at all

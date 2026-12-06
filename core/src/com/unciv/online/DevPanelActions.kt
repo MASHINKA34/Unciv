@@ -63,6 +63,23 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         record("removed unit [${unit.name}] of [${unit.civ.civName}] at [${tile.label()}]", tile, details)
     }
 
+    /** Pack 3: kills [unit] as damage would (reanimation and revival apply), unlike [removeUnit] */
+    fun killUnit(unit: MapUnit) {
+        val tile = unit.getTile()
+        val details = "killUnit unit=${unit.name} civ=${unit.civ.civID} tile=${tile.position} unitId=${unit.id} health=${unit.health}"
+        unit.takeDamage(unit.health)
+        record("killed unit [${unit.name}] of [${unit.civ.civName}] at [${tile.label()}]", tile, details)
+    }
+
+    /** Pack 3: every pending revival of [civ] happens at the start of its next turn. @return how many are waiting */
+    fun shortenRevivals(civ: Civilization): Int {
+        val count = Revival.shortenAll(civ)
+        if (count == 0) fail("[${civ.civName}] has no units waiting to rise again", "shortenRevivals civ=${civ.civID}: none pending")
+        record("[$count] units of [${civ.civName}] will rise again next turn", null,
+            "shortenRevivals civ=${civ.civID} pending=${civ.revivals.pending}")
+        return count
+    }
+
     fun healUnit(unit: MapUnit) {
         val before = unit.health
         unit.health = 100

@@ -1135,10 +1135,11 @@
 		"outerColor": [25, 25, 30],
 		"innerColor": [60, 230, 140],
 		"uniqueName": "Recovery Protocol",
-		"uniqueText": "Military units heal 10 more HP when they rest and 10 HP even after moving or attacking. Every new city gets a free Small Swarm.",
+		"uniqueText": "Military units heal 10 more HP when they rest and 10 HP even after moving or attacking. Every new city gets a free Small Swarm. +10% Science and Production in all cities, half the unhappiness from population.",
 		"uniques": ["[+10] HP when healing <for [Military] units>",
 			"Heals [10] HP every turn, even after moving or attacking <for [Military] units>",
-			"Free [Small Swarm] appears <upon founding a city>"],
+			"Free [Small Swarm] appears <upon founding a city>",
+			"[+10]% [Science]", "[+10]% [Production]", "[-50]% Unhappiness from [Population] [in all cities]"], // pack 3
 		"cities": ["Ksarat","Nem-Ori","Tel-Kass","Am-Shedar","Orrahan","Set-Veil","Kalamun","Ir-Tahet","Velmos","Zurah"],
 		"spyNames": ["Seret", "Kaimar", "Ithra", "Vossan", "Nareth", "Oluun", "Tavrin", "Meshet", "Ilkar", "Zenu"]
 	},

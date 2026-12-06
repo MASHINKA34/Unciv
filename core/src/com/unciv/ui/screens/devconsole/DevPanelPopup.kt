@@ -55,7 +55,9 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
     private val livingCivs = gameInfo.civilizations.filter { !it.isSpectator && !it.isDefeated() }
     private fun civSelect(civs: List<Civilization>) =
         TranslatedSelectBox(civs.map { it.civName }, screen.viewingCiv.civName)
-    private val unitCivSelect = civSelect(livingCivs)
+    private val unitCivSelect = civSelect(livingCivs).apply {
+        onChange { if (currentTab == Tab.Units) showTab(Tab.Units) } // pack 3: the count of units waiting to rise again
+    }
     private val cityCivSelect = civSelect(livingCivs.filter { it.isMajorCiv || it.isCityState })
     private val empireCivSelect = civSelect(livingCivs)
     private val warCivSelect1 = civSelect(livingCivs)
@@ -209,12 +211,18 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
         buttons.add(actionButton("Heal") { panelActions.healUnit(requireUnit()) })
         buttons.add(actionButton("Restore movement") { panelActions.restoreMovement(requireUnit()) })
         buttons.add(actionButton("Remove unit") { panelActions.removeUnit(requireUnit()) })
+        buttons.add(actionButton("Kill unit") { panelActions.killUnit(requireUnit()) }) // pack 3: reanimation and revival apply
         add(buttons).colspan(2).row()
         val xpRow = Table().apply { defaults().pad(3f) }
         xpRow.add("XP:".toLabel())
         xpRow.add(xpAmount).width(120f)
         xpRow.add(actionButton("Add XP") { panelActions.addXp(requireUnit(), amountOf(xpAmount)) })
         add(xpRow).colspan(2).row()
+        // Unciv Online, pack 3: units of the chosen nation waiting to rise again (Mechanites)
+        addSeparator(colSpan = 2)
+        val revivalCiv = civOf(unitCivSelect)
+        add("{Units waiting to rise again}: ${revivalCiv.revivals.pending.size}".tr().toLabel()).colspan(2).row()
+        add(actionButton("Rise again next turn") { panelActions.shortenRevivals(civOf(unitCivSelect)) }).colspan(2).row()
     }
 
     private fun buildCitiesTab() = with(content) {

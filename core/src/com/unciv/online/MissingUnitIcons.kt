@@ -15,7 +15,13 @@ object MissingUnitIcons {
     private val reported = HashSet<String>()
 
     /** Our extra units that replace nothing, to the unit whose icon they borrow while their own is missing */
-    private val borrowedIcons = mapOf("Diversant" to "Paratrooper")
+    private val borrowedIcons = mapOf(
+        "Diversant" to "Paratrooper",
+        // Pack 3, the Mechanites: weapon variants that cannot be built and replace nothing
+        "Undying (Tesla)" to "Gatling Gun",
+        "Prefect (Decay Blade)" to "Paratrooper",
+        "Prefect (Particle Projector)" to "Paratrooper",
+    )
 
     /**
      * Path of the replaced (or borrowed, see [borrowedIcons]) unit's icon to draw for [unit], or null when there is none

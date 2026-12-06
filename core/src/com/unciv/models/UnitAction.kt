@@ -127,5 +127,9 @@ enum class UnitActionType(val value: String) {
     /** Unciv Online (stage 8): a swarm merges with an adjacent own swarm, see [com.unciv.online.Swarms.getMergeAction] */
     MergeSwarm("Merge swarms"),
     /** Unciv Online (stage 8): a size 1 swarm splits off onto an adjacent tile, see [com.unciv.online.Swarms.getSplitAction] */
-    SplitSwarm("Split the swarm")
+    SplitSwarm("Split the swarm"),
+    /** Unciv Online (pack 3): the Undying and the Prefect switch to another weapon, see [com.unciv.online.MechaniteWeapons] */
+    SwitchWeapon("Switch weapons"),
+    /** Unciv Online (pack 3): the Eternal Commander summons its squad once, see [com.unciv.online.Squads] */
+    SummonSquad("Summon a squad")
 }
