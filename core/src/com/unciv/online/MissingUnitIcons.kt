@@ -15,7 +15,9 @@ object MissingUnitIcons {
     private val reported = HashSet<String>()
 
     /** Our extra units that replace nothing, to the unit whose icon they borrow while their own is missing */
-    private val borrowedIcons = mapOf("Diversant" to "Paratrooper")
+    private val borrowedIcons = mapOf("Diversant" to "Paratrooper",
+        // Unciv Online (pack 5): the extra Soviet units until they get their own icons
+        "Guards Assault Infantry" to "Infantry", "Politruk" to "Great General")
 
     /**
      * Path of the replaced (or borrowed, see [borrowedIcons]) unit's icon to draw for [unit], or null when there is none
