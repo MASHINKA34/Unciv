@@ -520,6 +520,12 @@ class UnitMovement(val unit: MapUnit) {
             if (!canMoveTo(destination)) return
             val origin = unit.getTile()
             unit.action = null
+            // Unciv Online (edits after stage 8, pack 2): enemy anti-aircraft may intercept the drop; shot down - no landing
+            val interception = com.unciv.online.Paradrops.beforeLanding(unit, origin, destination)
+            if (unit.isDestroyed) {
+                clearPathfindingCache()
+                return
+            }
             unit.removeFromTile()
             unit.putInTile(destination)
             unit.mostRecentMoveType = UnitMovementMemoryType.UnitTeleported
@@ -528,6 +534,7 @@ class UnitMovement(val unit: MapUnit) {
 
             unit.useMovementPoints(1f)
             unit.attacksThisTurn += 1
+            com.unciv.online.Paradrops.afterLanding(unit, destination, interception) // Unciv Online, pack 2
             // Check if unit maintenance changed
             // Is also done for other units, but because we skip everything else, we have to manually check it
             // The reason we skip everything, is that otherwise `getPathToTile()` throws an exception

@@ -168,6 +168,8 @@ object Battle {
         if (attacker is MapUnitCombatant) {
             if (attacker.unit.hasUnique(UniqueType.SelfDestructs))
                 attacker.unit.destroy()
+            // Unciv Online (edits after stage 8, pack 2): the Diversant is destroyed after attacking a city
+            else if (defender is CityCombatant && com.unciv.online.Paradrops.onAttackedCity(attacker, defender)) Unit
             else if (attacker.unit.isMoving())
                 attacker.unit.action = null
             doDestroyImprovementsAbility(attacker, attackedTile, defender)

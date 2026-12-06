@@ -162,6 +162,7 @@ class UnitTurnManager(val unit: MapUnit) {
         unit.movement.clearPathfindingCache()
         unit.currentMovement = unit.getMaxMovement().toFloat()
         unit.attacksThisTurn = 0
+        unit.freePillagesUsed = 0 // Unciv Online, pack 2: free pillages of the Diversant
         unit.due = true
 
         for (unique in unit.getTriggeredUniques(UniqueType.TriggerUponTurnStart))

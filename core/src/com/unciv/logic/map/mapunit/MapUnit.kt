@@ -94,6 +94,10 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Unciv Online (stage 6): mines a sapper has laid and not yet got back - its stock is the capacity minus this, see [com.unciv.online.Mines] */
     var minesSpent: Int = 0
 
+    /** Unciv Online (edits after stage 8, pack 2): pillages without movement cost used this turn, reset at the start of the turn,
+     *  see [com.unciv.online.Paradrops.tryUseFreePillage] */
+    var freePillagesUsed: Int = 0
+
     var religion: String? = null
     var religiousStrengthLost = 0
 
@@ -238,6 +242,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.abilityToTimesUsed = HashMap(abilityToTimesUsed)
         toReturn.loadedShells = HashMap(loadedShells)
         toReturn.minesSpent = minesSpent
+        toReturn.freePillagesUsed = freePillagesUsed
         toReturn.religion = religion
         toReturn.religiousStrengthLost = religiousStrengthLost
         toReturn.movementMemories = movementMemories.copy()

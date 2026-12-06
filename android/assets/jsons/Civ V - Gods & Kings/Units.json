@@ -1400,7 +1400,8 @@
 		"strength": 65,
 		"cost": 375,
 		"requiredTech": "Radar",
-		"uniques": ["May Paradrop to [Land] tiles up to [5] tiles away <in [{Friendly} {Land}] tiles>", "Never appears as a Barbarian unit"],
+		"uniques": ["May Paradrop to [Land] tiles up to [5] tiles away <in [{Friendly} {Land}] tiles>", "Never appears as a Barbarian unit",
+			"Comment [Enemy anti-aircraft may intercept a paradrop: -40 HP, then no movement and no pillage until the end of the turn]"], // Unciv Online, pack 2: interception of paradrops
 		"attackSound": "shot"
 		// upgradesTo "XCOM Squad", "No Movement Cost to Pillage" in BNW
 	},
@@ -1964,6 +1965,24 @@
 			"No defensive terrain bonus", "[-1] Sight", "Never appears as a Barbarian unit",
 			"Comment [Scatter zone: 2-7 tiles away an ellipse along the line of fire, 8-11 a circle of radius 3, 12-15 an ellipse across the line of fire]"],
 		"attackSound": "artillery"
+	},
+	// Unciv Online (edits after stage 8, pack 2): Kirill's saboteur paratrooper, an extra Soviet unit (the Paratrooper stays).
+	// Lands up to 20 tiles away and pillages the enemy improvement there, the first pillage of every turn is free,
+	// strong against cities but destroyed after the attack. The AI does not build it (com.unciv.online.Paradrops).
+	{
+		"name": "Diversant",
+		"unitType": "Gunpowder",
+		"uniqueTo": "Soviet Union",
+		"movement": 2,
+		"strength": 35,
+		"cost": 250,
+		"requiredTech": "Flight",
+		"uniques": ["May Paradrop to [Land] tiles up to [20] tiles away <in [{Friendly} {Land}] tiles>",
+			"Pillages the enemy improvement it lands on with a paradrop", "May pillage [1] times per turn without spending movement",
+			"[+200]% Strength <vs cities>", "Unable to capture cities", "Destroyed after attacking a city",
+			"Never appears as a Barbarian unit",
+			"Comment [Enemy anti-aircraft may intercept a paradrop: -40 HP, then no movement and no pillage until the end of the turn]"],
+		"attackSound": "shot"
 	},
 	// Unciv Online: Mechanites units (stage 8). The swarm comes in three sizes (separate units, so the name follows the size):
 	// merged with "Merge swarms", split with "Split the swarm" (com.unciv.online.Swarms)

@@ -14,6 +14,7 @@ import com.unciv.logic.battle.Nuke
 import com.unciv.logic.battle.TargetHelper
 import com.unciv.online.Mines
 import com.unciv.online.OnlineLogTags
+import com.unciv.online.Paradrops
 import com.unciv.online.RailwayGuns
 import com.unciv.online.ReconDrones
 import com.unciv.online.RocketVolleys
@@ -320,6 +321,10 @@ class MapUnitView internal constructor(
         Log.debug(OnlineLogTags.army, "UI scouting of %s (id %d) refused: %s", unit.name, unit.id, ex.message)
         null
     }
+    // Unciv Online (pack 2): free pillages of the Diversant, see [Paradrops]
+    /** Pillages per turn without movement cost, 0 for most units */
+    @Readonly fun getFreePillagesPerTurn(): Int = Paradrops.getFreePillagesPerTurn(unit)
+    @Readonly fun getFreePillagesLeft(): Int = Paradrops.getFreePillagesLeft(unit)
     // Unciv Online, stage 6: sappers and mines, see [Mines]
     @Readonly fun isSapper(): Boolean = Mines.isSapper(unit)
     /** How many mines this sapper holds now and at most */

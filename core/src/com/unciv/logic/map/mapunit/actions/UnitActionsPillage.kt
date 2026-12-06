@@ -25,40 +25,50 @@ object UnitActionsPillage {
             confirmation = UnitActionConfirmation(
                 "Are you sure you want to pillage this [$improvementName]?", "Pillage"),
             action = {
-                val pillagedImprovement = tile.getImprovementToPillageName()!!  // can this differ from improvementName due to later execution???
-                val pillagingImprovement = tile.canPillageTileImprovement()
-                val pillageText = "An enemy [${unit.baseUnit.name}] has pillaged our [$pillagedImprovement]"
-                val icon = "ImprovementIcons/$pillagedImprovement"
-                tile.getOwner()?.addNotification(
-                    pillageText,
-                    tile.position,
-                    NotificationCategory.War,
-                    icon,
-                    NotificationIcon.War,
-                    unit.baseUnit.name
-                )
-
-                pillageLooting(tile, unit)
-                tile.setPillaged()  // Also triggers reassignPopulation
-                if (tile.resource != null) tile.getOwner()?.cache?.updateCivResources()    // this might take away a resource
-
+                // Unciv Online (edits after stage 8, pack 2): the first pillages of a turn of the Diversant spend no movement
                 val freePillage = unit.hasUnique(UniqueType.NoMovementToPillage, checkCivInfoUniques = true)
-                if (!freePillage) unit.useMovementPoints(1f)
-
-                if (pillagingImprovement) { // only Improvements heal HP
-                    var healAmount = 25f
-                    unit.forEachMatchingUnique(UniqueType.PercentHealthFromPillaging, checkCivInfoUniques = true) { unique ->
-                        healAmount *= unique.params[0].toPercent()
-                    }
-                    unit.healBy(healAmount.toInt())
-                }
-                
-                if (tile.getImprovementToPillage()?.hasUnique(UniqueType.DestroyedWhenPillaged) == true) {
-                    tile.removeImprovement()
-                }
-                    
+                    || com.unciv.online.Paradrops.tryUseFreePillage(unit, tile)
+                pillage(unit, tile, spendMovement = !freePillage)
             }.takeIf { unit.hasMovement() && canPillage(unit, tile) }
         )
+    }
+
+    /**
+     * Pillages [tile] by [unit]: notification to the owner, loot, the pillaged state, healing for an improvement.
+     * Spends 1 movement if [spendMovement]. The body of the Pillage action, moved out so that a paradrop of the Diversant
+     * pillages the same way (Unciv Online, see [com.unciv.online.Paradrops.afterLanding]).
+     */
+    internal fun pillage(unit: MapUnit, tile: Tile, spendMovement: Boolean) {
+        val pillagedImprovement = tile.getImprovementToPillageName()!!  // can this differ from improvementName due to later execution???
+        val pillagingImprovement = tile.canPillageTileImprovement()
+        val pillageText = "An enemy [${unit.baseUnit.name}] has pillaged our [$pillagedImprovement]"
+        val icon = "ImprovementIcons/$pillagedImprovement"
+        tile.getOwner()?.addNotification(
+            pillageText,
+            tile.position,
+            NotificationCategory.War,
+            icon,
+            NotificationIcon.War,
+            unit.baseUnit.name
+        )
+
+        pillageLooting(tile, unit)
+        tile.setPillaged()  // Also triggers reassignPopulation
+        if (tile.resource != null) tile.getOwner()?.cache?.updateCivResources()    // this might take away a resource
+
+        if (spendMovement) unit.useMovementPoints(1f)
+
+        if (pillagingImprovement) { // only Improvements heal HP
+            var healAmount = 25f
+            unit.forEachMatchingUnique(UniqueType.PercentHealthFromPillaging, checkCivInfoUniques = true) { unique ->
+                healAmount *= unique.params[0].toPercent()
+            }
+            unit.healBy(healAmount.toInt())
+        }
+
+        if (tile.getImprovementToPillage()?.hasUnique(UniqueType.DestroyedWhenPillaged) == true) {
+            tile.removeImprovement()
+        }
     }
 
     private fun pillageLooting(tile: Tile, unit: MapUnit) {

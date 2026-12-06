@@ -449,6 +449,15 @@ enum class UniqueType(
     RemoveOtherReligions("Removes other religions when spreading religion", UniqueTarget.Unit),
 
     MayParadrop("May Paradrop to [tileFilter] tiles up to [positiveAmount] tiles away", UniqueTarget.Unit),
+    /** Unciv Online (edits after stage 8, pack 2 - the Diversant): see [com.unciv.online.Paradrops.afterLanding] */
+    PillagesOnParadropLanding("Pillages the enemy improvement it lands on with a paradrop", UniqueTarget.Unit,
+        docDescription = "When the unit paradrops onto a tile of a civilization at war with its owner, the improvement there " +
+            "(or else the road) is pillaged at once and spends no movement: loot, healing and notifications as with the Pillage action. " +
+            "Not when the paradrop was intercepted by anti-aircraft."),
+    /** Unciv Online (edits after stage 8, pack 2 - the Diversant): see [com.unciv.online.Paradrops.tryUseFreePillage] */
+    FreePillagesPerTurn("May pillage [positiveAmount] times per turn without spending movement", UniqueTarget.Unit,
+        docDescription = "The first pillages of every turn spend no movement, later ones spend movement as usual. " +
+            "The pillage on landing (\"Pillages the enemy improvement it lands on with a paradrop\") does not count."),
     CanAirsweep("Can perform Air Sweep", UniqueTarget.Unit),
 
     CanSpeedupConstruction("Can speed up construction of a building", UniqueTarget.Unit),
@@ -494,6 +503,9 @@ enum class UniqueType(
     CannotAttack("Cannot attack", UniqueTarget.Unit),
     MustSetUp("Must set up to ranged attack", UniqueTarget.Unit),
     SelfDestructs("Self-destructs when attacking", UniqueTarget.Unit),
+    /** Unciv Online (edits after stage 8, pack 2 - the Diversant): see [com.unciv.online.Paradrops.onAttackedCity] */
+    DestroyedAfterAttackingCity("Destroyed after attacking a city", UniqueTarget.Unit,
+        docDescription = "The unit is destroyed after every attack on a city, whatever the result. Use it with \"Unable to capture cities\"."),
 
     // Attack unrestrictions
     AttackAcrossCoast("Eliminates combat penalty for attacking across a coast", UniqueTarget.Unit),

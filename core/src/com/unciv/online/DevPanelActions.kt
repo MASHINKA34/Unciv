@@ -82,6 +82,7 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         val before = unit.currentMovement
         unit.currentMovement = unit.getMaxMovement().toFloat()
         unit.attacksThisTurn = 0
+        unit.freePillagesUsed = 0
         record("restored movement of unit [${unit.name}] of [${unit.civ.civName}]", unit.getTile(),
             "restoreMovement unit=${unit.name} civ=${unit.civ.civID} movement=$before->${unit.currentMovement}")
     }

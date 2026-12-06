@@ -129,6 +129,11 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                         .toLabel()).padRight(10f)
             }
 
+            // Unciv Online (pack 2): free pillages of the Diversant left this turn
+            val freePillages = unit.getFreePillagesPerTurn()
+            if (freePillages > 0)
+                descriptionTable.add("Free pillages: [${unit.getFreePillagesLeft()}/$freePillages]".toLabel()).padRight(10f)
+
             // Unciv Online, stage 6: the mines a sapper holds, stock/capacity
             if (unit.isSapper())
                 descriptionTable.add("Mines: [${unit.getMineStock()}/${unit.getMineCapacity()}]".toLabel()).padRight(10f)
