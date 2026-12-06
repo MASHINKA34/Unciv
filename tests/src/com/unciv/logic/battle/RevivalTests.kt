@@ -110,6 +110,21 @@ class RevivalTests {
     }
 
     @Test
+    fun `in a real start of turn the risen unit has no movement and cannot attack`() {
+        val warrior = game.addUnit("Mechanite Warrior", mechanites, tile(3, 0))
+        val id = warrior.id
+        warrior.takeDamage(warrior.health)
+        mechanites.revivals.pending.single().turnsLeft = 1
+
+        TurnManager(mechanites).startTurn()
+
+        assertTrue("it rose this turn", mechanites.revivals.pending.isEmpty())
+        val risen = mechanites.units.getCivUnits().single { it.id == id }
+        assertEquals("no movement in the turn it rises", 0f, risen.currentMovement)
+        assertFalse("no attack in the turn it rises", risen.canAttack())
+    }
+
+    @Test
     fun `the unit is lost when the civilization has no city left`() {
         game.addUnit("Mechanite Warrior", mechanites, tile(3, 0)).apply { takeDamage(health) }
         nearCity.destroyCity(overrideSafeties = true)

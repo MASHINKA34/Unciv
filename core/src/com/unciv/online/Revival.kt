@@ -262,7 +262,8 @@ object Revival {
     // endregion
     // region Revival
 
-    /** Start of [civ]'s turn (see [com.unciv.logic.civilization.managers.TurnManager.startTurn]): the countdowns go down, units rise */
+    /** Start of [civ]'s turn (see [com.unciv.logic.civilization.managers.TurnManager.startTurn], called after the start of turn of its
+     *  units, so a unit that rises now keeps no movement): the countdowns go down, units rise */
     fun startTurn(civ: Civilization) {
         val pendingList = civ.revivals.pending
         if (pendingList.isEmpty()) return

@@ -63,7 +63,6 @@ class TurnManager(val civInfo: Civilization) {
         }
 
         ReconDrones.startTurn(civInfo) // Unciv Online, stage 4: drop the areas scouted by drones the turn before last
-        com.unciv.online.Revival.startTurn(civInfo) // Unciv Online, pack 3: killed units rise again near the nearest city
         civInfo.cache.updateViewableTiles() // adds explored tiles so that the units will be able to perform automated actions better
         civInfo.cache.updateCitiesConnectedToCapital()
         startTurnFlags()
@@ -79,6 +78,7 @@ class TurnManager(val civInfo: Civilization) {
         }
 
         for (unit in civInfo.units.getCivUnits()) UnitTurnManager(unit).startTurn()
+        com.unciv.online.Revival.startTurn(civInfo) // Unciv Online, pack 3: killed units rise again near the nearest city (after the units' start of turn, so a risen unit has no movement)
         com.unciv.online.MechaniteTombs.startTurn(civInfo) // Unciv Online, pack 4: squads may rise from tombs under lost cities (after the units' start of turn, so a squad has no movement)
 
         if (civInfo.playerType == PlayerType.Human && UncivGame.Current.settings.automatedUnitsMoveOnTurnStart) {
