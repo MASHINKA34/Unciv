@@ -282,6 +282,11 @@ class BaseUnit : RulesetObject(), INonPerpetualConstruction {
                 civ.civConstructions.countConstructedObjects(this@BaseUnit, city, ownQueue) >= it.params[0].toInt()
             })
             yield(RejectionReasonType.MaxNumberBuildable.toInstance())
+        // Unciv Online: "Limited to [1] per [2] Cities" (the ABM Ultima)
+        if (getMatchingUniques(UniqueType.MaxNumberPerCities, stateForConditionals).any {
+                civ.civConstructions.countConstructedObjects(this@BaseUnit, city, ownQueue) >= getLimitPerCities(civ, it)
+            })
+            yield(RejectionReasonType.MaxNumberBuildable.toInstance())
 
         if (!civ.isBarbarian) { // Barbarians don't need resources
             val civResources = Counter(civ.getCivResourcesByName()) + additionalResources
@@ -312,7 +317,16 @@ class BaseUnit : RulesetObject(), INonPerpetualConstruction {
             yield(RejectionReasonType.NoPlaceToPutUnit.toInstance())
         }
     }
-    
+
+    /** Unciv Online: how many units of this kind [civ] may have by a [UniqueType.MaxNumberPerCities] unique -
+     *  "Limited to [amount] per [cities] Cities" gives amount for every started group of that many cities (rounded up) */
+    @Readonly
+    fun getLimitPerCities(civ: Civilization, unique: Unique): Int {
+        val amount = unique.params[0].toInt()
+        val perCities = unique.params[1].toInt().coerceAtLeast(1)
+        return (civ.cities.size * amount + perCities - 1) / perCities
+    }
+
     @Readonly @Suppress("purity") // Good suppression - we cheat by creating a unit
     fun canUnitEnterTile(city: City): Boolean {
         val fakeUnit = newMapUnit(city.civ, Constants.NO_ID)

@@ -11,6 +11,7 @@ import com.unciv.models.ruleset.Ruleset
 import com.unciv.models.ruleset.unit.Promotion
 import com.unciv.models.stats.Stats
 import com.unciv.models.translations.tr
+import com.unciv.online.MissingUnitIcons
 import com.unciv.ui.components.extensions.center
 import com.unciv.ui.components.extensions.centerX
 import com.unciv.ui.components.extensions.colorFromRGB
@@ -182,6 +183,15 @@ class PortraitTech(name: String, size: Float) : Portrait(Type.Tech, name, size) 
 
 class PortraitUnit(name: String, size: Float) : Portrait(Type.Unit, name, size) {
     override fun getDefaultImageTint(): Color = Color.BLACK
+    // Unciv Online: a unique unit without its own icon yet borrows the icon of the unit it replaces
+    override fun getDefaultImage(): Image {
+        if (!ImageGetter.imageExists(pathIcon)) {
+            val unit = ruleset.units[imageName]
+            val path = unit?.let { MissingUnitIcons.getReplacedUnitIconPath(it, ImageGetter::imageExists) }
+            if (path != null) return ImageGetter.getImage(path)
+        }
+        return super.getDefaultImage()
+    }
     override fun getCircleImage() = ImageGetter.getImage("OtherIcons/ConstructionCircle")
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
 }

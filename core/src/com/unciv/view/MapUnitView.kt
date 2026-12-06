@@ -16,6 +16,7 @@ import com.unciv.online.Mines
 import com.unciv.online.OnlineLogTags
 import com.unciv.online.RailwayGuns
 import com.unciv.online.ReconDrones
+import com.unciv.online.RocketVolleys
 import com.unciv.utils.Log
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.MapUnitAction
@@ -276,6 +277,35 @@ class MapUnitView internal constructor(
             null
         }
     }
+    // Unciv Online: rocket volleys of the Katyusha, see [RocketVolleys]
+    @Readonly fun firesVolley(): Boolean = RocketVolleys.firesVolley(unit)
+    /** `true` if the volley could be fired now (the attack of this turn is left) */
+    @Readonly fun canFireVolley(): Boolean = RocketVolleys.canFire(unit)
+    /** Explored tiles this unit may fire its volley at (attacks left not checked) */
+    @Readonly fun getTilesInVolleyRange(): List<TileView> =
+        RocketVolleys.getTilesInFireRange(unit).map { gameView.tileMapView.getTile(it) }
+    /** The volley of this unit at [targetTileView]: its numbers, the scatter zone and why it cannot be fired now; `null` if it fires none */
+    @Readonly fun getVolleyPreview(targetTileView: TileView): VolleyPreview? {
+        val volley = RocketVolleys.getVolley(unit) ?: return null
+        val target = targetTileView.unwrap()
+        val distance = unit.getTile().aerialDistanceTo(target)
+        val inRange = distance in volley.minDistance..volley.maxDistance
+        val zone = if (inRange) RocketVolleys.getZone(unit.getTile(), target) else emptyList()
+        return VolleyPreview(volley.rockets, volley.damage, volley.minDistance, volley.maxDistance, distance,
+            RocketVolleys.getShape(distance).description, zone.map { gameView.tileMapView.getTile(it) },
+            zone.count { it.isVisible(unit.civ) && RocketVolleys.countVictims(unit.civ, it) > 0 },
+            zone.all { it.isVisible(unit.civ) },
+            RocketVolleys.getCannotFireReason(unit, target))
+    }
+    /** Fires the volley at [targetTileView] if allowed
+     *  @return the tiles the rockets landed on and what they did, `null` if it was refused (the refusal is logged) */
+    fun tryFireVolley(targetTileView: TileView): VolleyFired? = try {
+        val result = RocketVolleys.fire(unit, targetTileView.unwrap())
+        VolleyFired(result.rocketTiles.distinct().map { gameView.tileMapView.getTile(it) }, result.hits, result.kills)
+    } catch (ex: RocketVolleys.RocketVolleyException) {
+        Log.debug(OnlineLogTags.volley, "UI volley of %s (id %d) refused: %s", unit.name, unit.id, ex.message)
+        null
+    }
     // Unciv Online, stage 4: recon drones, see [ReconDrones]
     @Readonly fun isReconDrone(): Boolean = ReconDrones.isReconDrone(unit)
     /** The radius revealed around a scouted tile */
@@ -412,3 +442,20 @@ class MapUnitView internal constructor(
 class ShellFireOption(val shellName: String, val strength: Int, val blastRadius: Int, val loaded: Int,
                       /** Translatable reason the shell cannot be fired at the asked tile now, `null` if it can (or no tile was asked) */
                       val cannotFireReason: String?)
+
+/** Unciv Online: a volley of a rocket launcher at one tile, see [MapUnitView.getVolleyPreview] */
+class VolleyPreview(
+    val rockets: Int, val damage: Int, val minDistance: Int, val maxDistance: Int, val distance: Int,
+    /** Translatable form of the scatter zone at this distance */
+    val shapeDescription: String,
+    /** The scatter zone, empty if the target is out of the volley distance */
+    val zone: List<TileView>,
+    /** Zone tiles with visible enemies a rocket would hit */
+    val visibleTargetTiles: Int,
+    val zoneFullyVisible: Boolean,
+    /** Translatable reason the volley cannot be fired now, `null` if it can */
+    val cannotFireReason: String?,
+)
+
+/** Unciv Online: what a fired volley did - the tiles the rockets landed on (each once), hits and destroyed units */
+class VolleyFired(val rocketTiles: List<TileView>, val hits: Int, val kills: Int)

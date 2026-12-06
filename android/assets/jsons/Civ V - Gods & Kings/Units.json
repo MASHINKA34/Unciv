@@ -1562,7 +1562,7 @@
 		"requiredTech": "Lasers",
 		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
 			"Missile defense: [90]% chance to shoot down missiles or cut the damage of other air attacks by [90]%",
-			"[5] extra interceptions may be made per turn", "Limited to [2] per Civilization", "Never appears as a Barbarian unit"],
+			"[5] extra interceptions may be made per turn", "Limited to [1] per [2] Cities", "Never appears as a Barbarian unit"],
 		"attackSound": "missile"
 	},
 	// Unciv Online (stage 7): strength 3 = total destruction in the blast radius (Nuke.TOTAL_DESTRUCTION_STRENGTH),
@@ -1945,6 +1945,25 @@
 		"requiredTech": "Dynamite",
 		"uniques": ["Uncapturable", "[-100]% maintenance costs", "Never appears as a Barbarian unit",
 			"Comment [Bring it to the TM Railway Gun and load it from the same or an adjacent tile: one shot, a Strength 30 hit on every tile within 1 tile of the target]"]
+	},
+	// Unciv Online: Kirill's multiple rocket launcher - one volley of rockets per turn on random tiles of a scatter zone
+	// that depends on the distance (com.unciv.online.RocketVolleys)
+	{
+		"name": "Katyusha",
+		"unitType": "Siege",
+		"uniqueTo": "Soviet Union",
+		"replaces": "Rocket Artillery",
+		"movement": 2,
+		"strength": 45,
+		"rangedStrength": 30,
+		"range": 15,
+		"cost": 425,
+		"requiredTech": "Rocketry",
+		"requiredResource": "Aluminum",
+		"uniques": ["Fires a volley of [12] rockets at an explored tile [2] to [15] tiles away, each dealing [30] damage on a random tile of the scatter zone",
+			"No defensive terrain bonus", "[-1] Sight", "Never appears as a Barbarian unit",
+			"Comment [Scatter zone: 2-7 tiles away an ellipse along the line of fire, 8-11 a circle of radius 3, 12-15 an ellipse across the line of fire]"],
+		"attackSound": "artillery"
 	},
 	// Unciv Online: Mechanites units (stage 8). The swarm comes in three sizes (separate units, so the name follows the size):
 	// merged with "Merge swarms", split with "Split the swarm" (com.unciv.online.Swarms)

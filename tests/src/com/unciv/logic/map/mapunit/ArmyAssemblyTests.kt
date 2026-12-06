@@ -86,7 +86,7 @@ class ArmyAssemblyTests {
         research(soviets, "Plastics", "Combined Arms", "Rocketry")
         val general = game.addUnit("Great General", soviets, game.getTile(1, 0))
 
-        assertEquals(mapOf("Warrior" to "Red Army Soldier", "Horseman" to "Super-Heavy Tank", "Catapult" to "Rocket Artillery"), armyOf(general))
+        assertEquals(mapOf("Warrior" to "Red Army Soldier", "Horseman" to "Super-Heavy Tank", "Catapult" to "Katyusha"), armyOf(general))
     }
 
     @Test

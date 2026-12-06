@@ -263,8 +263,8 @@ object RailwayGuns {
         return FireResult(shell, target, hits, kills, getLoaded(unit, shell.name))
     }
 
-    /** Like [Battle] does after a ranged attack, but once per shot however many targets were hit */
-    private fun settleAttack(unit: MapUnit, target: Tile) {
+    /** Like [Battle] does after a ranged attack, but once per shot however many targets were hit (also used by [RocketVolleys]) */
+    internal fun settleAttack(unit: MapUnit, target: Tile) {
         unit.attacksSinceTurnStart.add(target.position)
         unit.attacksThisTurn += 1
         if (unit.hasUnique(UniqueType.CanMoveAfterAttacking) || unit.maxAttacksPerTurn() > unit.attacksThisTurn)

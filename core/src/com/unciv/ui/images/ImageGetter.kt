@@ -24,6 +24,7 @@ import com.unciv.models.ruleset.nation.Nation
 import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.models.skins.SkinCache
 import com.unciv.models.tilesets.TileSetCache
+import com.unciv.online.MissingUnitIcons
 import com.unciv.ui.components.NonTransformGroup
 import com.unciv.ui.components.extensions.*
 import com.unciv.ui.components.fonts.FontRulesetIcons
@@ -273,7 +274,9 @@ object ImageGetter {
     fun getUnitIcon(unit: BaseUnit, color: Color = CHARCOAL): Image =
         if (imageExists("UnitIcons/${unit.name}"))
             getImage("UnitIcons/${unit.name}").apply { this.color = color }
-        else getImage("UnitTypeIcons/${unit.type}").apply { this.color = color }
+        // Unciv Online: a unique unit without its own icon yet borrows the icon of the unit it replaces
+        else getImage(MissingUnitIcons.getReplacedUnitIconPath(unit, ::imageExists) ?: "UnitTypeIcons/${unit.type}")
+            .apply { this.color = color }
 
     @Readonly @Suppress("purity") // only mutates the freshly-created Group it returns
     fun getConstructionPortrait(construction: String, size: Float): Group {

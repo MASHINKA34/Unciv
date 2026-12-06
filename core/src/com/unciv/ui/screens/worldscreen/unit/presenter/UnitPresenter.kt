@@ -121,6 +121,14 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                 descriptionTable.add("${unit.getLoadedShellCount()}/${unit.getShellCapacity()}".toLabel()).padRight(10f)
             }
 
+            // Unciv Online: the volley of a Katyusha - rockets, damage, distance
+            if (unit.firesVolley()) {
+                val preview = unit.getVolleyPreview(unit.getTile())
+                if (preview != null)
+                    descriptionTable.add("Volley: [${preview.rockets}]×[${preview.damage}] HP, [${preview.minDistance}]-[${preview.maxDistance}] tiles"
+                        .toLabel()).padRight(10f)
+            }
+
             // Unciv Online, stage 6: the mines a sapper holds, stock/capacity
             if (unit.isSapper())
                 descriptionTable.add("Mines: [${unit.getMineStock()}/${unit.getMineCapacity()}]".toLabel()).padRight(10f)

@@ -99,23 +99,54 @@ class MissileDefenseTests {
         check("ABM Edge", 8, 2, 2, 60, 50, 350)
         check("ABM Center", 5, 7, 4, 75, 75, 700)
         check("ABM Ultima", 2, 14, 6, 90, 90, 1200)
-        assertEquals("2", game.ruleset.units["ABM Ultima"]!!.getMatchingUniques(UniqueType.MaxNumberBuildable).first().params[0])
+        val ultimaLimit = game.ruleset.units["ABM Ultima"]!!.getMatchingUniques(UniqueType.MaxNumberPerCities).single()
+        assertEquals(listOf("1", "2"), ultimaLimit.params)
+        assertTrue("no flat limit any more", game.ruleset.units["ABM Ultima"]!!.getMatchingUniques(UniqueType.MaxNumberBuildable).none())
     }
 
     @Test
-    fun `missile defense units need the Dome, the Ultima at most 2 per civ`() {
+    fun `missile defense units need the Dome, the Ultima 1 per 2 cities rounded up`() {
         civ.tech.addTechnology("Lasers", showNotification = false)
         val edge = game.ruleset.units["ABM Edge"]!!
         val ultima = game.ruleset.units["ABM Ultima"]!!
+        val limitUnique = ultima.getMatchingUniques(UniqueType.MaxNumberPerCities).single()
         assertFalse("no Dome", edge.isBuildable(city.cityConstructions))
 
         city.cityConstructions.addBuilding("Dome")
         assertTrue(edge.isBuildable(city.cityConstructions))
+        // 1 city - 1 Ultima
+        assertEquals(1, ultima.getLimitPerCities(civ, limitUnique))
         assertTrue(ultima.isBuildable(city.cityConstructions))
         game.addUnit("ABM Ultima", civ, tile(-7, 0))
-        game.addUnit("ABM Ultima", civ, tile(-7, 1))
-        assertFalse("limit 2", ultima.isBuildable(city.cityConstructions))
+        assertFalse("1 city: limit 1", ultima.isBuildable(city.cityConstructions))
         assertTrue(edge.isBuildable(city.cityConstructions))
+
+        // 2 cities - still 1
+        game.addCity(civ, tile(-6, 3))
+        assertEquals(1, ultima.getLimitPerCities(civ, limitUnique))
+        assertFalse("2 cities: limit 1", ultima.isBuildable(city.cityConstructions))
+
+        // 3 cities - 2
+        val third = game.addCity(civ, tile(-4, -4))
+        assertEquals(2, ultima.getLimitPerCities(civ, limitUnique))
+        assertTrue("3 cities: limit 2", ultima.isBuildable(city.cityConstructions))
+        game.addUnit("ABM Ultima", civ, tile(-7, 1))
+        assertFalse("3 cities: 2 of 2", ultima.isBuildable(city.cityConstructions))
+
+        // One being built counts too: with 5 cities (limit 3) one in a queue fills the last place for the other cities
+        game.addCity(civ, tile(-1, -6))
+        game.addCity(civ, tile(-3, 6))
+        assertEquals(3, ultima.getLimitPerCities(civ, limitUnique))
+        assertTrue(ultima.isBuildable(city.cityConstructions))
+        third.cityConstructions.addToQueue("ABM Ultima")
+        assertFalse("5 cities: 2 built + 1 queued", ultima.isBuildable(city.cityConstructions))
+
+        // Losing cities keeps the Ultimas, only new ones cannot be built
+        third.cityConstructions.removeFromQueue(third.cityConstructions.constructionQueue.indexOf("ABM Ultima"), false)
+        civ.cities = civ.cities.take(2)
+        assertEquals(1, ultima.getLimitPerCities(civ, limitUnique))
+        assertEquals(2, civ.units.getCivUnits().count { it.name == "ABM Ultima" })
+        assertFalse(ultima.isBuildable(city.cityConstructions))
     }
 
     @Test

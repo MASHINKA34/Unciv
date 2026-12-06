@@ -340,7 +340,12 @@ enum class UniqueType(
     CanBePurchasedWithStat("Can be purchased with [stat] [cityFilter]", UniqueTarget.Building, UniqueTarget.Unit),
     CanBePurchasedForAmountStat("Can be purchased for [amount] [stat] [cityFilter]", UniqueTarget.Building, UniqueTarget.Unit),
     MaxNumberBuildable("Limited to [amount] per Civilization", UniqueTarget.Building, UniqueTarget.Unit),
-    
+    /** Unciv Online (after stage 8): see [com.unciv.models.ruleset.unit.BaseUnit.getLimitPerCities] */
+    MaxNumberPerCities("Limited to [positiveAmount] per [positiveAmount] Cities", UniqueTarget.Unit,
+        docDescription = "The civilization may have at most this many units of this kind (built or being built) for each given number of its cities, " +
+            "rounded up - e.g. \"Limited to [1] per [2] Cities\" allows 1 unit with 1-2 cities, 2 with 3-4, 3 with 5-6. " +
+            "Units over the limit after cities are lost are kept, only new ones cannot be built."),
+
     /** A special unique, as it only activates [RejectionReasonType] when it has conditionals that *do not* apply.
      * Meant to be used together with conditionals, like `"Only available <after adopting [Piety]> <while the empire is happy>"`.
      * Restricts Upgrade/Transform pathways.
@@ -505,6 +510,14 @@ enum class UniqueType(
     /** Unciv Online: see [com.unciv.online.RailwayGuns.getCapacity] */
     ShellCapacity("Holds up to [positiveAmount] loaded shells", UniqueTarget.Unit,
         docDescription = "How many shells of any types (see \"Fires [unit] shells...\") the unit can hold loaded. Without this unique it holds 1."),
+    /** Unciv Online (after stage 8, the Katyusha): see [com.unciv.online.RocketVolleys] */
+    FiresRocketVolley("Fires a volley of [positiveAmount] rockets at an explored tile [positiveAmount] to [positiveAmount] tiles away, each dealing [positiveAmount] damage on a random tile of the scatter zone",
+        UniqueTarget.Unit,
+        docDescription = "The unit makes no normal attacks. Once per turn it may fire a volley at any explored tile in the given distance, visible or not. " +
+            "The scatter zone around the target depends on the distance: up to 7 tiles an ellipse stretched along the line of fire " +
+            "(4 tiles along, 2 across), 8-11 tiles a circle of radius 3, 12 tiles and more an ellipse stretched across the line of fire (2 along, 4 across). " +
+            "Every rocket lands on a random tile of the zone and deals exactly the given damage to every enemy (at war, or barbarian) " +
+            "non-air unit there, or to the city on a city center (never below 1 HP, no capture). Own, allied and neutral units are not affected."),
     /** Unciv Online (stage 4): see [com.unciv.online.ProductionWorkers] */
     WorksOnCityProduction("Can work on the production of a city for [relativeAmount]% Production", UniqueTarget.Unit,
         docDescription = "In the center of one of its own cities the unit gets the action \"Work on production\": while it stays there, " +

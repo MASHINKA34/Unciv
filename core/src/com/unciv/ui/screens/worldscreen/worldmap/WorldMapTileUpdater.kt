@@ -189,7 +189,22 @@ object WorldMapTileUpdater {
 
         // Z-Layer: 6
         // Highlight attackable tiles
-        if (unitView.firesShells()) {
+        if (unitView.firesVolley()) {
+            // Unciv Online: a Katyusha may fire at any explored tile in its volley distance, only while it can still fire this turn;
+            // the scatter zone of the selected tile is shown
+            if (unitView.canFireVolley()) {
+                for (tileView in unitView.getTilesInVolleyRange()) {
+                    val tileGroup = tileGroups[tileView]!!
+                    tileGroup.layerOverlay.showHighlight(colorFromRGB(237, 41, 57), 0.2f)
+                    if (tileView.isVisible() && unitView.containsAttackableEnemy(tileView))
+                        tileGroup.layerOverlay.showCrosshair(1f)
+                }
+                val target = selectedTile
+                if (target != null && target != unitView.getTile())
+                    for (tileView in unitView.getVolleyPreview(target)?.zone.orEmpty())
+                        tileGroups[tileView]?.layerMisc?.overlayTerrain(Color.FIREBRICK, 0.4f)
+            }
+        } else if (unitView.firesShells()) {
             // Unciv Online: a railway gun may fire at any explored tile in range, but only while it actually can fire
             if (unitView.canFireAnyShell()) {
                 for (tileView in unitView.getTilesInShellFireRange()) {

@@ -90,7 +90,15 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         if (attackerUnitView != null) {
             val attacker = attackerUnitView.asCombatant()
-            if (attackerUnitView.firesShells()) {
+            if (attackerUnitView.firesVolley()) {
+                // Unciv Online: Katyusha - a volley at the selected tile, visible or not
+                val selectedTileView = worldScreen.mapHolder.selectedTile
+                    ?: return hide() // no selected tile
+                if (selectedTileView == attackerUnitView.getTile()) return hide()
+                val preview = attackerUnitView.getVolleyPreview(selectedTileView) ?: return hide()
+                if (preview.distance > preview.maxDistance) return hide()
+                simulateVolley(attackerUnitView, selectedTileView, preview)
+            } else if (attackerUnitView.firesShells()) {
                 // Unciv Online: railway gun - fire a shell at the selected tile, visible or not
                 val selectedTileView = worldScreen.mapHolder.selectedTile
                     ?: return hide() // no selected tile
@@ -594,7 +602,45 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         row()
     }
 
-    /** A short orange flash over the tiles a shell hit */
+    /** Unciv Online: the volley of a Katyusha at the selected tile - distance, zone, visible targets, the fire button or why it is grey */
+    private fun simulateVolley(attackerView: MapUnitView, targetTileView: TileView, preview: com.unciv.view.VolleyPreview) {
+        val attacker = attackerView.asCombatant()
+        clear()
+
+        add(createCombatantHeader(attacker)).row()
+        add("Volley: [${preview.rockets}] rockets of [${preview.damage}] damage on random tiles of the zone".toLabel(fontSize = 14)).row()
+        add("Distance: [${preview.distance}] (from [${preview.minDistance}] to [${preview.maxDistance}])".toLabel(fontSize = 14)).row()
+        if (preview.zone.isNotEmpty()) {
+            add("Scatter zone: [${preview.shapeDescription}], [${preview.zone.size}] tiles".toLabel(fontSize = 14)).row()
+            if (preview.visibleTargetTiles > 0)
+                add("Tiles with visible targets: [${preview.visibleTargetTiles}]".toLabel(fontSize = 14)).row()
+            if (!preview.zoneFullyVisible)
+                add("Part of the zone is not visible: you will only learn how many targets were hit".toLabel(fontSize = 14)).row()
+        }
+
+        addSeparator().pad(0f)
+        row().pad(5f)
+
+        val fireButton = "Fire a volley".toTextButton().apply { color = Color.RED }
+        val reason = if (!worldScreen.isPlayersTurn) "Available only in your turn" else preview.cannotFireReason
+        if (reason != null) {
+            add(reason.toLabel(Color.ORANGE, 14)).row()
+            fireButton.disable()
+            fireButton.label.color = Color.GRAY
+        } else {
+            fireButton.onClick(attacker.getAttackSound()) {
+                val result = attackerView.tryFireVolley(targetTileView)
+                if (result != null) for (tileView in result.rocketTiles) showShellBurst(tileView, 0)
+                worldScreen.mapHolder.removeUnitActionOverlay()
+                worldScreen.shouldUpdate = true
+                worldScreen.clearUndoCheckpoints()
+            }
+        }
+        add(fireButton)
+        row()
+    }
+
+    /** A short orange flash over the tiles a shell (or a rocket of a volley) hit */
     private fun showShellBurst(targetTileView: TileView, blastRadius: Int) {
         val targetTileGroup = worldScreen.mapHolder.tileGroups[targetTileView] ?: return
         val burst = ImageGetter.getCircle(Color.ORANGE)
