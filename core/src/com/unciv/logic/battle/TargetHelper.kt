@@ -25,7 +25,8 @@ object TargetHelper {
         if (unit.hasUnique(UniqueType.FiresShells) || unit.hasUnique(UniqueType.FiresRocketVolley)) return@timeThis attackableTiles
 
         val unitMustBeSetUp = unit.hasUnique(UniqueType.MustSetUp)
-        val tilesToAttackFrom = if (stayOnTile || unit.baseUnit.isAirUnit())
+        val tilesToAttackFrom = if (stayOnTile || unit.baseUnit.isAirUnit()
+            || com.unciv.online.SovietUnits.attacksOnlyFromItsTile(unit)) // Unciv Online, pack 5: the ZiS-3 cannot attack after moving
             sequenceOf(Pair(unit.currentTile, unit.currentMovement))
         else getTilesToAttackFromWhenUnitMoves(unitDistanceToTiles, unitMustBeSetUp, unit)
 
@@ -53,6 +54,8 @@ object TargetHelper {
                     // Since military units can technically enter tiles with enemy civilians,
                     // some try to move to to the tile and then attack the unit it contains, which is silly
                     tile == reachableTile -> continue
+                    // Unciv Online (pack 5): the B-4 cannot hit targets too close
+                    com.unciv.online.SovietUnits.isTooClose(unit, reachableTile, tile) -> continue
 
                     unit.isNuclearWeapon() -> {
                         if (Nuke.mayUseNuke(MapUnitCombatant(unit), tile))

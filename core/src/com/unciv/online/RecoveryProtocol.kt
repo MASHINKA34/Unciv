@@ -28,9 +28,10 @@ object RecoveryProtocol {
      */
     fun healWithoutRest(unit: MapUnit): Int {
         if (unit.health >= 100 || unit.isEmbarked()) return 0
-        val amount = getAmount(unit)
-        if (amount <= 0) return 0
+        if (getAmount(unit) <= 0) return 0
         if (unit.hasUnique(UniqueType.HealOnlyByPillaging, checkCivInfoUniques = true)) return 0
+        val amount = HealingBlocks.adjust(unit, getAmount(unit), "recovery protocol") // pack 5: healing blocks
+        if (amount <= 0) return 0
         val healthBefore = unit.health
         unit.healBy(amount)
         Log.info(OnlineLogTags.swarm, "Turn %d, %s: recovery protocol healed %s (id %d) at %s by %d (moved %s, attacks %d): health %d -> %d",

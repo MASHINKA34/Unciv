@@ -272,6 +272,10 @@ object Conditionals {
                     || state.ourCombatant != null && state.ourCombatant.getHealth() > conditional.params[0].toInt()
             UniqueType.ConditionalBelowHP -> state.relevantUnit != null && state.relevantUnit!!.health < conditional.params[0].toInt()
                     ||state.ourCombatant != null && state.ourCombatant.getHealth() < conditional.params[0].toInt()
+            // Unciv Online (pack 5): the position of the ZiS-3, the "Finishing" of the Guards
+            UniqueType.ConditionalHeldPosition -> state.relevantUnit != null && com.unciv.online.SovietUnits.isInPosition(state.relevantUnit!!)
+            UniqueType.ConditionalVsUnitsBelowHP -> state.theirCombatant is com.unciv.logic.battle.MapUnitCombatant
+                    && state.theirCombatant.getHealth() < conditional.params[0].toInt()
             UniqueType.ConditionalAboveMovement -> state.relevantUnit != null && state.relevantUnit!!.currentMovement > conditional.params[0].toInt()
             UniqueType.ConditionalBelowMovement -> state.relevantUnit != null && state.relevantUnit!!.currentMovement < conditional.params[0].toInt()
             UniqueType.ConditionalHasNotUsedOtherActions ->

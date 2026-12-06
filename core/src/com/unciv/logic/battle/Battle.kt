@@ -137,6 +137,7 @@ object Battle {
         triggerCombatUniques(attacker, defender, attackedTile)
 
         val damageDealt = takeDamage(attacker, defender, missileDefenseDamageFactor) + extraRangedAttackDamage
+        com.unciv.online.SovietUnits.afterStrike(attacker, defender, attackedTile) // Unciv Online, pack 5: zone strikes, grenade, deaths
 
         // check if unit is captured by the attacker (prize ships unique)
         // As ravignir clarified in issue #4374, this only works for aggressor
@@ -809,6 +810,7 @@ object Battle {
             theirCombatant = attacker,
             tile = attackedTile
         )) 
+                && !com.unciv.online.SovietUnits.preventsWithdrawal(attacker, defender) // Unciv Online, pack 5: "Not one step back"
                 && doWithdrawFromMeleeAbility(attacker, defender))
     }
 

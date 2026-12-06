@@ -63,6 +63,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         if (construction is BaseUnit && ReconDrones.aiShouldAvoid(construction)) return true // Unciv Online, stage 4
         if (construction is BaseUnit && StrikeUnits.aiShouldAvoid(construction, civInfo)) return true // Unciv Online, stage 6
         if (construction is BaseUnit && com.unciv.online.Paradrops.aiShouldAvoid(construction)) return true // Unciv Online, pack 2: the Diversant
+        if (construction is BaseUnit && com.unciv.online.SovietUnits.aiShouldAvoid(construction)) return true // Unciv Online, pack 5: the political officer
         if (com.unciv.online.FusionAi.isFusionConstruction(construction)) return true // Unciv Online, stage 7: see addFusionChoice
         if (construction is BaseUnit && com.unciv.online.MissileDefense.isAbm(construction)) return true // stage 7: see addMissileDefenseChoice
         if (construction is Building && construction.name in missileDefenseWonders) return true

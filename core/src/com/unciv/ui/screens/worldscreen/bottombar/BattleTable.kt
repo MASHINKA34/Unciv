@@ -462,6 +462,13 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             }
 
             add(attackButton).colspan(2)
+            // Unciv Online (pack 5): why a Soviet unit cannot attack - no crew, it moved, the target is too close
+            val sovietReason = if (attackableTileView != null || attacker !is MapUnitCombatantView) null
+                else attacker.getUnitView().tryGetMapUnitView()?.getSovietCannotAttackReason(defender.getTile())
+            if (sovietReason != null) {
+                row().pad(5f)
+                add(sovietReason.toLabel(Color.GRAY, 14)).colspan(2)
+            }
         }
     }
 

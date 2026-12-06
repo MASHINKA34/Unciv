@@ -5,23 +5,28 @@
     },
     {
         "name": "Sword",
-        "movementType": "Land"
+        "movementType": "Land",
+        "uniques": ["Infantry"] // Unciv Online, pack 5: a tag for the Soviet units of Kirill
     },
     {
         "name": "Gunpowder",
-        "movementType": "Land"
+        "movementType": "Land",
+        "uniques": ["Infantry"] // Unciv Online, pack 5: a tag for the Soviet units of Kirill
     },
     {
         "name": "Archery",
-        "movementType": "Land"
+        "movementType": "Land",
+        "uniques": ["Infantry"] // Unciv Online, pack 5: a tag for the Soviet units of Kirill
     },
     {
         "name": "Ranged Gunpowder",
-        "movementType": "Land"
+        "movementType": "Land",
+        "uniques": ["Infantry"] // Unciv Online, pack 5: a tag for the Soviet units of Kirill
     },
     {
         "name": "Scout",
-        "movementType": "Land"
+        "movementType": "Land",
+        "uniques": ["Infantry"] // Unciv Online, pack 5: a tag for the Soviet units of Kirill
     },
     {
         "name": "Mounted",

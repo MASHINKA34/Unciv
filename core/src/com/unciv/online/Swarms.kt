@@ -279,7 +279,9 @@ object Swarms {
      */
     fun repair(target: MapUnit): Int {
         if (target.health >= 100 || target.isEmbarked()) return 0
-        val (swarm, amount) = getBestRepairer(target) ?: return 0
+        val (swarm, fullAmount) = getBestRepairer(target) ?: return 0
+        val amount = HealingBlocks.adjust(target, fullAmount, "repair by ${swarm.name} (id ${swarm.id})") // pack 5: healing blocks
+        if (amount <= 0) return 0
         val healthBefore = target.health
         target.healBy(amount)
         Log.info(OnlineLogTags.swarm, "Turn %d, %s: %s (id %d) at %s repaired %s (id %d) at %s by %d: health %d -> %d",
