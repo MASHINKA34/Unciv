@@ -326,7 +326,7 @@ object SovietUnits {
             for (victim in getZoneVictims(unit.civ, tile)) {
                 if (!victim.matchesFilter(filter)) continue
                 val healthBefore = victim.health
-                victim.takeDamage(damage)
+                dealZoneDamage(unit, victim, damage) // the killer is known to Revival
                 hit += victim
                 if (victim.isDestroyed || victim.health <= 0) {
                     kills++
@@ -345,6 +345,19 @@ object SovietUnits {
                 LocationAction(attackedTile.position, unit.getTile().position), NotificationCategory.War, unit.name, NotificationIcon.War)
         notifyVictims(hit, unit) { count ->
             "A high-explosive shell of [${unit.name}] of [${unit.civ.civName}] hit [$count] of our units, they heal half as much for [$turns] turns"
+        }
+    }
+
+    /**
+     * Damage of a zone effect outside a battle (splash, grenade): [Revival] is told the killer, so a unit killed by the grenade
+     * of the Guards is not revived ([preventsRevival]), as a unit killed by their attack itself
+     */
+    private fun dealZoneDamage(unit: MapUnit, victim: MapUnit, damage: Int) {
+        Revival.beginCombat(MapUnitCombatant(unit), MapUnitCombatant(victim))
+        try {
+            victim.takeDamage(damage)
+        } finally {
+            Revival.endCombat()
         }
     }
 
@@ -367,7 +380,7 @@ object SovietUnits {
         for (victim in victims) {
             val tile = victim.getTile()
             val healthBefore = victim.health
-            victim.takeDamage(damage)
+            dealZoneDamage(unit, victim, damage) // the killer is known to Revival
             if (victim.isDestroyed || victim.health <= 0) {
                 kills++
                 onUnitKilled(victim, MapUnitCombatant(unit))

@@ -34,7 +34,7 @@ import kotlin.random.Random
  * and consumption are no death. The killer is known in battle ([beginCombat] / [endCombat] around the exchange of damage).
  *
  * **Every** reanimation and revival goes through [canBeRevived] - the one place that may forbid it (with the reason in the log).
- * Pack 5 (Soviet guards: "units killed by it cannot be revived") plugs its killer check into [getCannotBeRevivedReason].
+ * Pack 5 (Soviet guards: "units killed by it cannot be revived") - [SovietUnits.preventsRevival] in [getCannotBeRevivedReason].
  * Pack 4 (tomb) can reuse [placeNearCity] / [Squads.placeSquad] to bring units onto the map.
  *
  * Decisions of the user 2026-12-06. Logged with the tag `UncivMechanites`.
@@ -97,7 +97,8 @@ object Revival {
     private class Combat(val attacker: ICombatant, val defender: ICombatant)
     private val currentCombat = ThreadLocal<Combat?>()
 
-    /** Called by [com.unciv.logic.battle.Battle.takeDamage] before the damage is dealt, so a death knows its killer */
+    /** Called by [com.unciv.logic.battle.Battle.takeDamage] (and by zone damage outside a battle, [SovietUnits]) before the damage
+     *  is dealt, so a death knows its killer */
     fun beginCombat(attacker: ICombatant, defender: ICombatant) = currentCombat.set(Combat(attacker, defender))
 
     /** Called by [com.unciv.logic.battle.Battle.takeDamage] after the damage is dealt */
@@ -134,12 +135,14 @@ object Revival {
 
     /**
      * Why [unit] killed by [killer] may neither be reanimated nor revived, `null` if it may. The one place to forbid it.
-     * Pack 5 (Soviet guards, "units killed by it cannot be revived"): add the check of [killer]'s unique here.
+     * Pack 5: a unit killed by the Soviet guards ([SovietUnits.preventsRevival]) stays dead.
      */
     @Readonly
-    fun getCannotBeRevivedReason(unit: MapUnit, @Suppress("UNUSED_PARAMETER") killer: ICombatant?): String? = when {
+    fun getCannotBeRevivedReason(unit: MapUnit, killer: ICombatant?): String? = when {
         unit.civ.isBarbarian -> "barbarians do not rise again"
         unit.civ.isDefeated() -> "its civilization is defeated"
+        // Pack 5: units killed by the Soviet guards (KillsCannotBeRevived) stay dead
+        SovietUnits.preventsRevival(killer) -> "killed by ${killer!!.getName()}, whose kills cannot be revived"
         else -> null
     }
 

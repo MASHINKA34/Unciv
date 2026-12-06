@@ -8,6 +8,7 @@ import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.civilization.managers.TurnManager
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
+import com.unciv.online.AreaStrikes
 import com.unciv.online.DevPanelActions
 import com.unciv.online.Revival
 import com.unciv.testing.BaseTestRunner
@@ -282,6 +283,39 @@ class RevivalTests {
         assertEquals("the same in the same turn", roll, Revival.reanimationRoll(unit))
         val result = Revival.tryReanimate(unit.also { it.destroy() }, Revival.ReviveRule(roll, 30), null)
         assertNull("a roll equal to the chance fails", result)
+    }
+
+    // endregion
+    // region Junction with pack 5: units killed by the Soviet guards stay dead
+
+    @Test
+    fun `a unit killed by the soviet guards neither rises on the spot nor revives`() {
+        val unit = inSquad(game.addUnit(certainReanimator(), mechanites, tile(0, 0)))
+        unit.health = 1
+        val guards = game.addUnit("Guards Assault Infantry", enemy, tile(0, 0).neighbors.first { it.isLand && it.militaryUnit == null })
+        assertEquals("killed by Guards Assault Infantry, whose kills cannot be revived",
+            Revival.getCannotBeRevivedReason(unit, MapUnitCombatant(guards)))
+
+        Battle.attack(MapUnitCombatant(guards), MapUnitCombatant(unit))
+        assertTrue(unit.isDestroyed)
+        assertTrue("not reanimated", tile(0, 0).militaryUnit == null || tile(0, 0).militaryUnit!!.civ != mechanites)
+        assertTrue("no revival", mechanites.revivals.pending.isEmpty())
+    }
+
+    @Test
+    fun `a unit killed by the grenade of the soviet guards stays dead too`() {
+        val guards = game.addUnit("Guards Assault Infantry", enemy, tile(0, 0))
+        val target = tile(0, 0).neighbors.first()
+        val zone = AreaStrikes.getZone(guards.getTile(), target)
+        val defender = game.addUnit("Warrior", mechanites, zone[0])
+        val behind = inSquad(game.addUnit(certainReanimator(), mechanites, zone[1]))
+        behind.health = 5
+
+        Battle.attack(MapUnitCombatant(guards), MapUnitCombatant(defender))
+        assertTrue("the grenade was thrown", guards.grenadeThrown)
+        assertTrue(behind.isDestroyed)
+        assertNull("not reanimated", zone[1].militaryUnit)
+        assertTrue("no revival", mechanites.revivals.pending.isEmpty())
     }
 
     // endregion
