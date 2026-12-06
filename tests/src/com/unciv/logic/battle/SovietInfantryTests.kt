@@ -79,11 +79,11 @@ class SovietInfantryTests {
     }
 
     @Test
-    fun `the extra units borrow icons until they get their own`() {
+    fun `the extra units have their own icons and borrow none`() {
         val guards = game.ruleset.units["Guards Assault Infantry"]!!
         val politruk = game.ruleset.units["Politruk"]!!
-        assertEquals("UnitIcons/Infantry", MissingUnitIcons.getReplacedUnitIconPath(guards) { it == "UnitIcons/Infantry" })
-        assertEquals("UnitIcons/Great General", MissingUnitIcons.getReplacedUnitIconPath(politruk) { it == "UnitIcons/Great General" })
+        assertNull(MissingUnitIcons.getReplacedUnitIconPath(guards) { true })
+        assertNull(MissingUnitIcons.getReplacedUnitIconPath(politruk) { true })
     }
 
     @Test

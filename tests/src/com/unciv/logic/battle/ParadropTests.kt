@@ -340,8 +340,8 @@ class ParadropTests {
     }
 
     @Test
-    fun diversantBorrowsTheParatrooperIconWhileItHasNone() {
+    fun diversantHasItsOwnIconAndBorrowsNone() {
         val baseUnit = game.ruleset.units["Diversant"]!!
-        assertEquals("UnitIcons/Paratrooper", MissingUnitIcons.getReplacedUnitIconPath(baseUnit) { it == "UnitIcons/Paratrooper" })
+        assertNull(MissingUnitIcons.getReplacedUnitIconPath(baseUnit) { true })
     }
 }

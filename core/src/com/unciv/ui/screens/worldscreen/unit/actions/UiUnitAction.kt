@@ -120,10 +120,6 @@ object UiUnitActions {
 }
 
 private fun portrait(name: String): () -> Actor = { ImageGetter.getUnitActionPortrait(name) }
-/** Unciv Online: the icon [name], or [fallback] while that icon is not drawn yet */
-private fun portraitOr(name: String, fallback: String): () -> Actor = {
-    ImageGetter.getUnitActionPortrait(if (ImageGetter.imageExists("UnitActionIcons/$name")) name else fallback)
-}
 
 /**
  *  The unit action types the UI knows about, with all their UI properties: icon, sound, key binding and page.
@@ -229,13 +225,13 @@ enum class UiUnitActionType private constructor(
     WorkOnProduction(UnitActionType.WorkOnProduction, portrait("WorkOnProduction"), uncivSound = UncivSound.Construction, useFrequency = 88f),
     AssembleArmy(UnitActionType.AssembleArmy, portrait("AssembleArmy"), uncivSound = UncivSound.Promote, useFrequency = 78f),
     // Unciv Online, stage 8: the swarm of the Mechanites
-    MergeSwarm(UnitActionType.MergeSwarm, portraitOr("MergeSwarm", "Upgrade"), uncivSound = UncivSound.Upgrade, useFrequency = 85f),
-    SplitSwarm(UnitActionType.SplitSwarm, portraitOr("SplitSwarm", "Swap"), uncivSound = UncivSound.Setup, useFrequency = 55f),
+    MergeSwarm(UnitActionType.MergeSwarm, portrait("MergeSwarm"), uncivSound = UncivSound.Upgrade, useFrequency = 85f),
+    SplitSwarm(UnitActionType.SplitSwarm, portrait("SplitSwarm"), uncivSound = UncivSound.Setup, useFrequency = 55f),
     // Unciv Online, pack 3: weapons of the Undying and the Prefect, the squad of the Eternal Commander
-    SwitchWeapon(UnitActionType.SwitchWeapon, portraitOr("SwitchWeapon", "Transform"), uncivSound = UncivSound.Upgrade, useFrequency = 65f),
-    SummonSquad(UnitActionType.SummonSquad, portraitOr("SummonSquad", "AssembleArmy"), uncivSound = UncivSound.Promote, useFrequency = 78f),
+    SwitchWeapon(UnitActionType.SwitchWeapon, portrait("SwitchWeapon"), uncivSound = UncivSound.Upgrade, useFrequency = 65f),
+    SummonSquad(UnitActionType.SummonSquad, portrait("SummonSquad"), uncivSound = UncivSound.Promote, useFrequency = 78f),
     // Unciv Online, pack 4: the charge of the Plastuns in the tomb under an own city
-    PlantCharge(UnitActionType.PlantCharge, portraitOr("PlantCharge", "Pillage"), uncivSound = UncivSound.Setup, useFrequency = 70f)
+    PlantCharge(UnitActionType.PlantCharge, portrait("PlantCharge"), uncivSound = UncivSound.Setup, useFrequency = 70f)
     ;
 
     /** For types backed by a logic [UnitActionType] */

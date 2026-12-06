@@ -15,6 +15,7 @@ import com.unciv.testing.RedirectPolicy
 import com.unciv.testing.TestGame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -128,8 +129,7 @@ class PlastunsTests {
     }
 
     @Test
-    fun `without its own icon the plastuns borrow the icon of the scout`() {
-        val path = MissingUnitIcons.getReplacedUnitIconPath(game.ruleset.units["Plastuns"]!!) { it == "UnitIcons/Scout" }
-        assertEquals("UnitIcons/Scout", path)
+    fun `the plastuns have their own icon and borrow none`() {
+        assertNull(MissingUnitIcons.getReplacedUnitIconPath(game.ruleset.units["Plastuns"]!!) { true })
     }
 }

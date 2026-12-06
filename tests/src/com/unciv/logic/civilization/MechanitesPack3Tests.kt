@@ -99,10 +99,13 @@ class MechanitesPack3Tests {
     }
 
     @Test
-    fun `the weapon variants borrow an icon, the others replace a unit that has one`() {
+    fun `the weapon variants have their own icons and borrow none, the others replace a unit that has one`() {
         val icons = setOf("UnitIcons/Gatling Gun", "UnitIcons/Paratrooper", "UnitIcons/Longswordsman", "UnitIcons/Great General")
-        for (name in newUnits)
-            assertNotNull(name, MissingUnitIcons.getReplacedUnitIconPath(game.ruleset.units[name]!!) { it in icons })
+        for (name in newUnits) {
+            val unit = game.ruleset.units[name]!!
+            if (unit.replaces == null) assertNull(name, MissingUnitIcons.getReplacedUnitIconPath(unit) { true })
+            else assertNotNull(name, MissingUnitIcons.getReplacedUnitIconPath(unit) { it in icons })
+        }
     }
 
     @Test
