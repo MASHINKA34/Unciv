@@ -31,7 +31,11 @@ object UnitActionsUpgrade {
             .joinToString { "${it.value} {${it.key}}".tr() }
         val name = upgrade.upgradedUnit.name
         val gold = upgrade.goldCostOfUpgrade
+        // Unciv Online, pack 7: strategic resources of an upgrade come from the reserve
+        val fromReserve = upgrade.newResourceRequirements.keys.any {
+            com.unciv.online.ResourceReserve.isReserveResource(upgrade.upgradedUnit.ruleset, it) }
         return if (newResourceRequirementsString.isEmpty()) "Upgrade to [$name] ([$gold] gold)"
+            else if (fromReserve) "Upgrade to [$name]\n([$gold] gold, [$newResourceRequirementsString] from the stockpile)"
             else "Upgrade to [$name]\n([$gold] gold, [$newResourceRequirementsString])"
     }
 }

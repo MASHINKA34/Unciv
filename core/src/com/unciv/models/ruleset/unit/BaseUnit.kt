@@ -291,6 +291,8 @@ class BaseUnit : RulesetObject(), INonPerpetualConstruction {
         if (!civ.isBarbarian) { // Barbarians don't need resources
             val civResources = Counter(civ.getCivResourcesByName()) + additionalResources
             for ((resource, requiredAmount) in getResourceRequirementsPerTurn(stateForConditionals)) {
+                // Unciv Online, pack 7: strategic resources are paid from the reserve, checked below
+                if (com.unciv.online.ResourceReserve.isReserveResource(ruleset, resource)) continue
                 val availableAmount = civResources[resource]
                 if (availableAmount < requiredAmount) {
                     val message = resource.getNeedMoreAmountString(requiredAmount - availableAmount)
@@ -299,12 +301,17 @@ class BaseUnit : RulesetObject(), INonPerpetualConstruction {
             }
 
             // If we've already paid the unit costs, we don't need to pay it again
-            if (city == null || city.cityConstructions.getWorkDone(name) == 0)
+            if (city == null || city.cityConstructions.getWorkDone(name) == 0) {
                 for ((resourceName, amount) in getStockpiledResourceRequirements(stateForConditionals)) {
                     val availableResources = city?.getAvailableResourceAmount(resourceName) ?: civ.getResourceAmount(resourceName)
                     if (availableResources < amount)
                         yield(RejectionReasonType.ConsumesResources.toInstance(resourceName.getNeedMoreAmountString(amount - availableResources)))
                 }
+                // Unciv Online, pack 7: the reserve pays the strategic resources once (additionalResources: what an upgraded unit paid)
+                val reserveCost = com.unciv.online.ResourceReserve.getUnitCost(this@BaseUnit, stateForConditionals)
+                for ((resourceName, missing) in com.unciv.online.ResourceReserve.getShortfall(civ, reserveCost, additionalResources))
+                    yield(RejectionReasonType.ConsumesResources.toInstance("Need [$missing] more [$resourceName] in the stockpile"))
+            }
         }
 
         for (unique in civ.getMatchingUniques(UniqueType.CannotBuildUnits, stateForConditionals))

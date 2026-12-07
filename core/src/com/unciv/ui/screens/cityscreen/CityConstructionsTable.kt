@@ -430,6 +430,9 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
             val resource = cityView.getRuleset().tileResources[resourceName] ?: continue
             text += "\n" + resourceName.getConsumesAmountString(amount, resource.isStockpiled).tr()
         }
+        // Unciv Online, pack 7: units pay strategic resources from the reserve
+        for ((resourceName, amount) in cityView.getReserveCost(construction))
+            text += "\n" + "Costs [$amount] [$resourceName] from the stockpile".tr()
 
         table.defaults().pad(2f).minWidth(40f)
         if (isFirstConstructionOfItsKind) table.add(getProgressBar(constructionName)).minWidth(5f)

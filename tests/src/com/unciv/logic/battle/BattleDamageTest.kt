@@ -119,7 +119,11 @@ class BattleDamageTest {
         // given
         defaultAttackerTile.militaryUnit = null // otherwise we'll also get a flanking bonus
         val attackerTile = testGame.getTile(HexCoord.Zero)
-        val attackerUnit = testGame.addUnit("Horseman", attackerCiv, attackerTile)
+        // Unciv Online, pack 7: units pay their strategic resources from the reserve once and hold none (a Horseman lacks
+        // nothing, see ResourceReserveTests) - only resources of other kinds can still be missing
+        val unitConsumingSilk = testGame.createBaseUnit("Sword", "Consumes [1] [Silk]")
+        unitConsumingSilk.strength = 8
+        val attackerUnit = testGame.addUnit(unitConsumingSilk.name, attackerCiv, attackerTile)
 
         // when
         val attackModifiers = BattleDamage.getAttackModifiers(MapUnitCombatant(attackerUnit), MapUnitCombatant(defaultDefenderUnit), attackerTile)

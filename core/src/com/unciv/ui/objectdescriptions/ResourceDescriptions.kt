@@ -100,9 +100,16 @@ object ResourceDescriptions {
 
         val unitsThatConsumeThis = ruleset.units.values.filter { it.getResourceRequirementsPerTurn(
             GameContext.IgnoreConditionals).containsKey(resource.name) }
+        // Unciv Online, pack 7: units take strategic resources from the reserve once, when built
+        if (com.unciv.online.ResourceReserve.isReserveResource(resource)) {
+            textList += FormattedLine()
+            textList += FormattedLine("Every turn the surplus of this resource goes to the stockpile, up to [${com.unciv.online.ResourceReserve.CAP}]. " +
+                "Units take [${com.unciv.online.ResourceReserve.COST_MULTIPLIER}] times their need from it once, when their construction begins, and hold nothing afterwards.")
+        }
         if (unitsThatConsumeThis.isNotEmpty()) {
             textList += FormattedLine()
-            textList += FormattedLine("{Units that consume this resource}: ")
+            textList += FormattedLine(if (com.unciv.online.ResourceReserve.isReserveResource(resource))
+                "{Units built with this resource from the stockpile}: " else "{Units that consume this resource}: ")
             unitsThatConsumeThis.forEach {
                 textList += FormattedLine(it.name, link = it.makeLink(), indent = 1)
             }

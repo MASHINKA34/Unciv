@@ -4,7 +4,7 @@ import com.unciv.utils.Tag
 
 /**
  * Unciv Online: log tags of our own game mechanics, so each one can be filtered in logcat
- * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm UncivVolley UncivParadrop UncivMechanites UncivSoviet UncivTomb`).
+ * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm UncivVolley UncivParadrop UncivMechanites UncivSoviet UncivTomb UncivResources`).
  * [com.unciv.utils.Log.info] and [com.unciv.utils.Log.warn] are written in release builds too.
  */
 object OnlineLogTags {
@@ -40,4 +40,7 @@ object OnlineLogTags {
     /** Pack 4: tombs of the Mechanites ([MechaniteTombs]) - created, chance, rolls, rising squads, charges; the Plastuns ([Plastuns]) -
      *  revealed after attacks, ambushes, charges planted */
     val tomb = Tag("UncivTomb")
+    /** Pack 7: the reserve of strategic resources ([ResourceReserve]) - income every turn, units paying for their construction,
+     *  purchase, upgrade or transformation, units removed from queues for lack of resources */
+    val resources = Tag("UncivResources")
 }

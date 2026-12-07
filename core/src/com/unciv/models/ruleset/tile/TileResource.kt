@@ -81,12 +81,31 @@ class TileResource : RulesetStatsObject(), GameResource {
         return allImprovementsLocal
     }
 
+    /** Unciv Online, pack 7: cache for [isNeededByUnits] */
+    @Cache private var neededByUnits: Boolean? = null
+
+    /** Unciv Online, pack 7: whether some unit of the ruleset needs this resource ("Consumes" or required resource) -
+     *  only such strategic resources go to the reserve of [com.unciv.online.ResourceReserve] (not the Hookahs, say).
+     *  Cached like [getImprovements]; without a ruleset counts as needed. */
+    @Readonly
+    fun isNeededByUnits(): Boolean {
+        neededByUnits?.let { return it }
+        val ruleset = this.ruleset ?: return true
+        val needed = ruleset.units.values.any { unit ->
+            unit.requiredResource == name
+                || unit.getMatchingUniques(UniqueType.ConsumesResources, GameContext.IgnoreConditionals).any { it.params[1] == name }
+        }
+        neededByUnits = needed
+        return needed
+    }
+
     /** Clears the cache for [getImprovements] and saves the Ruleset the cache update will need.
      *  - Doesn't evaluate the cache immediately, that would break tests as it trips the uniqueObjects lazy and tests manipulate uniques after ruleset load.
      *  - called from [Ruleset.updateResourceTransients]
      */
     fun setTransients(ruleset: Ruleset) {
         allImprovements = null
+        neededByUnits = null
         this.ruleset = ruleset
     }
 

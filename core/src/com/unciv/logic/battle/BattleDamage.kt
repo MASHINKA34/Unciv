@@ -48,7 +48,8 @@ object BattleDamage {
             modifiers.add(unitUniqueModifiers)
 
             val civResources = civInfo.getCivResourcesByName()
-            for (resource in combatant.unit.getResourceRequirementsPerTurn().keys)
+            // Unciv Online, pack 7: units hold no strategic resources any more, so only other kinds can be missing
+            for (resource in com.unciv.online.ResourceReserve.getHeldRequirements(combatant.unit).keys)
                 if (civResources[resource]!! < 0 && !civInfo.isBarbarian)
                     modifiers["Missing resource"] = BattleConstants.MISSING_RESOURCES_MALUS
 

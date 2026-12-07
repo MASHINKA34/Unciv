@@ -333,8 +333,11 @@ object Automation {
         if (construction.name in civInfo.gameInfo.spaceResources)
             return true
 
+        // Unciv Online, pack 7: units pay their strategic resources from the reserve and hold only other kinds
+        if (construction is BaseUnit && !com.unciv.online.ResourceReserve.aiCanAfford(civInfo, construction, cityInfo))
+            return false
         val requiredResources = if (construction is BaseUnit)
-            construction.getResourceRequirementsPerTurn(civInfo.state)
+            com.unciv.online.ResourceReserve.getHeldRequirements(construction, civInfo.state)
         else construction.getResourceRequirementsPerTurn(cityInfo?.state ?: civInfo.state)
         // Does it even require any resources?
         if (requiredResources.isEmpty())
@@ -354,6 +357,8 @@ object Automation {
                 val otherConstruction = city.cityConstructions.getCurrentConstruction()
                 if (otherConstruction is Building)
                     futureForBuildings += otherConstruction.getResourceRequirementsPerTurn(city.state)[resource]
+                else if (otherConstruction is BaseUnit) // Unciv Online, pack 7: strategic resources come from the reserve
+                    futureForUnits += com.unciv.online.ResourceReserve.getHeldRequirements(otherConstruction, civInfo.state)[resource]
                 else
                     futureForUnits += otherConstruction.getResourceRequirementsPerTurn(civInfo.state)[resource]
             }
