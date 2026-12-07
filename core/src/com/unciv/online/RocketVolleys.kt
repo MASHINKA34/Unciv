@@ -21,7 +21,8 @@ import kotlin.random.Random
 
 /**
  * Unciv Online (after stage 8, Kirill's multiple rocket launcher): the Soviet "Katyusha" fires volleys of rockets,
- * see [UniqueType.FiresRocketVolley].
+ * see [UniqueType.FiresRocketVolley]. Since pack 6 of the edits (2026-12-07) the Rocket Artillery of every nation fires the same
+ * volleys with 8 rockets instead of 12 - everything here works by the unique, not by the unit.
  *
  * - The target is any explored tile between the minimum and maximum distance, visible or not; one volley per turn,
  *   no normal attacks (`TargetHelper.getAttackableEnemies` is empty for such units).

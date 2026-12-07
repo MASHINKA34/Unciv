@@ -522,7 +522,7 @@ enum class UniqueType(
     /** Unciv Online: see [com.unciv.online.RailwayGuns.getCapacity] */
     ShellCapacity("Holds up to [positiveAmount] loaded shells", UniqueTarget.Unit,
         docDescription = "How many shells of any types (see \"Fires [unit] shells...\") the unit can hold loaded. Without this unique it holds 1."),
-    /** Unciv Online (after stage 8, the Katyusha): see [com.unciv.online.RocketVolleys] */
+    /** Unciv Online (after stage 8, the Katyusha; since pack 6 also the Rocket Artillery of every nation): see [com.unciv.online.RocketVolleys] */
     FiresRocketVolley("Fires a volley of [positiveAmount] rockets at an explored tile [positiveAmount] to [positiveAmount] tiles away, each dealing [positiveAmount] damage on a random tile of the scatter zone",
         UniqueTarget.Unit,
         docDescription = "The unit makes no normal attacks. Once per turn it may fire a volley at any explored tile in the given distance, visible or not. " +
@@ -530,10 +530,11 @@ enum class UniqueType(
             "(4 tiles along, 2 across), 8-11 tiles a circle of radius 3, 12 tiles and more an ellipse stretched across the line of fire (2 along, 4 across). " +
             "Every rocket lands on a random tile of the zone and deals exactly the given damage to every enemy (at war, or barbarian) " +
             "non-air unit there, or to the city on a city center (never below 1 HP, no capture). Own, allied and neutral units are not affected."),
-    /** Unciv Online (stage 4): see [com.unciv.online.ProductionWorkers] */
-    WorksOnCityProduction("Can work on the production of a city for [relativeAmount]% Production", UniqueTarget.Unit,
+    /** Unciv Online (stage 4, flat since pack 6 of the edits after stage 8): see [com.unciv.online.ProductionWorkers] */
+    WorksOnCityProduction("Can work on the production of a city for [amount] Production", UniqueTarget.Unit,
         docDescription = "In the center of one of its own cities the unit gets the action \"Work on production\": while it stays there, " +
-            "the city gets the given Production bonus. Any other order or a move ends it. One civilian per tile, so one such unit per city."),
+            "the city gets this much Production added to its base Production (the city's percentage bonuses apply to it). " +
+            "Any other order or a move ends it. One civilian per tile, so one such unit per city."),
     /** Unciv Online (stage 8): see [com.unciv.online.Swarms] */
     SwarmSize("Swarm of size [positiveAmount]", UniqueTarget.Unit,
         docDescription = "The unit is a swarm of this size. It gets the action \"Merge swarms\" with an own swarm on an adjacent tile " +
@@ -694,7 +695,9 @@ enum class UniqueType(
             "the missile defense unit with the best chance that has an interception left this turn (1 + \"[amount] extra interceptions may be made per turn\"). " +
             "On success a missile (self-destructing or nuclear) is destroyed without effect, \"Cannot be intercepted\" does not help; " +
             "any other air attack still happens with its damage cut by the second percentage. Recon drones are shot down. " +
-            "Then the usual interceptors act as before. Such units do not take part in the usual interception."),
+            "Then the usual interceptors act as before. Such units do not take part in the usual interception. " +
+            "Enemy paradrops in the interception range are intercepted with the same chance, spending an interception " +
+            "(one interceptor per paradrop: the best chance among anti-aircraft and missile defense)."),
     CannotInterceptUnits("Cannot intercept [mapUnitFilter] units", UniqueTarget.Unit),
     StrengthWhenAirsweep("[relativeAmount]% Strength when performing Air Sweep", UniqueTarget.Unit),
 

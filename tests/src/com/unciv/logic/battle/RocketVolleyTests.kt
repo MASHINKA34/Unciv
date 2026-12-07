@@ -111,7 +111,6 @@ class RocketVolleyTests {
         assertEquals(2, volley.minDistance)
         assertEquals(15, volley.maxDistance)
         assertEquals(30, volley.damage)
-        assertFalse(RocketVolleys.firesVolley(game.ruleset.units["Rocket Artillery"]!!))
         assertTrue(baseUnit.getMatchingUniques(UniqueType.FiresRocketVolley).any())
     }
 
@@ -177,7 +176,7 @@ class RocketVolleyTests {
         assertEquals("This unit cannot fire any more this turn", RocketVolleys.getCannotFireReason(katyusha, tile(6, 0)))
         assertThrows(RocketVolleys.RocketVolleyException::class.java) { RocketVolleys.fire(katyusha, tile(6, 0)) }
 
-        val artillery = game.addUnit("Rocket Artillery", soviets, tile(0, 1))
+        val artillery = game.addUnit("Artillery", soviets, tile(0, 1))
         assertEquals("This unit cannot fire volleys", RocketVolleys.getCannotFireReason(artillery, tile(6, 0)))
     }
 
@@ -325,6 +324,58 @@ class RocketVolleyTests {
         assertFalse("only a neutral unit is left", RocketVolleys.aiTryVolley(katyusha))
         assertEquals(0, katyusha.attacksThisTurn)
         assertNotNull(tile(-9, 0).militaryUnit)
+    }
+
+    //endregion
+    //region The Rocket Artillery of every nation (edits after stage 8, pack 6)
+
+    @Test
+    fun `the Rocket Artillery of every nation fires the volley of the Katyusha with 8 rockets`() {
+        val baseUnit = game.ruleset.units["Rocket Artillery"]!!
+        assertNull("every nation", baseUnit.uniqueTo)
+        assertTrue(RocketVolleys.firesVolley(baseUnit))
+        assertTrue("no Indirect Fire: there is no normal attack", baseUnit.promotions.isEmpty())
+        assertFalse("no bonus vs cities: there is no normal attack", baseUnit.uniques.any { it.contains("vs cities") })
+        val launcher = game.addUnit("Rocket Artillery", enemy, tile(0, 5))
+        val volley = RocketVolleys.getVolley(launcher)!!
+        assertEquals(8, volley.rockets)
+        assertEquals(2, volley.minDistance)
+        assertEquals(15, volley.maxDistance)
+        assertEquals(30, volley.damage)
+        assertEquals("the Katyusha keeps its 12 rockets", 12, RocketVolleys.getVolley(katyusha)!!.rockets)
+    }
+
+    @Test
+    fun `the Rocket Artillery of another nation fires 8 rockets at its enemies and makes no normal attacks`() {
+        val launcher = game.addUnit("Rocket Artillery", enemy, tile(0, 5))
+        val warrior = game.addUnit("Warrior", soviets, tile(0, 3))
+        enemy.viewableTiles = game.tileMap.values.toSet()
+        for (tile in game.tileMap.values) tile.setExplored(enemy, true)
+        assertTrue(TargetHelper.getAttackableEnemies(launcher, launcher.movement.getDistanceToTiles()).isEmpty())
+
+        val target = warrior.getTile()
+        val zone = RocketVolleys.getZone(launcher.getTile(), target)
+        val onWarrior = zone.indexOf(target)
+        val empty = zone.indexOfFirst { it.getUnits().none() && !it.isCityCenter() }
+        val result = RocketVolleys.fire(launcher, target, ScriptedRockets(onWarrior, onWarrior, empty))
+
+        assertEquals(8, result.rocketTiles.size)
+        assertEquals(2, result.hits)
+        assertEquals(40, warrior.health)
+        assertEquals(2, launcher.promotions.XP)
+        assertFalse(RocketVolleys.canFire(launcher))
+        assertTrue(enemy.notifications.any { it.text == "[Rocket Artillery] fired a volley of [8] rockets: hits: [2], destroyed: [0]" })
+        assertTrue(soviets.notifications.any { it.text == "A volley of [Rocket Artillery] of [${enemy.civName}] hit us [2] times, units lost: [0]" })
+    }
+
+    @Test
+    fun `the AI fires the volley of its Rocket Artillery too`() {
+        val launcher = game.addUnit("Rocket Artillery", enemy, tile(0, 5))
+        game.addUnit("Infantry", soviets, tile(0, 12))
+        enemy.viewableTiles = game.tileMap.values.toSet()
+        for (tile in game.tileMap.values) tile.setExplored(enemy, true)
+        assertTrue(RocketVolleys.aiTryVolley(launcher))
+        assertEquals(1, launcher.attacksThisTurn)
     }
 
     //endregion

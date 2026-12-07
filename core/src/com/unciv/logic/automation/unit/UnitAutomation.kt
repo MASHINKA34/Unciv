@@ -68,7 +68,7 @@ object UnitAutomation {
         if (com.unciv.online.StrikeUnits.isStrikeBoat(unit)) return com.unciv.online.StrikeUnits.automateBoat(unitView)
         // Unciv Online, stage 7: missile defense units stand guard in the largest cities
         if (com.unciv.online.MissileDefense.isAbm(unit)) return com.unciv.online.MissileDefense.automateAbm(unitView)
-        // Unciv Online: the Katyusha fires its volley at the largest visible group of enemies in reach, then moves as usual
+        // Unciv Online: the Katyusha and the Rocket Artillery of every nation fire their volley at the largest visible group of enemies in reach, then moves as usual
         if (com.unciv.online.RocketVolleys.firesVolley(unit)) com.unciv.online.RocketVolleys.aiTryVolley(unit)
 
         if (unitView.isCivilian()) {

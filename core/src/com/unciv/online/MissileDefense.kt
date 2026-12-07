@@ -28,6 +28,8 @@ import kotlin.random.Random
  * - any other air attack still happens, with its damage to the target cut by the ABM's percentage.
  * Then the usual interceptors act as before (they cannot touch "Cannot be intercepted"). ABMs take no part in the usual
  * interception (they have no "chance to intercept air attacks"). Recon drones: shot down like by an interceptor (see [ReconDrones]).
+ * Paradrops (since pack 6 of the edits after stage 8): an ABM competes with the anti-aircraft with its chance, see
+ * [getParadropInterceptChance] and [Paradrops].
  *
  * Hooks: [com.unciv.logic.battle.Battle.attack] (before the usual interception), [com.unciv.logic.battle.Nuke] (for every civ hit),
  * [ReconDrones]. The AI keeps at most [AI_MAX_ABMS] ABMs, standing in its largest cities. Logged with the tag `UncivNuclear`.
@@ -64,6 +66,10 @@ object MissileDefense {
     @Readonly
     fun canDefend(unit: MapUnit, tile: Tile): Boolean =
         isAbm(unit) && unit.hasTile() && interceptionsLeft(unit) > 0 && unit.getTile().aerialDistanceTo(tile) <= unit.getInterceptionRange()
+
+    /** The chance in % of [unit] to intercept a paradrop onto [tile] as missile defense: its chance if it [canDefend] the tile, else 0 */
+    @Readonly
+    fun getParadropInterceptChance(unit: MapUnit, tile: Tile): Int = if (canDefend(unit, tile)) chanceOf(unit) else 0
 
     /** A missile: an air unit that destroys itself when attacking, or a nuclear weapon */
     @Readonly

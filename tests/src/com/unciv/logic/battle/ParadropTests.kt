@@ -11,6 +11,7 @@ import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.UnitActionType
 import com.unciv.online.MissingUnitIcons
+import com.unciv.online.MissileDefense
 import com.unciv.online.Paradrops
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
@@ -274,10 +275,93 @@ class ParadropTests {
         assertTrue(target.improvementIsPillaged)
     }
 
+    // Pack 6 of the edits (2026-12-07): the ABMs of the "Dome" intercept paradrops with their missile defense chance
+
     @Test
-    fun missileDefenseDoesNotInterceptParadrops() {
+    fun missileDefenseInterceptsParadropsWithItsChance() {
+        val ultima = game.addUnit("ABM Ultima", enemy, tile(7, 1)) // 90%, range 14, 1 + 5 interceptions
+        val target = tile(7, 0)
+        assertEquals(90, Paradrops.getInterceptChance(ultima, target))
+        assertEquals(ultima, Paradrops.findInterceptor(diversant, target))
+
+        val hit = Paradrops.beforeLanding(diversant, diversant.getTile(), target, FixedRoll(89))!!
+        assertTrue(hit.hit)
+        assertEquals(ultima, hit.interceptor)
+        assertEquals(90, hit.chance)
+        assertEquals(100 - Paradrops.INTERCEPTION_DAMAGE, diversant.health)
+        assertEquals("one interception of the ABM is spent", 1, ultima.attacksThisTurn)
+        assertEquals(5, MissileDefense.interceptionsLeft(ultima))
+        assertEquals(2, ultima.promotions.XP)
+        assertTrue(lastNotification(enemy).startsWith("Our [ABM Ultima] hit an enemy paradrop: [Diversant]"))
+        assertEquals("Our [Diversant] was hit during the paradrop by unknown anti-aircraft: [-40] HP, it cannot move this turn",
+            lastNotification(soviets))
+    }
+
+    @Test
+    fun aParadropIntoMissileDefenseLandsWithoutMovementAndPillage() {
+        game.addUnit("ABM Edge", enemy, tile(6, 1)) // 60%, range 2
+        val target = enemyFarm(tile(7, 0))
+        val origin = diversant.getTile()
+        val interception = Paradrops.beforeLanding(diversant, origin, target, FixedRoll(59))
+        assertTrue(interception!!.hit)
+        diversant.removeFromTile()
+        diversant.putInTile(target)
+        Paradrops.afterLanding(diversant, target, interception)
+        assertEquals(0f, diversant.currentMovement, 0.01f)
+        assertFalse("no pillage after an interception", target.improvementIsPillaged)
+    }
+
+    @Test
+    fun aMissedMissileDefenseInterceptionSpendsAnInterception() {
+        val center = game.addUnit("ABM Center", enemy, tile(7, 1)) // 75%, 1 + 3 interceptions
+        val missed = Paradrops.beforeLanding(diversant, diversant.getTile(), tile(7, 0), FixedRoll(75))!!
+        assertFalse(missed.hit)
+        assertEquals(100, diversant.health)
+        assertEquals(1, center.attacksThisTurn)
+        assertEquals(3, MissileDefense.interceptionsLeft(center))
+        assertEquals("it may still intercept the next paradrop", center, Paradrops.findInterceptor(diversant, tile(7, 0)))
+    }
+
+    @Test
+    fun aParadropIntoMissileDefenseWith40HpIsShotDown() {
+        diversant.health = 40
         game.addUnit("ABM Ultima", enemy, tile(7, 1))
-        assertNull(Paradrops.findInterceptor(diversant, tile(7, 0)))
+        val shotDown = Paradrops.beforeLanding(diversant, diversant.getTile(), tile(7, 0), FixedRoll(0))!!
+        assertTrue(shotDown.destroyed)
+        assertTrue(diversant.isDestroyed)
+        assertEquals("Our [Diversant] was shot down during the paradrop by unknown anti-aircraft", lastNotification(soviets))
+    }
+
+    @Test
+    fun theBestChanceFiresAmongAntiAircraftAndMissileDefense() {
+        val target = tile(7, 0)
+        val gun = game.addUnit("Anti-Aircraft Gun", enemy, tile(6, 1)) // 100%
+        val edge = game.addUnit("ABM Edge", enemy, tile(8, 1)) // 60%
+        assertEquals(gun, Paradrops.findInterceptor(diversant, target))
+        // Only one interceptor fires per paradrop
+        Paradrops.beforeLanding(diversant, diversant.getTile(), target, FixedRoll(0))
+        assertEquals(1, gun.attacksThisTurn)
+        assertEquals(0, edge.attacksThisTurn)
+
+        gun.destroy()
+        val halfChance = game.createBaseUnit("Gunpowder", "[50]% chance to intercept air attacks").apply { interceptRange = 2; strength = 10 }
+        game.addUnit(halfChance.name, enemy, tile(6, 0))
+        assertEquals("60% of the ABM beats 50% of the anti-aircraft", edge, Paradrops.findInterceptor(diversant, target))
+    }
+
+    @Test
+    fun missileDefenseOutOfRangeSpentOrAtPeaceDoesNotIntercept() {
+        val target = tile(7, 0)
+        val edge = game.addUnit("ABM Edge", enemy, tile(4, 0)) // 3 tiles away, range 2
+        assertEquals(0, Paradrops.getInterceptChance(edge, target))
+        game.addUnit("ABM Ultima", neutral, tile(7, 1)) // in range, but at peace
+        assertNull(Paradrops.findInterceptor(diversant, target))
+
+        val spent = game.addUnit("ABM Edge", enemy, tile(6, 1))
+        spent.attacksThisTurn = MissileDefense.interceptionsPerTurn(spent) // 1 + 1, all spent on missiles this turn
+        assertNull(Paradrops.findInterceptor(diversant, target))
+        spent.attacksThisTurn = 1
+        assertEquals(spent, Paradrops.findInterceptor(diversant, target))
     }
 
     @Test

@@ -20,8 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Unciv Online, stage 4: "Work on production" - a Worker in the center of its own city gives it +10% Production
- * while it stays there. Output is shown to check the log lines.
+ * Unciv Online, stage 4: "Work on production" - a Worker in the center of its own city gives it +3 Production (flat, among
+ * the base stats, since pack 6 of the edits after stage 8; it was +10%) while it stays there. Output is shown to check the log lines.
  */
 @RunWith(BaseTestRunner::class)
 @RedirectOutput(RedirectPolicy.Show)
@@ -50,24 +50,31 @@ class ProductionWorkerTests {
     private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())
 
     private fun productionBonus(c: City = city): Float =
-        c.cityStats.statPercentBonusTree.children[ProductionWorkers.BONUS_SOURCE]?.totalStats?.production ?: 0f
+        c.cityStats.baseStatTree.children[ProductionWorkers.BONUS_SOURCE]?.totalStats?.production ?: 0f
 
     @Test
-    fun `the worker has the 10 percent unique`() {
-        assertEquals(10f, ProductionWorkers.getBonusPercent(worker))
+    fun `the worker adds a flat 3 production`() {
+        assertEquals(3f, ProductionWorkers.getBonusProduction(worker))
+        assertTrue(worker.baseUnit.uniques.contains("Can work on the production of a city for [+3] Production"))
     }
 
     @Test
-    fun `working on production gives the city 10 percent production`() {
+    fun `working on production adds 3 production to the base of the city`() {
+        city.cityStats.update()
         val productionBefore = city.cityStats.currentCityStats.production
+        val percentBefore = city.cityStats.statPercentBonusTree.totalStats.production
         val action = workAction()
         assertNotNull(action!!.action)
+        assertEquals("Work on production (+3)", action.title)
         action.action!!.invoke()
 
         assertTrue(ProductionWorkers.isWorkingOnProduction(worker))
         assertEquals(UnitActionType.WorkOnProduction.value, worker.action)
-        assertEquals(10f, productionBonus())
-        assertTrue(city.cityStats.currentCityStats.production >= productionBefore)
+        assertEquals(3f, productionBonus())
+        assertFalse("no longer a percentage bonus",
+            city.cityStats.statPercentBonusTree.children.containsKey(ProductionWorkers.BONUS_SOURCE))
+        // The base grows by 3 and the city's percentage bonuses apply to it
+        assertEquals(productionBefore + 3f * (1f + percentBefore / 100f), city.cityStats.currentCityStats.production, 0.01f)
         assertFalse("a working worker is not idle", worker.isIdle())
         // Shown as the current action while it works
         assertTrue(workAction()!!.isCurrentAction)
@@ -100,7 +107,7 @@ class ProductionWorkerTests {
         // A foreign city: a worker of its owner may work there, ours may not even enter without open borders
         val foreignWorker = game.addUnit("Worker", otherCiv, foreignCity.getCenterTile())
         assertTrue(ProductionWorkers.startWorking(foreignWorker))
-        assertEquals(10f, productionBonus(foreignCity))
+        assertEquals(3f, productionBonus(foreignCity))
         assertEquals("the bonus goes to the foreign city only", 0f, productionBonus())
     }
 

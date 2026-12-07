@@ -467,6 +467,8 @@ class CityStats(val city: City) {
 
         for ((source, stats) in newBaseStatList)
             newBaseStatTree.addStats(stats, source)
+        // Unciv Online (stage 4, flat since pack 6 of the edits after stage 8): a unit working on the production of the city
+        newBaseStatTree.addStats(ProductionWorkers.getBaseStats(city), ProductionWorkers.BONUS_SOURCE)
 
         newBaseStatTree.add(statsFromUniquesBySource)
         baseStatTree = newBaseStatTree
@@ -480,7 +482,6 @@ class CityStats(val city: City) {
         newStatsBonusTree.addStats(getStatPercentBonusesFromRailroad(), "Railroad")
         newStatsBonusTree.addStats(getStatPercentBonusesFromPuppetCity(), "Puppet City")
         newStatsBonusTree.addStats(getStatPercentBonusesFromUnitSupply(), "Unit Supply")
-        newStatsBonusTree.addStats(ProductionWorkers.getStatPercentBonus(city), ProductionWorkers.BONUS_SOURCE) // Unciv Online, stage 4
         newStatsBonusTree.addStats(SpyOperations.getStatPercentBonus(city), SpyOperations.SABOTAGE_SOURCE) // Unciv Online, stage 5
         newStatsBonusTree.add(getStatsPercentBonusesFromUniquesBySource(currentConstruction))
         

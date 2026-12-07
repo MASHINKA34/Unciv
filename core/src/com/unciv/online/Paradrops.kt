@@ -26,7 +26,10 @@ import kotlin.random.Random
  *   the one with the highest chance (then the nearest). It spends its interception even when it misses. A hit costs the
  *   paradropping unit [INTERCEPTION_DAMAGE] HP: with that much health or less it dies in the air and does not land, otherwise
  *   it lands with no movement left (so no pillage either) until the end of the turn. The interceptor gets 2 XP for a hit.
- *   Missile defense units ([MissileDefense]) are not anti-aircraft and do not intercept paradrops.
+ * - **Missile defense against paradrops** (pack 6 of the edits, 2026-12-07; in pack 2 they did not take part): the ABMs of the
+ *   "Dome" ([MissileDefense]: Edge, Center, Ultima) intercept paradrops too, in their interception range, with their missile
+ *   defense chance, spending one of their interceptions of the turn ([MissileDefense.getParadropInterceptChance]). They compete
+ *   with the anti-aircraft: still one interceptor per paradrop, the best chance first (see [getInterceptChance]); a hit is the same.
  * - **The Diversant** (Soviet Union): pillages the enemy improvement (or road) it lands on for free
  *   ([UniqueType.PillagesOnParadropLanding]), the first pillages of every turn spend no movement
  *   ([UniqueType.FreePillagesPerTurn]), it is destroyed after attacking a city ([UniqueType.DestroyedAfterAttackingCity]).
@@ -58,17 +61,27 @@ object Paradrops {
         return unit.civ.gameInfo.civilizations.asSequence()
             .filter { it != unit.civ && it.isAlive() && unit.civ.isAtWarWith(it) }
             .flatMap { it.units.getCivUnits() }
-            .filter { SovietUnits.getParadropInterceptChance(it, destination) > 0 } // pack 5: the S-60 reaches farther
+            .filter { getInterceptChance(it, destination) > 0 } // pack 5: the S-60 reaches farther, pack 6: missile defense
             .filter { interceptor ->
                 val context = GameContext(interceptor.civ, ourCombatant = MapUnitCombatant(interceptor), theirCombatant = dropper,
                     combatAction = CombatAction.Intercept, attackedTile = destination)
                 interceptor.getMatchingUniques(UniqueType.CannotInterceptUnits, context).none { dropper.matchesFilter(it.params[0]) }
             }
-            .sortedWith(compareByDescending<MapUnit> { SovietUnits.getParadropInterceptChance(it, destination) }
+            .sortedWith(compareByDescending<MapUnit> { getInterceptChance(it, destination) }
                 .thenBy { it.getTile().aerialDistanceTo(destination) }
                 .thenBy { it.id })
             .firstOrNull()
     }
+
+    /**
+     * The chance in % of [interceptor] to intercept a paradrop onto [destination], 0 if it cannot: anti-aircraft with
+     * "[x]% chance to intercept air attacks" in its range (the S-60 farther, see [SovietUnits.getParadropInterceptChance]) or
+     * a missile defense unit of the "Dome" with an interception left in its range (pack 6, [MissileDefense.getParadropInterceptChance]).
+     */
+    @Readonly
+    fun getInterceptChance(interceptor: MapUnit, destination: Tile): Int = maxOf(
+        SovietUnits.getParadropInterceptChance(interceptor, destination),
+        MissileDefense.getParadropInterceptChance(interceptor, destination))
 
     /** The same roll for the same paradrop (game, turn, unit, landing tile): a unit paradrops at most once per turn */
     private fun createRandom(unit: MapUnit, destination: Tile): Random {
@@ -99,12 +112,17 @@ object Paradrops {
             return null
         }
 
-        val chance = SovietUnits.getParadropInterceptChance(interceptor, destination)
+        val chance = getInterceptChance(interceptor, destination)
+        val kind = if (MissileDefense.isAbm(interceptor)) "missile defense" else "anti-aircraft"
         val roll = random.nextInt(100)
         interceptor.attacksThisTurn++ // the interception is spent even on a miss, as with air attacks
+        if (MissileDefense.isAbm(interceptor))
+            Log.info(tag, "Turn %d: %s (id %d) of %s spends a missile defense interception on the paradrop: %d/%d left",
+                turn, interceptor.name, interceptor.id, interceptor.civ.civID,
+                MissileDefense.interceptionsLeft(interceptor), MissileDefense.interceptionsPerTurn(interceptor))
         if (roll >= chance) {
-            Log.info(tag, "Turn %d: %s (id %d) of %s at %s missed the paradrop of %s (id %d) of %s onto %s: roll %d, chance %d%%",
-                turn, interceptor.name, interceptor.id, interceptor.civ.civID, interceptor.getTile().position,
+            Log.info(tag, "Turn %d: %s (id %d, %s) of %s at %s missed the paradrop of %s (id %d) of %s onto %s: roll %d, chance %d%%",
+                turn, interceptor.name, interceptor.id, kind, interceptor.civ.civID, interceptor.getTile().position,
                 unit.name, unit.id, unit.civ.civID, destination.position, roll, chance)
             return Interception(interceptor, chance, roll, hit = false, damage = 0, destroyed = false)
         }
@@ -113,8 +131,8 @@ object Paradrops {
         val destroyed = healthBefore <= INTERCEPTION_DAMAGE
         val damage = minOf(INTERCEPTION_DAMAGE, healthBefore)
         Battle.addXp(MapUnitCombatant(interceptor), INTERCEPTOR_XP, MapUnitCombatant(unit))
-        Log.info(tag, "Turn %d: %s (id %d) of %s at %s hit the paradrop of %s (id %d) of %s onto %s: roll %d, chance %d%%, hp %d -> %d%s, interceptor xp +%d",
-            turn, interceptor.name, interceptor.id, interceptor.civ.civID, interceptor.getTile().position,
+        Log.info(tag, "Turn %d: %s (id %d, %s) of %s at %s hit the paradrop of %s (id %d) of %s onto %s: roll %d, chance %d%%, hp %d -> %d%s, interceptor xp +%d",
+            turn, interceptor.name, interceptor.id, kind, interceptor.civ.civID, interceptor.getTile().position,
             unit.name, unit.id, unit.civ.civID, destination.position, roll, chance, healthBefore, healthBefore - damage,
             if (destroyed) ", destroyed in the air" else ", lands with no movement", INTERCEPTOR_XP)
         notifyInterception(unit, interceptor, origin, destination, damage, destroyed)

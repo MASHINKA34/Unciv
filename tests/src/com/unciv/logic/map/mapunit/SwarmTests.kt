@@ -48,7 +48,7 @@ class SwarmTests {
     @Test
     fun `three swarm sizes with growing bonuses`() {
         val expected = listOf(
-            Triple("Small Swarm", 1, 7f), Triple("Medium Swarm", 2, 14f), Triple("Large Swarm", 3, 21f))
+            Triple("Small Swarm", 1, 2f), Triple("Medium Swarm", 2, 4f), Triple("Large Swarm", 3, 6f))
         for ((name, size, production) in expected) {
             val base = game.ruleset.units[name]!!
             assertEquals(name, size, Swarms.getSize(base))
@@ -57,7 +57,7 @@ class SwarmTests {
             assertTrue(name, base.hasUnique(UniqueType.Uncapturable))
             assertTrue(name, base.hasUnique(UniqueType.BuildImprovements))
             val unit = swarm(name, 0, size)
-            assertEquals(name, production, ProductionWorkers.getBonusPercent(unit))
+            assertEquals(name, production, ProductionWorkers.getBonusProduction(unit))
             assertEquals(name, size, Swarms.getWorkerWeight(unit))
         }
         val small = game.ruleset.units["Small Swarm"]!!

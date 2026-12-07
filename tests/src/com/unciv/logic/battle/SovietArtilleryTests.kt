@@ -51,7 +51,7 @@ class SovietArtilleryTests {
     private fun tile(x: Int, y: Int): Tile = game.getTile(x, y)
     private fun unit(name: String, civ: Civilization, at: Tile): MapUnit = game.addUnit(name, civ, at)
 
-    /** A B-4 at the centre with its crew of 2 infantry on the first two neighbours */
+    /** A B-4 at the centre with 2 infantry on the first two neighbours (1 own military unit is its crew since pack 6) */
     private fun crewedB4(): MapUnit {
         val b4 = unit("B-4", soviets, tile(0, 0))
         val neighbors = tile(0, 0).neighbors.toList()
@@ -203,19 +203,21 @@ class SovietArtilleryTests {
     //region B-4
 
     @Test
-    fun `the B-4 needs two own infantry on adjacent tiles to attack`() {
+    fun `one own military unit of any type on an adjacent tile is enough for the B-4`() {
+        // Pack 6 of the edits (Kirill, 2026-12-07): it was 2 own infantry
+        assertTrue(game.ruleset.units["B-4"]!!.uniques.contains("Can only attack with [1] own [Military] units on adjacent tiles"))
         val b4 = unit("B-4", soviets, tile(0, 0))
         val neighbors = tile(0, 0).neighbors.toList()
         assertFalse(b4.canAttack())
-        assertEquals("Needs a crew: [0]/[2] own [Infantry] units on adjacent tiles", SovietUnits.getCannotAttackReason(b4))
-        unit("Infantry", soviets, neighbors[0])
-        unit("Tank", soviets, neighbors[1])
+        assertEquals("Needs a crew: [0]/[1] own [Military] units on adjacent tiles", SovietUnits.getCannotAttackReason(b4))
+        assertEquals(listOf("Crew: [0]/[1]"), SovietUnits.getStatusLines(b4))
         unit("Infantry", enemy, neighbors[2])
-        assertFalse("a tank and enemy infantry are no crew", b4.canAttack())
-        assertEquals(listOf("Crew: [1]/[2]"), SovietUnits.getStatusLines(b4))
-        unit("Archer", soviets, neighbors[3])
-        assertTrue(b4.canAttack())
+        unit("Worker", soviets, neighbors[1])
+        assertFalse("enemy units and civilians are no crew", b4.canAttack())
+        unit("Tank", soviets, neighbors[0])
+        assertTrue("a tank is enough", b4.canAttack())
         assertNull(SovietUnits.getCannotAttackReason(b4))
+        assertEquals(listOf("Crew: [1]/[1]"), SovietUnits.getStatusLines(b4))
     }
 
     @Test

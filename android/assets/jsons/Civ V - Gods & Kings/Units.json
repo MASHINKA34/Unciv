@@ -9,7 +9,7 @@
 		"movement": 2,
 		"requiredTech": "Agriculture",
 		"uniques": ["Can build [Land] improvements on tiles", "Automation is a primary action",
-			"Can work on the production of a city for [+10]% Production"], // Unciv Online, stage 4
+			"Can work on the production of a city for [+3] Production"], // Unciv Online, stage 4 (flat since pack 6 of the edits after stage 8)
 		"cost": 70
 	},
 	{
@@ -1460,19 +1460,21 @@
 		// Plane rather than a missile - can be based in city or Carrier only.
 		// Can be intercepted, but must die for it not to take effect.
 	},
+	// Unciv Online (edits after stage 8, pack 6 - Kirill): the multiple rocket launcher of every nation fires volleys like the
+	// Soviet Katyusha, with 8 rockets instead of 12 (com.unciv.online.RocketVolleys); no normal attack, so no bonus vs cities
 	{
 		"name": "Rocket Artillery",
 		"unitType": "Siege",
 		"movement": 2,
 		"strength": 45,
-		"rangedStrength": 60,
-		"range": 3,
+		"rangedStrength": 30,
+		"range": 15,
 		"cost": 425,
 		"requiredTech": "Rocketry",
 		"requiredResource": "Aluminum",
-		"uniques": ["[+200]% Strength <vs cities> <when attacking>","No defensive terrain bonus",
-			"[-1] Sight", "Never appears as a Barbarian unit"],
-		"promotions": ["Indirect Fire"],
+		"uniques": ["Fires a volley of [8] rockets at an explored tile [2] to [15] tiles away, each dealing [30] damage on a random tile of the scatter zone",
+			"No defensive terrain bonus", "[-1] Sight", "Never appears as a Barbarian unit",
+			"Comment [Scatter zone: 2-7 tiles away an ellipse along the line of fire, 8-11 a circle of radius 3, 12-15 an ellipse across the line of fire]"],
 		"attackSound": "artillery"
 	},
 	{
@@ -1526,7 +1528,8 @@
 		"attackSound": "nuke"
 	},
 	// Unciv Online (stage 7): missile defense units of the national project "Dome" - land units that cannot attack;
-	// interceptRange, interceptions per turn (1 + extra), chance and damage cut - see online/MissileDefense.kt
+	// interceptRange, interceptions per turn (1 + extra), chance and damage cut - see online/MissileDefense.kt;
+	// since pack 6 of the edits after stage 8 they intercept paradrops too (online/Paradrops.kt)
 	{
 		"name": "ABM Edge",
 		"unitType": "Gunpowder",
@@ -1537,7 +1540,8 @@
 		"requiredTech": "Lasers",
 		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
 			"Missile defense: [60]% chance to shoot down missiles or cut the damage of other air attacks by [50]%",
-			"[1] extra interceptions may be made per turn", "Never appears as a Barbarian unit"],
+			"[1] extra interceptions may be made per turn", "Never appears as a Barbarian unit",
+			"Comment [With the same chance it intercepts enemy paradrops in its range: -40 HP, then no movement and no pillage until the end of the turn]"],
 		"attackSound": "missile"
 	},
 	{
@@ -1550,7 +1554,8 @@
 		"requiredTech": "Lasers",
 		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
 			"Missile defense: [75]% chance to shoot down missiles or cut the damage of other air attacks by [75]%",
-			"[3] extra interceptions may be made per turn", "Never appears as a Barbarian unit"],
+			"[3] extra interceptions may be made per turn", "Never appears as a Barbarian unit",
+			"Comment [With the same chance it intercepts enemy paradrops in its range: -40 HP, then no movement and no pillage until the end of the turn]"],
 		"attackSound": "missile"
 	},
 	{
@@ -1563,7 +1568,8 @@
 		"requiredTech": "Lasers",
 		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
 			"Missile defense: [90]% chance to shoot down missiles or cut the damage of other air attacks by [90]%",
-			"[5] extra interceptions may be made per turn", "Limited to [1] per [2] Cities", "Never appears as a Barbarian unit"],
+			"[5] extra interceptions may be made per turn", "Limited to [1] per [2] Cities", "Never appears as a Barbarian unit",
+			"Comment [With the same chance it intercepts enemy paradrops in its range: -40 HP, then no movement and no pillage until the end of the turn]"],
 		"attackSound": "missile"
 	},
 	// Unciv Online (stage 7): strength 3 = total destruction in the blast radius (Nuke.TOTAL_DESTRUCTION_STRENGTH),
@@ -2001,7 +2007,7 @@
 		"upgradesTo": "Rocket Artillery",
 		"uniques": ["[+200]% Strength <vs cities> <when attacking>", "No defensive terrain bonus", "Must set up to ranged attack",
 			"[-1] Sight", "Never appears as a Barbarian unit",
-			"Cannot attack targets closer than [2] tiles", "Can only attack with [2] own [Infantry] units on adjacent tiles",
+			"Cannot attack targets closer than [2] tiles", "Can only attack with [1] own [Military] units on adjacent tiles",
 			"Each attack also strikes every other enemy unit in the 4-tile zone with the same Strength",
 			"Leaves scorched earth on the 4-tile zone of its attacks for [2] turns",
 			"Ignores [50]% of the target's terrain and fortification defense bonuses", "[+100]% damage taken",
@@ -2126,7 +2132,7 @@
 		"movement": 2,
 		"requiredTech": "Agriculture",
 		"uniques": ["Swarm of size [1]", "Can build [Land] improvements on tiles", "Automation is a primary action",
-			"Can work on the production of a city for [+7]% Production",
+			"Can work on the production of a city for [+2] Production",
 			"Repairs [Armored] units on its own and adjacent tiles for [10] HP every turn",
 			"Repairs [Siege] units on its own and adjacent tiles for [10] HP every turn",
 			"Repairs [Mechanite Construct] units on its own and adjacent tiles for [10] HP every turn",
@@ -2142,7 +2148,7 @@
 		"requiredTech": "Agriculture",
 		"uniques": ["Swarm of size [2]", "Can build [Land] improvements on tiles", "Can build [All] improvements at a [+33]% rate",
 			"Automation is a primary action",
-			"Can work on the production of a city for [+14]% Production",
+			"Can work on the production of a city for [+4] Production",
 			"Repairs [Armored] units on its own and adjacent tiles for [20] HP every turn",
 			"Repairs [Siege] units on its own and adjacent tiles for [20] HP every turn",
 			"Repairs [Mechanite Construct] units on its own and adjacent tiles for [20] HP every turn",
@@ -2158,7 +2164,7 @@
 		"requiredTech": "Agriculture",
 		"uniques": ["Swarm of size [3]", "Can build [Land] improvements on tiles", "Can build [All] improvements at a [+66]% rate",
 			"Automation is a primary action",
-			"Can work on the production of a city for [+21]% Production",
+			"Can work on the production of a city for [+6] Production",
 			"Repairs [Armored] units on its own and adjacent tiles for [30] HP every turn",
 			"Repairs [Siege] units on its own and adjacent tiles for [30] HP every turn",
 			"Repairs [Mechanite Construct] units on its own and adjacent tiles for [30] HP every turn",

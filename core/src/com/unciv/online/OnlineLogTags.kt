@@ -28,7 +28,7 @@ object OnlineLogTags {
     val nuclear = Tag("UncivNuclear")
     /** Stage 8 Mechanites: swarms ([Swarms]: merges, splits, repairs, AI decisions) and the Recovery Protocol ([RecoveryProtocol]) */
     val swarm = Tag("UncivSwarm")
-    /** Volleys of the Katyusha ([RocketVolleys]): target, scatter zone, every rocket, hits, refusals, AI decisions */
+    /** Volleys of the Katyusha and the Rocket Artillery ([RocketVolleys]): target, scatter zone, every rocket, hits, refusals, AI decisions */
     val volley = Tag("UncivVolley")
     /** Paradrops ([Paradrops]): every drop, interceptions by anti-aircraft, pillages of the Diversant, its end after attacking a city */
     val paradrop = Tag("UncivParadrop")
