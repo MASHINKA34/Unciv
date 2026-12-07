@@ -208,6 +208,14 @@ By Basil:
 - Settler-Ancient era
 - Great Admiral
 
+Unciv Online units, CC BY 4.0, repainted from the AbsoluteUnits sprites of letstalkaboutdune (Paratrooper, Infantry,
+Inquisitor, Worker, Longswordsman, Hoplite, Great General, Artillery, Mobile SAM) or drawn in their style:
+
+- Diversant, Plastuns, Guards Assault Infantry, Politruk, Sapper, Unmanned Boat
+- ABM Edge, ABM Center, ABM Ultima, Railway Battery, TM Railway Gun, High-Explosive Shell, Cluster Shell
+- Mechanite Warrior, Guardian, Undying (Gauss), Undying (Tesla), Prefect (Scepter), Prefect (Decay Blade),
+  Prefect (Particle Projector), Eternal Commander, Destroyer Construct, Small Swarm, Medium Swarm, Large Swarm
+
 ### HexaRealm
 
 Unless otherwise specified, tile improvements and units, as well as the terrains and improvements for HexaRealm tileset, are made by The Bucketeer / @GeneralWadaling and are licenced under CC BY-SA 3.0.
