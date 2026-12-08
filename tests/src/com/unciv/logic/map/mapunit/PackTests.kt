@@ -7,8 +7,10 @@ import com.unciv.logic.battle.ShellCombatant
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.DeclareWarReason
 import com.unciv.logic.civilization.diplomacy.WarType
+import com.unciv.models.Counter
 import com.unciv.models.UnitActionType
 import com.unciv.online.Packs
+import com.unciv.online.ResourceReserve
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
 import com.unciv.testing.RedirectPolicy
@@ -24,7 +26,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Unciv Online, stage 9: packs of the Undead - merge, split, battle, area damage, healing, upkeep, supply, resources, upgrade.
+ * Unciv Online, stage 9: packs of the Undead - merge, split, battle, area damage, healing, upkeep, supply, resources, upgrade;
+ * with pack 7 members hold no strategic resources and a pack upgrade takes the reserve as for one unit.
  * Output is shown to check the log lines.
  */
 @RunWith(BaseTestRunner::class)
@@ -341,12 +344,63 @@ class PackTests {
     }
 
     @Test
-    fun `every member needs its resources`() {
+    fun `members hold no strategic resources and the reserve grows`() {
+        // Pack 7: units paid for strategic resources from the reserve when built and hold nothing - pack members too
+        undead.developerResourceSupply["Iron"] = 4
         val swordsmen = pack("Swordsman", 3, 0, 0)
         undead.cache.updateCivResources()
-        assertEquals(-3, undead.getCivResourcesByName()["Iron"])
+        assertEquals(4, undead.getCivResourcesByName()["Iron"])
+        assertTrue(undead.detailedCivResources.none { it.origin == "Units" })
+
+        ResourceReserve.startTurn(undead)
+        assertEquals(4, undead.resourceReserve["Iron"])
+        ResourceReserve.startTurn(undead)
+        assertEquals("the whole surplus goes to the reserve", 8, undead.resourceReserve["Iron"])
+
         Packs.split(swordsmen, swordsmen.packMembers.first().id)
-        assertEquals("a split keeps the total", -3, undead.getCivResourcesByName()["Iron"])
+        assertEquals("a split changes nothing", 4, undead.getCivResourcesByName()["Iron"])
+    }
+
+    @Test
+    fun `every member still holds the resources that do not come from the reserve`() {
+        // No unit of our rulesets needs such a resource, so the test makes one: a luxury is never taken from the reserve
+        val unitName = game.createBaseUnit("Sword", "Consumes [1] [Hookahs]").apply { strength = 10 }.name
+        val pack = pack(unitName, 3, 0, 0)
+        undead.cache.updateCivResources()
+        assertEquals(-3, undead.getCivResourcesByName()["Hookahs"])
+        Packs.split(pack, pack.packMembers.first().id)
+        assertEquals("a split keeps the total", -3, undead.getCivResourcesByName()["Hookahs"])
+    }
+
+    @Test
+    fun `a pack upgrade pays gold for every member but the reserve as for one unit`() {
+        // Decision of the user 2026-12-08: the reserve is paid once per upgrade, as for one unit, the gold for every member
+        game.addCity(undead, game.getTile(0, 0))
+        for (tech in listOf("Bronze Working", "Iron Working")) undead.tech.addTechnology(tech)
+        undead.addGold(1000)
+        val swordsman = game.ruleset.units["Swordsman"]!!
+        val lone = unit("Warrior", 4, 0)
+        val warriors = pack("Warrior", 3, 0, 0)
+        undead.resourceReserve["Iron"] = 3 // one Swordsman costs 3 Iron from the reserve, three would cost 9
+
+        val upgrade = warriors.upgrade.getUpgrades().single { it.upgradedUnit.name == "Swordsman" }
+        assertEquals(UpgradeAvailability.Available, upgrade.availability)
+        assertEquals(Counter(mapOf("Iron" to 3)), upgrade.newResourceRequirements)
+        assertEquals(lone.upgrade.getCostOfUpgrade(swordsman) * 3, upgrade.goldCostOfUpgrade)
+
+        val goldBefore = undead.gold
+        val memberIds = warriors.packMembers.map { it.id }
+        warriors.upgrade.performUpgrade(upgrade, isFree = false)
+
+        val upgraded = game.getTile(0, 0).militaryUnit!!
+        assertEquals("Swordsman", upgraded.name)
+        assertEquals(memberIds, upgraded.packMembers.map { it.id })
+        assertEquals("the reserve as for one unit", 0, undead.resourceReserve["Iron"])
+        assertEquals("the gold for every member", goldBefore - upgrade.goldCostOfUpgrade, undead.gold)
+
+        // With less than one unit's cost the pack cannot upgrade, like a lone unit
+        val lacking = lone.upgrade.getUpgrades().single { it.upgradedUnit.name == "Swordsman" }
+        assertEquals(UpgradeAvailability.AvailableExceptResources, lacking.availability)
     }
 
     @Test

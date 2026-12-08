@@ -67,7 +67,9 @@ class PackMember : IsPartOfGameInfoSerialization {
  *   until the target is gone; it defends with its healthiest member, the next one takes over when it falls ([onFrontMemberDown]);
  *   area attacks (railway gun shells, zone strikes, volleys, mines, nukes, chain lightning, citadels, terrain) hit every member
  *   ([takeAreaDamage], [hitOtherMembers]);
- * - **Upkeep, supply, resources, upgrade cost** count every member ([getSize], [getSupplyUsed], [subtractMemberResources]);
+ * - **Upkeep, supply, held resources, upgrade gold** count every member ([getSize], [getSupplyUsed], [subtractMemberResources]);
+ *   strategic resources come from the reserve of pack 7 ([ResourceReserve]): each member paid when it was built, members hold
+ *   nothing, and the upgrade of a whole pack takes from the reserve as much as the upgrade of one unit (decision of the user 2026-12-08);
  * - **Healing** - every member on its own ([healMembers]).
  * Units that come back after death (the Mechanites' revival and reanimation) do not form packs.
  * Logs: tag `UncivPack`.
@@ -566,11 +568,12 @@ object Packs {
                 unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.getTile().position, healed.joinToString(", "))
     }
 
-    /** Subtracts the resources every member (beyond the front, counted as a unit) needs, in the "Units" entry */
+    /** Subtracts the resources every member (beyond the front, counted as a unit) still holds, in the "Units" entry: like any unit,
+     *  only what does not come from the reserve of pack 7 ([ResourceReserve.getHeldRequirements]) - strategic resources are not held */
     fun subtractMemberResources(civ: Civilization, resources: ResourceSupplyList) {
         for (unit in civ.units.getCivUnits()) {
             if (unit.packMembers.isEmpty()) continue
-            val requirements = unit.getResourceRequirementsPerTurn()
+            val requirements = ResourceReserve.getHeldRequirements(unit)
             if (requirements.isEmpty()) continue
             resources.subtractResourceRequirements(requirements.times(unit.packMembers.size), civ.gameInfo.ruleset, "Units")
         }

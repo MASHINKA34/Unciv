@@ -202,8 +202,12 @@ class UnitUpgradeManager(val unit: MapUnit) {
 
         // Managed to upgrade
         if (!isFree) civ.addGold(-upgrade.goldCostOfUpgrade)
+        // Unciv Online, stage 9 + pack 7: a pack pays the gold of every member, but the reserve as for one unit (decision of the user 2026-12-08)
+        val packSize = com.unciv.online.Packs.getSize(newUnit)
         if (!isFree) com.unciv.online.ResourceReserve.pay(civ, upgrade.newResourceRequirements,
-            "upgrade of ${unit.name} to ${upgradedUnit.name} (id ${newUnit.id})", "at ${newUnit.currentTile.position}")
+            "upgrade of ${unit.name} to ${upgradedUnit.name} (id ${newUnit.id}" +
+                (if (packSize > 1) ", a pack of $packSize paying ${upgrade.goldCostOfUpgrade} gold for all and the reserve as for one" else "") + ")",
+            "at ${newUnit.currentTile.position}")
         newUnit.currentMovement = 0f
         // wake up if lost ability to fortify
         if (newUnit.isFortified() && !newUnit.canFortify(ignoreAlreadyFortified = true))
