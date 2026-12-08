@@ -22,7 +22,7 @@ import java.io.File
 class OnlineIconsTests {
     /** Our unit actions, the names of their `UnitActionIcons/<name>` pictures (`UiUnitActionType`) */
     private val ourActions = listOf("LoadShell", "Exercises", "WorkOnProduction", "AssembleArmy", "MergeSwarm", "SplitSwarm",
-        "SwitchWeapon", "SummonSquad", "PlantCharge")
+        "SwitchWeapon", "SummonSquad", "PlantCharge", "MergePack", "SplitPack", "Possess")
 
     private lateinit var regions: Set<String>
 
