@@ -404,6 +404,9 @@ class BattleTest(private val pathfindingAlgorithm: PathfindingAlgorithm) {
         // given
         val thirdCiv = testGame.addCiv()
         testGame.addUnit("Warrior", thirdCiv, testGame.getTile(0,-3))  // need unit or civ is considered defeated
+        // Unciv Online, pack 7: units hold no uranium, so the bomb is no longer halved by the missing resource and kills the
+        // defender's warrior - a unit outside the blast keeps the defender undefeated
+        testGame.addUnit("Warrior", defenderCiv, testGame.getTile(-3,0))
 
         testGame.addCity(attackerCiv, testGame.getTile(0,1))
         val attackerUnit = testGame.addUnit("Atomic Bomb", attackerCiv, testGame.getTile(0,1))

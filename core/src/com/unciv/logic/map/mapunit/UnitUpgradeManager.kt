@@ -43,17 +43,11 @@ class PossibleUpgrade(
 
 class UnitUpgradeManager(val unit: MapUnit) {
 
+    /** Unciv Online, pack 7: for strategic resources this is what the upgrade takes from the reserve (the difference of the
+     *  costs of both units), for other resources the additional per-turn need - see [com.unciv.online.ResourceReserve.getUpgradeCost] */
     @Readonly
-    private fun getNewResourceRequirements(upgradedUnit: BaseUnit): Counter<String> {
-        val resourceRequirementsDelta = Counter<String>()
-        for ((resource, amount) in unit.getResourceRequirementsPerTurn())
-            resourceRequirementsDelta.add(resource, -amount)
-        for ((resource, amount) in upgradedUnit.getResourceRequirementsPerTurn(unit.cache.state))
-            resourceRequirementsDelta.add(resource, amount)
-        for ((resource, _) in resourceRequirementsDelta.filter { it.value < 0 })  // filter copies, so no CCM
-            resourceRequirementsDelta[resource] = 0
-        return resourceRequirementsDelta
-    }
+    private fun getNewResourceRequirements(upgradedUnit: BaseUnit): Counter<String> =
+        com.unciv.online.ResourceReserve.getUpgradeCost(unit, upgradedUnit)
 
     /** Lists every upgrade this unit has, regardless of location, cost or movement. Callers filter on the flags. */
     @Readonly
@@ -98,7 +92,8 @@ class UnitUpgradeManager(val unit: MapUnit) {
     fun canUpgrade(unitToUpgradeTo: BaseUnit): UpgradeAvailability {
         if (unit.name == unitToUpgradeTo.name) return UpgradeAvailability.Unavailable
 
-        val rejectionReasons = unitToUpgradeTo.getRejectionReasons(unit.civ, additionalResources = unit.getResourceRequirementsPerTurn())
+        // Unciv Online, pack 7: what this unit once paid from the reserve counts towards the cost of the new one
+        val rejectionReasons = unitToUpgradeTo.getRejectionReasons(unit.civ, additionalResources = com.unciv.online.ResourceReserve.getUpgradeCredit(unit))
             .filterNot { it.isConstructionRejection() || it.type == RejectionReasonType.Obsoleted }
 
         val withoutResources = rejectionReasons.filterNot { it.type == RejectionReasonType.ConsumesResources }
@@ -181,6 +176,15 @@ class UnitUpgradeManager(val unit: MapUnit) {
 
         if (!canPerformUpgrade(upgrade, isFree))
             throw IllegalStateException("Cannot upgrade ${unit.name} to ${upgrade.upgradedUnit.name}")
+        // Unciv Online, pack 7: the upgrade may have been listed before another one spent the reserve ("upgrade all")
+        val reserveShortfall = if (isFree) Counter.ZERO
+            else com.unciv.online.ResourceReserve.getShortfall(unit.civ, upgrade.newResourceRequirements)
+        if (reserveShortfall.isNotEmpty()) {
+            com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.resources, "Turn %d, %s: %s (id %d) cannot upgrade to %s - the reserve lacks %s",
+                unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, upgradedUnit.name,
+                com.unciv.online.ResourceReserve.describe(reserveShortfall))
+            return
+        }
 
         val wasEscorting = unit.isEscorting()
         unit.destroy(destroyTransportedUnit = false)
@@ -198,6 +202,8 @@ class UnitUpgradeManager(val unit: MapUnit) {
 
         // Managed to upgrade
         if (!isFree) civ.addGold(-upgrade.goldCostOfUpgrade)
+        if (!isFree) com.unciv.online.ResourceReserve.pay(civ, upgrade.newResourceRequirements,
+            "upgrade of ${unit.name} to ${upgradedUnit.name} (id ${newUnit.id})", "at ${newUnit.currentTile.position}")
         newUnit.currentMovement = 0f
         // wake up if lost ability to fortify
         if (newUnit.isFortified() && !newUnit.canFortify(ignoreAlreadyFortified = true))

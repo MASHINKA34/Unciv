@@ -324,6 +324,12 @@ class ResourcesOverviewTab(
             if (resource.hasUnique(UniqueType.NotShownOnWorldScreen, viewingPlayer.getCiv().state)) continue
             newResourceSupplyList.add(resource, ExtraInfoOrigin.Stockpile.name, viewingPlayer.getCiv().getResourceAmount(resource))
         }
+        // Unciv Online, pack 7: the reserve of strategic resources units are paid from goes into the same row
+        for ((resourceName, amount) in viewingPlayer.getCiv().resourceReserve) {
+            val resource = gameInfo.ruleset.tileResources[resourceName] ?: continue
+            if (resource.hasUnique(UniqueType.NotShownOnWorldScreen, viewingPlayer.getCiv().state)) continue
+            newResourceSupplyList.add(resource, ExtraInfoOrigin.Stockpile.name, amount)
+        }
 
         return newResourceSupplyList
     }

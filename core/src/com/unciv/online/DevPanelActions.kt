@@ -215,6 +215,20 @@ class DevPanelActions(private val gameInfo: GameInfo, private val actor: Civiliz
         record(action, null, "addResource civ=${civ.civID} resource=$resourceName amount=$amount $where total=${civ.getResourceAmount(resourceName)}")
     }
 
+    /** Pack 7: puts a strategic resource straight into the reserve units are paid from (up to its limit); negative takes away */
+    fun addToReserve(civ: Civilization, resourceName: String, amount: Int) {
+        if (amount == 0) fail("Enter a positive number", "addToReserve amount=0")
+        val resource = ruleset.tileResources[resourceName] ?: fail("Unknown resource", "unknown resource '$resourceName'")
+        if (!ResourceReserve.isReserveResource(resource))
+            fail("Only strategic resources have a stockpile for units", "addToReserve $resourceName is not a reserve resource")
+        val before = civ.resourceReserve[resourceName]
+        val changed = ResourceReserve.add(civ, resourceName, amount)
+        val action = if (amount > 0) "put [$changed] [$resourceName] into the stockpile of [${civ.civName}]"
+            else "took [${-changed}] [$resourceName] from the stockpile of [${civ.civName}]"
+        record(action, null, "addToReserve civ=${civ.civID} resource=$resourceName asked=$amount changed=$changed " +
+            "reserve $before -> ${civ.resourceReserve[resourceName]} (limit ${ResourceReserve.CAP})")
+    }
+
     fun addTechnology(civ: Civilization, techName: String) {
         if (techName !in ruleset.technologies) fail("Unknown technology", "unknown tech '$techName'")
         if (civ.tech.isResearched(techName)) fail("Already researched", "addTechnology ${civ.civID} already has $techName")

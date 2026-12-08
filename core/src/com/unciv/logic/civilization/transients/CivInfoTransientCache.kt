@@ -380,9 +380,10 @@ class CivInfoTransientCache(val civInfo: Civilization) {
             if (amount != 0) newDetailedCivResources.add(resource, Civilization.DEVELOPER_PANEL_RESOURCE_ORIGIN, amount)
         }
 
+        // Unciv Online, pack 7: units paid for their strategic resources from the reserve when built and hold only other kinds
         for (unit in civInfo.units.getCivUnits())
             newDetailedCivResources.subtractResourceRequirements(
-                unit.getResourceRequirementsPerTurn(), civInfo.gameInfo.ruleset, "Units")
+                com.unciv.online.ResourceReserve.getHeldRequirements(unit), civInfo.gameInfo.ruleset, "Units")
         com.unciv.online.Packs.subtractMemberResources(civInfo, newDetailedCivResources) // Unciv Online, stage 9: members of packs
 
         newDetailedCivResources.removeAll { it.resource.isCityWide }

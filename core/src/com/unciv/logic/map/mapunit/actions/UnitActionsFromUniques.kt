@@ -372,11 +372,9 @@ object UnitActionsFromUniques {
 
             // Check _new_ resource requirements
             // Using Counter to aggregate is a bit exaggerated, but - respect the mad modder.
-            val resourceRequirementsDelta = Counter<String>()
-            for ((resource, amount) in unit.getResourceRequirementsPerTurn())
-                resourceRequirementsDelta.add(resource, -amount)
-            for ((resource, amount) in unitToTransformTo.getResourceRequirementsPerTurn(unit.cache.state))
-                resourceRequirementsDelta.add(resource, amount)
+            // Unciv Online, pack 7: strategic resources are the difference of both units' reserve costs, paid from the reserve
+            val resourceRequirementsDelta = com.unciv.online.ResourceReserve.getUpgradeCost(unit, unitToTransformTo)
+            val reserveShortfall = com.unciv.online.ResourceReserve.getShortfall(civInfo, resourceRequirementsDelta)
             val newResourceRequirementsString = resourceRequirementsDelta.entries
                 .filter { it.value > 0 }
                 .joinToString { "${it.value} {${it.key}}".tr() }
@@ -414,9 +412,12 @@ object UnitActionsFromUniques {
                             newUnit.currentMovement = newUnit.getMaxMovement().toFloat()
                         // execute any side effects, Stat and Movement adjustments
                         UnitActionModifiers.activateSideEffects(newUnit, unique, true)
+                        com.unciv.online.ResourceReserve.pay(civInfo, resourceRequirementsDelta,
+                            "transformation of ${unit.name} to ${unitToTransformTo.name} (id ${newUnit.id})", "at ${newUnit.currentTile.position}")
                     }
                 }.takeIf {
                     !unit.isEmbarked() && UnitActionModifiers.canActivateSideEffects(unit, unique)
+                        && reserveShortfall.isEmpty()
                 }
             ))
         }

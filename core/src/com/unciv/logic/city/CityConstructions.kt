@@ -433,7 +433,11 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                 if (constructionQueue !== queueSnapshot) false
                 else { constructionQueue = validatedQueue; true }
             }
-            if (published) break
+            if (published) {
+                // Unciv Online, pack 7: units dropped because the reserve lacks their strategic resources are reported
+                com.unciv.online.ResourceReserve.reportDroppedUnits(city, queueSnapshot, validatedQueue)
+                break
+            }
         }
         chooseNextConstruction()
         validateCreatesOneImprovementMarkers()
@@ -545,6 +549,8 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             val resource = city.civ.gameInfo.ruleset.tileResources[resourceName] ?: continue
             city.gainStockpiledResource(resource, -amount)
         }
+        // Unciv Online, pack 7: a unit pays its strategic resources from the reserve when its construction begins
+        if (construction is BaseUnit) com.unciv.online.ResourceReserve.payForConstruction(city, construction, "construction begun")
 
         if (construction !is INonPerpetualConstruction) return
         if (!construction.hasUnique(UniqueType.TriggersAlertOnStart)) return
@@ -922,6 +928,10 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                     city.gainStockpiledResource(resource, -amount)
                 }
             }
+            // Unciv Online, pack 7: a bought unit always pays its strategic resources from the reserve -
+            // a started one in the queue keeps its own payment with its production
+            if (construction is BaseUnit)
+                com.unciv.online.ResourceReserve.payForConstruction(city, construction, "bought with ${stat.name}")
         }
 
         if (queuePosition >= 0) removeFromQueue(queuePosition, automatic)
@@ -943,6 +953,8 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             city.isInResistance() -> false
             !construction.isPurchasable(city.cityConstructions) -> false    // checks via 'rejection reason'
             construction is BaseUnit && !city.canPlaceNewUnit(construction) -> false
+            // Unciv Online, pack 7: a purchase pays the full reserve cost even when the unit is already started
+            construction is BaseUnit && !com.unciv.online.ResourceReserve.canPayForPurchase(city, construction) -> false
             !construction.canBePurchasedWithStat(city, stat) -> false
             city.civ.gameInfo.gameParameters.godMode -> true
             constructionBuyCost == 0 -> true

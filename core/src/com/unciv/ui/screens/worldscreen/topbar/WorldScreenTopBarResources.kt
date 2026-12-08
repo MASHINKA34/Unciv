@@ -95,13 +95,20 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
             if (resource.hasUnique(UniqueType.NotShownOnWorldScreen, civInfo.state)) continue
 
             val amount = civResources[resource.name] ?: 0
+            // Unciv Online, pack 7: strategic resources show the reserve units are paid from, its limit and the surplus per turn
+            val isReserve = com.unciv.online.ResourceReserve.isReserveResource(resource)
+            val reserve = civInfo.resourceReserve[resource.name]
 
-            if (!civInfo.canSeeResource(resource) && amount == 0) // You cannot trade for resources you cannot process yourself yet
+            if (!civInfo.canSeeResource(resource) && amount == 0 && reserve == 0) // You cannot trade for resources you cannot process yourself yet
                 continue
 
             resourcesWrapper.add(icon).padLeft(if (index == 0) 0f else extraPadBetweenResources)
 
-            if (!resource.isStockpiled)
+            if (isReserve) {
+                val reserveText = "${reserve.tr()}/${com.unciv.online.ResourceReserve.CAP.tr()}"
+                label.setText(if (amount == 0) reserveText else "$reserveText (${amount.toStringSigned()})")
+            }
+            else if (!resource.isStockpiled)
                 label.setText(amount.tr())
             else {
                 val perTurn = civResourceSupply.firstOrNull { it.resource == resource }?.amount ?: 0

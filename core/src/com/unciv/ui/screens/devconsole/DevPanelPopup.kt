@@ -269,6 +269,13 @@ class DevPanelPopup(private val screen: WorldScreen) : Popup(screen, Scrollabili
             { panelActions.addResource(civOf(empireCivSelect), resourceSelect.selected.value, amountOf(resourceAmount)) },
             { panelActions.addResource(civOf(empireCivSelect), resourceSelect.selected.value, -amountOf(resourceAmount)) }
         )).colspan(2).row()
+        // Pack 7: the reserve of strategic resources units are paid from
+        val reserveButtons = Table().apply { defaults().pad(3f) }
+        reserveButtons.add(actionButton("Into the stockpile") {
+            panelActions.addToReserve(civOf(empireCivSelect), resourceSelect.selected.value, amountOf(resourceAmount)) })
+        reserveButtons.add(actionButton("Out of the stockpile") {
+            panelActions.addToReserve(civOf(empireCivSelect), resourceSelect.selected.value, -amountOf(resourceAmount)) })
+        add(reserveButtons).colspan(2).row()
         addSeparator(colSpan = 2)
         labeled("Technology:", techSelect)
         val techButtons = Table().apply { defaults().pad(3f) }

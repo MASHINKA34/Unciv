@@ -216,6 +216,9 @@ class Civilization : IsPartOfGameInfoSerialization {
 
     var resourceStockpiles = Counter<String>()
 
+    /** Unciv Online, pack 7: the reserve of strategic resources units are paid from when built - see [com.unciv.online.ResourceReserve] */
+    var resourceReserve = Counter<String>()
+
     /** Unciv Online: permanent per-turn resource supply (or deficit) granted from the developer panel in developer mode games,
      *  added to the civ's resources with the origin [DEVELOPER_PANEL_RESOURCE_ORIGIN] - see CivInfoTransientCache.updateCivResources */
     var developerResourceSupply = Counter<String>()
@@ -391,6 +394,7 @@ class Civilization : IsPartOfGameInfoSerialization {
         toReturn.hasMovedAutomatedUnits = hasMovedAutomatedUnits
         toReturn.statsHistory = statsHistory.clone()
         toReturn.resourceStockpiles = resourceStockpiles.clone()
+        toReturn.resourceReserve = resourceReserve.clone()
         toReturn.developerResourceSupply = developerResourceSupply.clone()
         toReturn.reconSpots = ArrayList(reconSpots.map { it.clone() })
         toReturn.developerShowsAllMines = developerShowsAllMines

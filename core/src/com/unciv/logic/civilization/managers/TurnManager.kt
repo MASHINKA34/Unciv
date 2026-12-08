@@ -39,6 +39,8 @@ class TurnManager(val civInfo: Civilization) {
         civInfo.cache.updateCivResources() // If you offered a trade last turn, this turn it will have been accepted/declined
         for (stockpiledResource in civInfo.getCivResourceSupply().filter { it.resource.isStockpiled })
             civInfo.gainStockpiledResource(stockpiledResource.resource, stockpiledResource.amount)
+        // Unciv Online, pack 7: the surplus of strategic resources goes into the reserve units are paid from
+        com.unciv.online.ResourceReserve.startTurn(civInfo)
 
         civInfo.civConstructions.startTurn()
         civInfo.attacksSinceTurnStart.clear()

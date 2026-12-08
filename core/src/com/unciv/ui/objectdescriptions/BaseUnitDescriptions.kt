@@ -52,11 +52,15 @@ object BaseUnitDescriptions {
         val lines = mutableListOf<String>()
         val availableResources = city.civ.getCivResourcesByName()
 
-        // Consumes
-        for ((resourceName, amount) in baseUnit.getResourceRequirementsPerTurn(city.civ.state)) {
+        // Consumes - Unciv Online, pack 7: only resources the unit still holds, strategic ones come from the reserve
+        for ((resourceName, amount) in com.unciv.online.ResourceReserve.getHeldRequirements(baseUnit, city.civ.state)) {
             val available = availableResources[resourceName] ?: 0
             val resource = baseUnit.ruleset.tileResources[resourceName] ?: continue
             lines += resourceName.getConsumesAmountString(amount, resource.isStockpiled, available).tr()
+        }
+        for ((resourceName, amount) in com.unciv.online.ResourceReserve.getUnitCost(baseUnit, city.state)) {
+            val available = city.civ.resourceReserve[resourceName]
+            lines += ("{Costs [$amount] [$resourceName] from the stockpile} ({[$available] available})").tr()
         }
 
         // Costs
@@ -125,10 +129,13 @@ object BaseUnitDescriptions {
             space()
             add(replacementTextForUniques)
         } else {
-            addUniques(colorConsumesResources = true)
+            // Unciv Online, pack 7: "Consumes" of strategic resources is shown below as a cost from the reserve
+            addUniques(colorConsumesResources = true) {
+                type == UniqueType.ConsumesResources && com.unciv.online.ResourceReserve.isReserveResource(ruleset, params[1])
+            }
         }
 
-        if (requiredResource != null) {
+        if (requiredResource != null && !com.unciv.online.ResourceReserve.isReserveResource(ruleset, requiredResource!!)) {
             space()
             val resource = ruleset.tileResources[requiredResource]
             add(
@@ -136,6 +143,11 @@ object BaseUnitDescriptions {
                 link="Resources/$requiredResource", color="#F42"
             )
         }
+        // Unciv Online, pack 7: what the unit takes from the reserve once, when its construction begins
+        val reserveCost = com.unciv.online.ResourceReserve.getUnitCost(this@getBaseUnitCivilopediaTextLines, GameContext.IgnoreConditionals, ruleset)
+        if (reserveCost.isNotEmpty()) space()
+        for ((resourceName, amount) in reserveCost)
+            add("Costs [$amount] [$resourceName] from the stockpile when built", link = "Resources/$resourceName", color = "#F42")
 
         if (uniqueTo != null) {
             space()

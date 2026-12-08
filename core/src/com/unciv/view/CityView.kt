@@ -100,11 +100,17 @@ class CityView(city: City,
     @Readonly fun getDisabledConstructions(): Set<String> = city.disabledConstructions
     @Readonly fun isStatRelated(stat: Stat, building: Building): Boolean = building.isStatRelated(stat, city)
     @Readonly fun getProductionTooltip(construction: PerpetualConstruction): String = construction.getProductionTooltip(city)
+    /** Unciv Online, pack 7: a unit holds only resources that do not go to the reserve, see [getReserveCost] */
     @Readonly fun getResourceRequirementsPerTurn(construction: IConstruction): Counter<String> =
-        if (construction is BaseUnit) construction.getResourceRequirementsPerTurn(city.civ.state)
+        if (construction is BaseUnit) com.unciv.online.ResourceReserve.getHeldRequirements(construction, city.civ.state)
         else construction.getResourceRequirementsPerTurn(city.state)
+    /** One-time costs: stockpiled resources ("Costs [N] [resource]") and, for units, strategic resources from the reserve (pack 7) */
     @Readonly fun getStockpiledResourceRequirements(construction: IConstruction): Counter<String> =
-        construction.getStockpiledResourceRequirements(city.state)
+        if (construction is BaseUnit) construction.getStockpiledResourceRequirements(city.state) + getReserveCost(construction)
+        else construction.getStockpiledResourceRequirements(city.state)
+    /** Unciv Online, pack 7: what a unit takes from the reserve of strategic resources when built here */
+    @Readonly fun getReserveCost(construction: IConstruction): Counter<String> =
+        if (construction is BaseUnit) com.unciv.online.ResourceReserve.getUnitCost(construction, city.state) else Counter()
     @Readonly fun getConstructionProductionCost(construction: INonPerpetualConstruction): Int =
         construction.getProductionCost(city.civ, city)
     @Readonly fun getUnitDescription(unit: BaseUnit): String = unit.getDescription(city)
