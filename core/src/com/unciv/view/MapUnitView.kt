@@ -333,6 +333,8 @@ class MapUnitView internal constructor(
     @Readonly fun getSovietStatusLines(): List<String> = com.unciv.online.SovietUnits.getStatusLines(unit)
     /** Unciv Online (pack 4): hidden with the ambush bonus, or revealed - the Plastuns */
     @Readonly fun getStealthStatusLines(): List<String> = com.unciv.online.Plastuns.getStatusLines(unit)
+    /** Unciv Online (stage 9): poison and frost - see [com.unciv.online.UndeadUnits.getStatusLines] */
+    @Readonly fun getUndeadStatusLines(): List<String> = com.unciv.online.UndeadUnits.getStatusLines(unit)
     /** Why this unit cannot attack [target] now because of the pack 5 uniques (crew, moved, too close), `null` if they allow it */
     @Readonly fun getSovietCannotAttackReason(target: TileView): String? {
         com.unciv.online.SovietUnits.getCannotAttackReason(unit)?.let { return it }

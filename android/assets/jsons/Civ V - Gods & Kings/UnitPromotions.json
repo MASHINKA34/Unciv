@@ -789,5 +789,13 @@
 	{	// Unciv Online, pack 4: the Plastuns after an attack - visible to everyone (Plastuns)
 		"name": "Revealed",
 		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
+	},
+	{	// Unciv Online, stage 9: hit by the Plague Mortar - loses HP at the start of its turns (UndeadUnits)
+		"name": "Poisoned",
+		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
+	},
+	{	// Unciv Online, stage 9: hit by the Ice Serpent - cannot move or attack on its next turn (UndeadUnits)
+		"name": "Frozen",
+		"uniques": ["Cannot move", "Cannot attack", "Not shown on world screen", "Will not be displayed in Civilopedia"]
 	}
 ]

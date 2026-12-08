@@ -29,6 +29,11 @@
         "unitNames": ["Hekar the Unbroken", "Ammu-Tasset", "Neferkas", "Sut-Arren", "Ilmenet", "Kharu the Patient", "Ostrakar", "Teneb-Ra", "Vashet", "Meru-Kal"]
     },
     {
+        // Unciv Online, stage 9: the Undead (fictional names)
+        "name": "Death Knight",
+        "unitNames": ["Hallorn the Hollow", "Vael Graveborn", "Orsik Coldmantle", "Ysolde the Pale", "Kaldrek Ironshroud", "Merrow of the Barrows", "Tharn Wintermourn", "Ceyra Ashveil", "Bramm the Unburied", "Odric Nightfall"]
+    },
+    {
         "name": "Khan",
         "unitNames": ["Batu", "Berke", "Genghis", "Guyuk", "Hulegu", "Kublai", "Mongke", "Mongke Temur", "Ogedei", "Temur Khagan"]
     },

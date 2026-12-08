@@ -80,8 +80,11 @@ object Plastuns {
     fun getStatusLines(unit: MapUnit): List<String> {
         if (getRevealTurns(unit) == null) return emptyList()
         val revealed = unit.getStatus(REVEALED)
-        return if (revealed != null) listOf("Revealed: hidden again in [${revealed.turnsLeft}] turns")
-            else listOf("Hidden: ambush [+${getAmbushBonus(unit)}]% damage")
+        if (revealed != null) return listOf("Revealed: hidden again in [${revealed.turnsLeft}] turns")
+        // Unciv Online, stage 9: the Crypt Spider hides only after holding its position, the Ghost Ship has no ambush bonus
+        if (!unit.hasUnique(UniqueType.InvisibleToNonAdjacent)) return listOf("Not hidden: hides after holding its position for a whole turn")
+        val ambush = getAmbushBonus(unit)
+        return listOf(if (ambush > 0) "Hidden: ambush [+$ambush]% damage" else "Hidden from enemies that are not adjacent")
     }
 
     // endregion

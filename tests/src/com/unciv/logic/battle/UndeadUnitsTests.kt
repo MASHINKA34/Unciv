@@ -1,0 +1,312 @@
+package com.unciv.logic.battle
+
+import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.diplomacy.DeclareWarReason
+import com.unciv.logic.civilization.diplomacy.WarType
+import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.mapunit.UnitTurnManager
+import com.unciv.logic.map.tile.Tile
+import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.AreaStrikes
+import com.unciv.online.HealingBlocks
+import com.unciv.online.Packs
+import com.unciv.online.Plastuns
+import com.unciv.online.UndeadUnits
+import com.unciv.testing.BaseTestRunner
+import com.unciv.testing.RedirectOutput
+import com.unciv.testing.RedirectPolicy
+import com.unciv.testing.TestGame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.random.Random
+
+/**
+ * Unciv Online, stage 9: the units of the Undead - their numbers, the plague of the Plague Cart and the Plague Mortar, the poison,
+ * the frost of the Ice Serpent, the stench of the Abomination, the aura of the Death Knight, the stealth of the Crypt Spider and
+ * the Ghost Ship. Output is shown to check the log lines.
+ */
+@RunWith(BaseTestRunner::class)
+@RedirectOutput(RedirectPolicy.Show)
+class UndeadUnitsTests {
+    private val game = TestGame()
+    private lateinit var undead: Civilization
+    private lateinit var enemy: Civilization
+
+    @Before
+    fun setUp() {
+        game.makeHexagonalMap(10)
+        game.setSpeed("Standard")
+        undead = game.addCiv(game.ruleset.nations["Undead"]!!, isPlayer = true)
+        enemy = game.addCiv(isPlayer = true)
+        // A separate current player: meeting civs as the current player touches the game settings (not set up in tests)
+        val currentPlayer = game.addCiv()
+        game.gameInfo.currentPlayerCiv = currentPlayer
+        game.gameInfo.currentPlayer = currentPlayer.civID
+        undead.getDiplomacyManagerOrMeet(enemy).declareWar(DeclareWarReason(WarType.DirectWar))
+    }
+
+    private fun tile(x: Int, y: Int): Tile = game.getTile(x, y)
+    private fun unit(name: String, civ: Civilization, x: Int, y: Int): MapUnit = game.addUnit(name, civ, tile(x, y))
+    private fun unit(name: String, civ: Civilization, at: Tile): MapUnit = game.addUnit(name, civ, at)
+    private fun startTurn(unit: MapUnit) = UnitTurnManager(unit).startTurn()
+    private fun endTurn(unit: MapUnit) = UnitTurnManager(unit).endTurn()
+
+    /** A random source whose every roll of 0 until 100 is [roll] */
+    private fun fixedRoll(roll: Int) = object : Random() {
+        override fun nextBits(bitCount: Int): Int = 0
+        override fun nextInt(until: Int): Int = roll
+    }
+
+    // region The units
+
+    private class Expected(val name: String, val replaces: String?, val strength: Int, val ranged: Int, val range: Int, val cost: Int,
+                           val resource: String?)
+
+    @Test
+    fun `the units of the Undead have the numbers of the TZ and replace the stock units`() {
+        val expected = listOf(
+            Expected("Ghoul", "Warrior", 8, 0, 2, 40, null),
+            Expected("Crypt Spider", "Archer", 5, 7, 2, 40, null),
+            Expected("Plague Cart", "Catapult", 7, 8, 2, 75, null),
+            Expected("Abomination", "Longswordsman", 22, 0, 2, 120, "Iron"),
+            Expected("Gargoyle", "Knight", 21, 0, 2, 120, "Horses"),
+            Expected("Bone Golem", "Rifleman", 36, 0, 2, 225, null),
+            Expected("Plague Mortar", "Artillery", 21, 31, 4, 320, null),
+            Expected("Ghost Ship", "Destroyer", 55, 0, 2, 375, null),
+            Expected("Ice Serpent", "Bomber", 65, 65, 10, 375, "Oil"),
+            Expected("Bone Colossus", "Modern Armor", 108, 0, 2, 425, "Aluminum"),
+            Expected("Reaper", "Giant Death Robot", 160, 0, 2, 425, "Uranium"),
+            Expected("Death Knight", "Great General", 0, 0, 2, -1, null),
+        )
+        for (e in expected) {
+            val baseUnit = game.ruleset.units[e.name]!!
+            assertEquals(e.name, "Undead", baseUnit.uniqueTo)
+            assertEquals(e.name, e.replaces, baseUnit.replaces)
+            assertEquals(e.name, e.strength, baseUnit.strength)
+            assertEquals(e.name, e.ranged, baseUnit.rangedStrength)
+            assertEquals(e.name, e.range, baseUnit.range)
+            if (e.cost > 0) assertEquals(e.name, e.cost, baseUnit.cost)
+            assertEquals(e.name, e.resource, baseUnit.requiredResource)
+            if (e.replaces != null) {
+                val replaced = game.ruleset.units[e.replaces]!!
+                assertEquals("${e.name} upgrades like ${e.replaces}", replaced.upgradesTo, baseUnit.upgradesTo)
+                assertEquals("${e.name} needs the technology of ${e.replaces}", replaced.requiredTech, baseUnit.requiredTech)
+                assertEquals("${e.name} is a unit of the type of ${e.replaces}", replaced.unitType, baseUnit.unitType)
+                assertEquals("the Undead build ${e.name} instead of ${e.replaces}", e.name, undead.getEquivalentUnit(e.replaces).name)
+                assertEquals("other civilizations keep ${e.replaces}", e.replaces, enemy.getEquivalentUnit(e.replaces).name)
+            }
+        }
+        assertTrue(game.ruleset.units["Gargoyle"]!!.hasUnique(UniqueType.IgnoresTerrainCost))
+        assertTrue(game.ruleset.units["Ghoul"]!!.hasUnique(UniqueType.HealsAfterKilling))
+        assertNotNull("the Death Knight has its own names", game.ruleset.unitNameGroups["Death Knight"])
+    }
+
+    // endregion
+    // region Plague and poison
+
+    @Test
+    fun `a unit hit by the Plague Cart does not heal at the end of its next turn`() {
+        val cart = unit("Plague Cart", undead, 0, 0)
+        val victim = unit("Warrior", enemy, 2, 0)
+        Battle.attack(MapUnitCombatant(cart), MapUnitCombatant(victim))
+        val hurt = victim.health
+        assertTrue(hurt in 1..99)
+        assertEquals(0f, HealingBlocks.healingFactor(victim))
+
+        startTurn(victim)
+        endTurn(victim)
+        assertEquals("no healing on its next turn", hurt, victim.health)
+
+        startTurn(victim)
+        assertFalse(victim.hasStatus(HealingBlocks.NO_HEALING))
+        endTurn(victim)
+        assertTrue("it heals again on the turn after", victim.health > hurt)
+    }
+
+    @Test
+    fun `the Plague Mortar strikes its zone and poisons every unit hit for 2 turns, not below 1 HP`() {
+        val mortar = unit("Plague Mortar", undead, 0, 0)
+        val target = tile(0, 0).getTilesAtDistance(3).first()
+        val zone = AreaStrikes.getZone(mortar.getTile(), target)
+        val defender = unit("Rifleman", enemy, zone[0])
+        val second = unit("Rifleman", enemy, zone[1])
+        val own = unit("Ghoul", undead, zone[2])
+
+        Battle.attack(MapUnitCombatant(mortar), MapUnitCombatant(defender))
+
+        assertTrue(defender.health < 100)
+        assertTrue("the zone strike hits the second unit", second.health < 100)
+        assertEquals("own units are not hit", 100, own.health)
+        assertFalse(own.hasStatus(UndeadUnits.POISONED))
+        for (victim in listOf(defender, second)) {
+            assertTrue(victim.hasStatus(UndeadUnits.POISONED))
+            assertEquals(10, victim.poisonPerTurn)
+            assertEquals(0f, HealingBlocks.healingFactor(victim))
+        }
+
+        second.health = 15
+        val before = defender.health
+        startTurn(defender); startTurn(second)
+        assertEquals("poison on the first turn", before - 10, defender.health)
+        assertEquals(5, second.health)
+        endTurn(defender); endTurn(second)
+        assertEquals("no healing on the first turn", before - 10, defender.health)
+
+        startTurn(defender); startTurn(second)
+        assertEquals("poison on the second turn", before - 20, defender.health)
+        assertEquals("not below 1 HP", 1, second.health)
+        assertFalse(defender.hasStatus(UndeadUnits.POISONED))
+        endTurn(defender)
+        assertEquals("no healing on the second turn", before - 20, defender.health)
+
+        startTurn(defender)
+        assertEquals("the poison is over", before - 20, defender.health)
+        assertEquals(0, defender.poisonPerTurn)
+    }
+
+    @Test
+    fun `poison hits every member of a pack`() {
+        val front = unit("Warrior", enemy, 3, 0)
+        // A pack of the enemy is not possible without the unique - build it directly
+        front.packMembers.add(com.unciv.online.PackMember().apply { id = 9001; health = 80 })
+        front.packMembers.add(com.unciv.online.PackMember().apply { id = 9002; health = 5 })
+        UndeadUnits.afterStrike(MapUnitCombatant(unit("Plague Mortar", undead, 0, 0)), MapUnitCombatant(front))
+        startTurn(front)
+        assertEquals(90, front.health)
+        assertEquals(listOf(70, 1), front.packMembers.map { it.health })
+        assertEquals(3, Packs.getSize(front))
+    }
+
+    // endregion
+    // region Frost
+
+    @Test
+    fun `a unit frozen by the Ice Serpent cannot move or attack on its next turn only`() {
+        game.addCity(undead, tile(0, 0)) // an air unit needs a base
+        val serpent = unit("Ice Serpent", undead, 0, 0)
+        val victim = unit("Swordsman", enemy, 3, 0)
+        UndeadUnits.afterStrike(MapUnitCombatant(serpent), MapUnitCombatant(victim), fixedRoll(49))
+        assertTrue(victim.hasStatus(UndeadUnits.FROZEN))
+        assertTrue(UndeadUnits.getStatusLines(victim).contains("Frozen: cannot move or attack on its next turn"))
+        assertTrue(enemy.notifications.any { it.text == "An enemy [Ice Serpent] froze our [Swordsman]: it cannot move or attack on its next turn" })
+        assertTrue(undead.notifications.any { it.text == "Our [Ice Serpent] froze an enemy [Swordsman]: it cannot move or attack on its next turn" })
+
+        startTurn(victim)
+        assertEquals(0f, victim.currentMovement)
+        assertTrue(victim.cache.cannotMove)
+        assertFalse(victim.canAttack())
+        assertTrue(UndeadUnits.getStatusLines(victim).contains("Frozen: cannot move or attack this turn"))
+        endTurn(victim)
+
+        startTurn(victim)
+        assertFalse(victim.hasStatus(UndeadUnits.FROZEN))
+        assertEquals(victim.getMaxMovement().toFloat(), victim.currentMovement)
+        assertFalse(victim.cache.cannotMove)
+        assertTrue(victim.canAttack())
+    }
+
+    @Test
+    fun `the frost has a 50 percent chance and does not touch cities`() {
+        game.addCity(undead, tile(0, 0)) // an air unit needs a base
+        val serpent = unit("Ice Serpent", undead, 0, 0)
+        val victim = unit("Swordsman", enemy, 3, 0)
+        UndeadUnits.afterStrike(MapUnitCombatant(serpent), MapUnitCombatant(victim), fixedRoll(50))
+        assertFalse(victim.hasStatus(UndeadUnits.FROZEN))
+        val city = game.addCity(enemy, tile(5, 0))
+        UndeadUnits.afterStrike(MapUnitCombatant(serpent), CityCombatant(city), fixedRoll(0))
+        assertTrue(undead.notifications.none { it.text.contains("froze") })
+    }
+
+    // endregion
+    // region Stench
+
+    @Test
+    fun `enemy units ending their turn next to an Abomination lose 5 HP, not below 1, without stacking`() {
+        unit("Abomination", undead, 0, 0)
+        unit("Abomination", undead, 2, 0)
+        val between = unit("Swordsman", enemy, 1, 0)
+        val far = unit("Swordsman", enemy, 5, 0)
+        val own = unit("Ghoul", undead, 0, 1)
+        endTurn(between); endTurn(far); endTurn(own)
+        assertEquals("two Abominations around count once", 95, between.health)
+        assertEquals(100, far.health)
+        assertEquals("own units do not suffer", 100, own.health)
+        assertTrue(enemy.notifications.any { it.text == "Our [Swordsman] lost [5] HP to the stench of an enemy [Abomination]" })
+
+        between.health = 3
+        UndeadUnits.stench(between)
+        assertEquals(1, between.health)
+        UndeadUnits.stench(between)
+        assertEquals(1, between.health)
+    }
+
+    @Test
+    fun `there is no stench in peace`() {
+        val third = game.addCiv(isPlayer = true)
+        undead.getDiplomacyManagerOrMeet(third)
+        unit("Abomination", undead, 0, 0)
+        val neighbor = unit("Swordsman", third, 1, 0)
+        UndeadUnits.stench(neighbor)
+        assertEquals(100, neighbor.health)
+    }
+
+    // endregion
+    // region The Death Knight
+
+    @Test
+    fun `own military units starting their turn next to a Death Knight get 1 more movement`() {
+        unit("Death Knight", undead, 0, 0)
+        val near = unit("Ghoul", undead, 1, 0)
+        val onTile = unit("Ghoul", undead, 0, 0)
+        val far = unit("Ghoul", undead, 4, 0)
+        val enemyNear = unit("Swordsman", enemy, 0, 1)
+        for (u in listOf(near, onTile, far, enemyNear)) startTurn(u)
+        assertEquals(3f, near.currentMovement)
+        assertEquals("the unit on its tile too", 3f, onTile.currentMovement)
+        assertEquals(2f, far.currentMovement)
+        assertEquals("enemies get nothing", 2f, enemyNear.currentMovement)
+        assertEquals("the Death Knight is the Great General of the Undead", "Death Knight", undead.getEquivalentUnit("Great General").name)
+        assertEquals(10, game.ruleset.units["Death Knight"]!!.getMatchingUniques(UniqueType.HealAdjacentUnits).single().params[0].toInt())
+    }
+
+    // endregion
+    // region Stealth
+
+    @Test
+    fun `the Crypt Spider hides only after holding its position for a whole turn and an attack reveals it`() {
+        val spider = unit("Crypt Spider", undead, 0, 0)
+        unit("Swordsman", enemy, 4, 0)
+        assertFalse("just placed - not hidden", spider.hasActiveInvisibilityUnique(enemy))
+        assertEquals(listOf("Not hidden: hides after holding its position for a whole turn"), Plastuns.getStatusLines(spider))
+
+        endTurn(spider)
+        startTurn(spider)
+        assertTrue("held its position - hidden", spider.hasActiveInvisibilityUnique(enemy))
+        assertEquals(listOf("Hidden from enemies that are not adjacent"), Plastuns.getStatusLines(spider))
+
+        val target = unit("Swordsman", enemy, 2, 0)
+        Battle.attack(MapUnitCombatant(spider), MapUnitCombatant(target))
+        assertTrue(spider.hasStatus(Plastuns.REVEALED))
+        assertFalse("revealed after attacking", spider.hasActiveInvisibilityUnique(enemy))
+    }
+
+    @Test
+    fun `the Ghost Ship is invisible to units that are not adjacent`() {
+        val ocean = tile(0, 0)
+        for (t in ocean.getTilesInDistance(4)) { t.baseTerrain = "Ocean"; t.setTransients() }
+        val ship = unit("Ghost Ship", undead, ocean)
+        unit("Destroyer", enemy, tile(3, 0))
+        assertTrue(ship.hasActiveInvisibilityUnique(enemy))
+        unit("Destroyer", enemy, tile(1, 0))
+        assertFalse("an adjacent enemy sees it", ship.hasActiveInvisibilityUnique(enemy))
+        assertNull(game.ruleset.units["Ghost Ship"]!!.upgradesTo)
+    }
+
+    // endregion
+}

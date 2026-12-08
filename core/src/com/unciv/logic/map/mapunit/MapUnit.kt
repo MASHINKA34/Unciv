@@ -114,6 +114,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Unciv Online (stage 9): the last turn this unit took part in a merge or a split of a pack - see [com.unciv.online.Packs] */
     var packLockTurn: Int = -1
 
+    /** Unciv Online (stage 9): HP lost at the start of each turn while the status "Poisoned" lasts - see [com.unciv.online.UndeadUnits] */
+    var poisonPerTurn: Int = 0
+
     var religion: String? = null
     var religiousStrengthLost = 0
 
@@ -264,6 +267,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.fallenComrades = fallenComrades
         toReturn.packMembers = ArrayList(packMembers.map { it.clone(toReturn) })
         toReturn.packLockTurn = packLockTurn
+        toReturn.poisonPerTurn = poisonPerTurn
         toReturn.religion = religion
         toReturn.religiousStrengthLost = religiousStrengthLost
         toReturn.movementMemories = movementMemories.copy()

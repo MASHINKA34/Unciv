@@ -68,6 +68,7 @@ class UnitTurnManager(val unit: MapUnit) {
         }
 
         doCitadelDamage()
+        com.unciv.online.UndeadUnits.stench(unit) // Unciv Online, stage 9: the stench of an Abomination next to an enemy unit
         doTerrainDamage()
         com.unciv.online.SovietUnits.endTurn(unit) // Unciv Online, pack 5: the position of the ZiS-3
 
@@ -201,6 +202,7 @@ class UnitTurnManager(val unit: MapUnit) {
         ProductionWorkers.checkAtTurnStart(unit)
         com.unciv.online.Mines.startTurn(unit) // Unciv Online, stage 6: sappers restock in own cities
         com.unciv.online.SovietUnits.startTurn(unit) // Unciv Online, pack 5: the grenade of the Guards recharges in own territory
+        com.unciv.online.UndeadUnits.startTurn(unit) // Unciv Online, stage 9: poison, frost, the aura of the Death Knight
 
         unit.addMovementMemory()
         unit.attacksSinceTurnStart.clear()

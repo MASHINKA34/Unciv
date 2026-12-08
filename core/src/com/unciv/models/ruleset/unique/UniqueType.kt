@@ -647,6 +647,24 @@ enum class UniqueType(
     CannotJoinPacks("Cannot join packs", UniqueTarget.Unit),
     /** Unciv Online (stage 9): see [com.unciv.online.Packs.getSupplyUsed] */
     NoUnitSupply("Does not count against the unit supply", UniqueTarget.Unit),
+    /** Unciv Online (stage 9): see [com.unciv.online.UndeadUnits.afterStrike] */
+    BlocksHealingOnHit("Units it hits cannot heal for [positiveAmount] turns", UniqueTarget.Unit,
+        docDescription = "Every enemy unit hit by its attacks (also by its zone strikes) and still alive does not heal at the end of its next turns."),
+    /** Unciv Online (stage 9): see [com.unciv.online.UndeadUnits.afterStrike] */
+    PoisonsOnHit("Units it hits lose [positiveAmount] HP at the start of each of their next [positiveAmount] turns, not below 1 HP", UniqueTarget.Unit,
+        docDescription = "Every enemy unit hit by its attacks (also by its zone strikes) and still alive gets the status \"Poisoned\". " +
+            "In a pack every member loses the HP."),
+    /** Unciv Online (stage 9): see [com.unciv.online.UndeadUnits.afterStrike] */
+    FreezesOnHit("[positiveAmount]% chance that a unit it hits cannot move or attack on its next turn", UniqueTarget.Unit,
+        docDescription = "Rolled for every enemy unit (not a city) hit by its attacks and still alive: on success the unit gets the status \"Frozen\"."),
+    /** Unciv Online (stage 9): see [com.unciv.online.UndeadUnits.stench] */
+    Stench("Enemy units ending their turn next to it lose [positiveAmount] HP, not below 1 HP", UniqueTarget.Unit,
+        docDescription = "Units of civilizations at war with its owner on an adjacent tile lose the HP at the end of their turn. " +
+            "Several such units around do not add up: the largest amount counts. In a pack every member loses the HP."),
+    /** Unciv Online (stage 9): see [com.unciv.online.UndeadUnits.startTurn] */
+    MovementForAdjacentUnits("Adjacent own [mapUnitFilter] units get [positiveAmount] extra Movement at the start of their turn", UniqueTarget.Unit,
+        docDescription = "Own units matching the filter that start their turn on its tile or an adjacent one get the extra movement for that turn. " +
+            "Several such units around do not add up: the largest amount counts."),
     // endregion
 
     // Missiles
