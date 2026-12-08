@@ -3,6 +3,7 @@ package com.unciv.online
 import com.unciv.Constants
 import com.unciv.logic.IsPartOfGameInfoSerialization
 import com.unciv.logic.battle.Battle
+import com.unciv.logic.battle.BattleConstants
 import com.unciv.logic.battle.BattleDamage
 import com.unciv.logic.battle.ICombatant
 import com.unciv.logic.battle.MapUnitCombatant
@@ -23,6 +24,7 @@ import com.unciv.ui.components.fonts.Fonts
 import com.unciv.utils.Log
 import yairm210.purity.annotations.LocalState
 import yairm210.purity.annotations.Readonly
+import kotlin.math.roundToInt
 
 /**
  * Unciv Online (stage 9): a member of a pack other than the one in front - what differs between identical units.
@@ -539,6 +541,164 @@ object Packs {
         if (attackerCiv != null && attackerCiv != unit.civ)
             attackerCiv.addNotification("An enemy pack of [${unit.name}] lost a unit, [$left] left",
                 MapUnitAction(unit), NotificationCategory.War, unit.name, NotificationIcon.Death)
+    }
+
+    // endregion
+    // region Battle preview
+
+    /**
+     * What a battle with a pack would do ([getBattlePreview]): each side as a whole and the strikes of the attacking pack,
+     * from the best and the worst roll for the attacker.
+     */
+    class BattlePreview(val attacker: SidePreview, val defender: SidePreview, val minStrikes: Int, val maxStrikes: Int)
+
+    /** One side of a [BattlePreview]: [health] of all its units now (at most [maxHealth]), what is left after the battle; units now and left */
+    class SidePreview(val isPack: Boolean, val health: Int, val maxHealth: Int, val minRemaining: Int, val maxRemaining: Int,
+                      val units: Int, val minUnitsLeft: Int, val maxUnitsLeft: Int)
+
+    /**
+     * The battle preview when a pack attacks or is attacked (before 2026-12-08 the preview showed one strike of the front only):
+     * the battle of [attack] is played out on copies of the units, once with the most damage to the defender and the least to the
+     * attacker and once the other way round. The attacking pack strikes with every member that can attack, healthiest first, until
+     * the target is gone; a defending pack defends with its healthiest member, the next one takes over when it falls; an area attack
+     * hits every member; a city stops at 1 HP. Like the preview of one unit, both sides take the whole damage of every strike.
+     * @return `null` when neither side is a pack (the usual preview), or the target is a civilian
+     */
+    @Readonly @Suppress("purity") // plays the battle on copies of the units (makeProbe) and its own maps: nothing on the map changes
+    fun getBattlePreview(attacker: ICombatant, defender: ICombatant, tileToAttackFrom: Tile): BattlePreview? {
+        val attackerUnit = if (attacker is MapUnitCombatant && attacker !is ShellCombatant) attacker.unit else null
+        val defenderUnit = (defender as? MapUnitCombatant)?.unit
+        val attackerIsPack = attackerUnit != null && isPack(attackerUnit)
+        val defenderIsPack = defenderUnit != null && isPack(defenderUnit)
+        if (!attackerIsPack && !defenderIsPack) return null
+        if (defenderUnit != null && defenderUnit.isCivilian()) return null
+        val best = simulate(attacker, attackerUnit, defender, defenderUnit, tileToAttackFrom, 1f, 0f)
+        val worst = simulate(attacker, attackerUnit, defender, defenderUnit, tileToAttackFrom, 0f, 1f)
+        val preview = BattlePreview(
+            sidePreview(attacker, attackerUnit, best.attackerHealth, worst.attackerHealth, best.attackerUnits, worst.attackerUnits),
+            sidePreview(defender, defenderUnit, best.defenderHealth, worst.defenderHealth, best.defenderUnits, worst.defenderUnits),
+            minOf(best.strikes, worst.strikes), maxOf(best.strikes, worst.strikes))
+        val civ = attacker.getCivInfo()
+        Log.debug(tag, "Turn %d: battle preview %s %s (%d units, %d HP) -> %s %s (%d units, %d HP) from %s: strikes %d-%d, " +
+                "attacker left %d-%d HP in %d-%d units, defender left %d-%d HP in %d-%d units",
+            civ.gameInfo.turns, civ.civID, attacker.getName(), preview.attacker.units, preview.attacker.health,
+            defender.getCivInfo().civID, defender.getName(), preview.defender.units, preview.defender.health, tileToAttackFrom.position,
+            preview.minStrikes, preview.maxStrikes, preview.attacker.minRemaining, preview.attacker.maxRemaining,
+            preview.attacker.minUnitsLeft, preview.attacker.maxUnitsLeft, preview.defender.minRemaining, preview.defender.maxRemaining,
+            preview.defender.minUnitsLeft, preview.defender.maxUnitsLeft)
+        return preview
+    }
+
+    private fun sidePreview(combatant: ICombatant, unit: MapUnit?, healthA: Int, healthB: Int, unitsA: Int, unitsB: Int): SidePreview {
+        val size = if (unit == null) 1 else getSize(unit)
+        val health = if (unit == null) combatant.getHealth() else unit.health + unit.packMembers.sumOf { it.health }
+        return SidePreview(unit != null && isPack(unit), health, combatant.getMaxHealth() * size,
+            minOf(healthA, healthB), maxOf(healthA, healthB), size, minOf(unitsA, unitsB), maxOf(unitsA, unitsB))
+    }
+
+    /** One side of a simulated battle: health of every unit by id (the front first); copies of the units of a pack for the damage */
+    private class SimSide(val combatant: ICombatant, val unit: MapUnit?) {
+        val isPack = unit != null && isPack(unit)
+        /** id -> health; a city has one entry */
+        val health = LinkedHashMap<Int, Int>()
+        private val probes = HashMap<Int, MapUnitCombatant>()
+
+        init {
+            if (unit == null) health[0] = combatant.getHealth()
+            else {
+                health[unit.id] = unit.health
+                for (member in unit.packMembers) health[member.id] = member.health
+            }
+        }
+
+        fun firstId(): Int = health.keys.first()
+
+        /** The combatant that strikes or is struck as the unit [id] with its health so far: a copy for a pack, the unit itself otherwise */
+        fun combatantFor(id: Int): ICombatant {
+            if (!isPack) return combatant
+            val probe = probes.getOrPut(id) { MapUnitCombatant(makeProbe(unit!!, id)) }
+            probe.unit.health = health[id]!!
+            return probe
+        }
+    }
+
+    private class SimResult(val attackerHealth: Int, val attackerUnits: Int, val defenderHealth: Int, val defenderUnits: Int, val strikes: Int)
+
+    /** Plays out the battle of [attack] on the healths of [SimSide]; the randomness is that of [BattleDamage.calculateDamageToDefender] */
+    private fun simulate(attacker: ICombatant, attackerUnit: MapUnit?, defender: ICombatant, defenderUnit: MapUnit?,
+                         tileToAttackFrom: Tile, defenderRandomness: Float, attackerRandomness: Float): SimResult {
+        val att = SimSide(attacker, attackerUnit)
+        val def = SimSide(defender, defenderUnit)
+        var defenderFront = def.firstId()
+        var strikes = 0
+        for (strikerId in getStrikeOrder(att, attackerUnit)) {
+            if (def.isPack) { // the healthiest member defends
+                val healthiest = def.health.entries.filter { it.key != defenderFront }.maxByOrNull { it.value }
+                if (healthiest != null && healthiest.value > def.health[defenderFront]!!) defenderFront = healthiest.key
+            }
+            val striker = att.combatantFor(strikerId)
+            val target = def.combatantFor(defenderFront)
+            val toDefender = BattleDamage.calculateDamageToDefender(striker, target, tileToAttackFrom, defenderRandomness)
+            var toAttacker = BattleDamage.calculateDamageToAttacker(striker, target, tileToAttackFrom, attackerRandomness)
+            if (!def.isPack && defenderUnit != null)
+                toAttacker = rescaleForHealth(toAttacker, defenderUnit, def.health[defenderFront]!!)
+            strikes++
+
+            if (def.isPack && isAreaAttack(striker))
+                for (id in def.health.keys.toList()) {
+                    if (id == defenderFront) continue
+                    val left = def.health[id]!! - toDefender
+                    if (left <= 0) def.health.remove(id) else def.health[id] = left
+                }
+            val targetLeft = def.health[defenderFront]!! - toDefender
+            val strikerLeft = att.health[strikerId]!! - toAttacker
+            if (strikerLeft <= 0) att.health.remove(strikerId) else att.health[strikerId] = strikerLeft
+
+            if (defender.isCity()) {
+                def.health[defenderFront] = maxOf(1, targetLeft)
+                if (targetLeft <= 1) break // defeated: taken by a melee attacker, nothing more to strike for a ranged one
+            } else if (targetLeft <= 0) {
+                def.health.remove(defenderFront)
+                if (def.health.isEmpty()) break // the last unit fell
+                defenderFront = def.health.entries.maxBy { it.value }.key
+            } else def.health[defenderFront] = targetLeft
+            if (att.health.isEmpty()) break
+        }
+        return SimResult(att.health.values.sum(), att.health.size, def.health.values.sum(), def.health.size, strikes)
+    }
+
+    /**
+     * The order the units of the attacking side strike in ([pickNextStriker]): every unit of a pack that can still attack,
+     * healthiest first, the front first on a tie; when none can (the preview of a pack that already attacked), every unit.
+     */
+    private fun getStrikeOrder(side: SimSide, unit: MapUnit?): List<Int> {
+        if (unit == null || !side.isPack) return listOf(side.firstId())
+        val maxAttacks = unit.maxAttacksPerTurn()
+        val attacks = HashMap<Int, Int>()
+        attacks[unit.id] = unit.attacksThisTurn
+        for (member in unit.packMembers) attacks[member.id] = member.attacksThisTurn
+        val alive = side.health.entries.filter { it.value > 0 }
+        val ready = alive.filter { attacks[it.key]!! < maxAttacks }.ifEmpty { alive }
+        return ready.sortedByDescending { it.value }.map { it.key } // a stable sort: the front stays first on a tie
+    }
+
+    /** What a lone unit at [health] deals back instead of at its health on the map: each 3 HP lost is 1% less, as in [BattleDamage] */
+    private fun rescaleForHealth(damage: Int, unit: MapUnit, health: Int): Int {
+        if (health == unit.health || unit.hasUnique(UniqueType.NoDamagePenaltyWoundedUnits, checkCivInfoUniques = true)) return damage
+        fun ratio(hp: Int) = 1 - (100 - hp) / BattleConstants.DAMAGE_REDUCTION_WOUNDED_UNIT_RATIO_PERCENTAGE
+        return (damage * ratio(health) / ratio(unit.health)).roundToInt()
+    }
+
+    /** A copy of [unit] with the unit [id] of its pack in front, on the same tile: the unit on the map is not touched */
+    private fun makeProbe(unit: MapUnit, id: Int): MapUnit {
+        val probe = unit.clone()
+        probe.currentTile = unit.getTile()
+        probe.promotions.setTransients(probe)
+        setTransients(probe)
+        for (status in probe.statusMap.values) status.setTransients(probe)
+        val member = probe.packMembers.firstOrNull { it.id == id }
+        if (member != null) swapWithFront(probe, member) else probe.updateUniques()
+        return probe
     }
 
     // endregion

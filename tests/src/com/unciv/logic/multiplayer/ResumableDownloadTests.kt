@@ -1,6 +1,8 @@
 package com.unciv.logic.multiplayer
 
 import com.sun.net.httpserver.HttpServer
+import com.unciv.online.AppUpdater
+import com.unciv.online.OnlineServer
 import com.unciv.online.ResumableDownload
 import com.unciv.online.shared.OnlineUpdateRules
 import com.unciv.testing.BaseTestRunner
@@ -82,7 +84,8 @@ class ResumableDownloadTests {
         folder.deleteRecursively()
     }
 
-    private fun download(maxAttempts: Int = 6, isCancelled: () -> Boolean = { false }): ResumableDownload.Stats =
+    /** [pauseStepMs]: by default a pause is one sleep, so [sleeps] lists the pauses */
+    private fun downloader(maxAttempts: Int = 6, pauseStepMs: Long = Long.MAX_VALUE) =
         ResumableDownload(
             url = "http://127.0.0.1:${server.address.port}/update/android/apk",
             headers = mapOf("X-Test" to "1"),
@@ -93,8 +96,13 @@ class ResumableDownloadTests {
             readTimeoutMs = 5_000,
             maxAttempts = maxAttempts,
             retryDelayMs = 3_000,
+            maxRetryDelayMs = 20_000,
+            pauseStepMs = pauseStepMs,
             sleep = { sleeps += it },
-        ).run(onProgress = { _, _ -> }, isCancelled = isCancelled)
+        )
+
+    private fun download(maxAttempts: Int = 6, isCancelled: () -> Boolean = { false }, pauseStepMs: Long = Long.MAX_VALUE): ResumableDownload.Stats =
+        downloader(maxAttempts, pauseStepMs).run(onProgress = { _, _ -> }, isCancelled = isCancelled)
 
     private fun assertPartIsTheWholeFile() {
         assertEquals(content.size.toLong(), part.length())
@@ -120,7 +128,48 @@ class ResumableDownloadTests {
         assertEquals(listOf("", "bytes=50000-", "bytes=120000-"), ranges)
         assertEquals(3, stats.attempts)
         assertEquals(0, stats.restarts)
-        assertEquals(listOf(3_000L, 3_000L), sleeps)
+        assertEquals("the second pause is twice as long", listOf(3_000L, 6_000L), sleeps)
+    }
+
+    @Test
+    fun `the pauses grow to about a minute in all`() {
+        cuts += listOf(10_000, 10_000, 10_000, 10_000, 10_000)
+        val stats = download()
+        assertPartIsTheWholeFile()
+        assertEquals(6, stats.attempts)
+        assertEquals(listOf(3_000L, 6_000L, 12_000L, 20_000L, 20_000L), sleeps)
+        assertEquals(61_000L, sleeps.sum())
+        val defaults = ResumableDownload("http://127.0.0.1/", emptyMap(), part, 1, "defaults")
+        assertEquals(listOf(3_000L, 6_000L, 12_000L, 20_000L, 20_000L), (1..5).map { defaults.getRetryDelay(it) })
+    }
+
+    @Test
+    fun `cancelling during a pause stops at once and keeps the bytes`() {
+        cuts += 10_000
+        try {
+            download(isCancelled = { sleeps.isNotEmpty() }, pauseStepMs = 500)
+            fail("the download should have been cancelled")
+        } catch (ex: ResumableDownload.Cancelled) {
+            assertEquals(10_000L, ex.bytesKept)
+        }
+        assertEquals("one step of the pause, not the whole pause", listOf(500L), sleeps)
+        assertEquals(1, ranges.size)
+    }
+
+    @Test
+    fun `no answer at all is retried with pauses and shown as no connection`() {
+        server.stop(0)
+        try {
+            download(maxAttempts = 3)
+            fail("the download should have given up")
+        } catch (ex: ResumableDownload.HttpFailure) {
+            assertEquals(null, ex.code)
+            assertEquals(AppUpdater.NO_CONNECTION_MESSAGE, AppUpdater.getDownloadFailureReason(ex.code))
+        }
+        assertEquals(listOf(3_000L, 6_000L), sleeps)
+        assertEquals(OnlineServer.SERVER_OFFLINE_MESSAGE, AppUpdater.getDownloadFailureReason(502))
+        assertEquals("no update is published on the server", AppUpdater.getDownloadFailureReason(404))
+        assertEquals("the server answered [500]", AppUpdater.getDownloadFailureReason(500))
     }
 
     @Test

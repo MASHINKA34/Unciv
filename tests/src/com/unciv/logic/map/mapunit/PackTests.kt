@@ -298,6 +298,102 @@ class PackTests {
         assertEquals(70, lone.health)
     }
 
+    /** What tells one pack from another for the "nothing changed" checks of the battle preview */
+    private fun snapshot(unit: MapUnit): String = "id ${unit.id} ${unit.health}hp xp ${unit.promotions.XP} " +
+        "attacks ${unit.attacksThisTurn} movement ${unit.currentMovement}; " + unit.packMembers.joinToString("; ") { it.describe() }
+
+    @Test
+    fun `the battle preview of an attacking pack shows every strike and changes nothing`() {
+        declareWar()
+        val archers = pack("Archer", 3, 0, 0)
+        val target = unit("Spearman", 2, 0, other)
+        val before = snapshot(archers)
+        val promotionsBefore = archers.promotions
+
+        val preview = Packs.getBattlePreview(MapUnitCombatant(archers), MapUnitCombatant(target), archers.getTile())!!
+
+        assertEquals("nothing changed on the map", before, snapshot(archers))
+        assertTrue(promotionsBefore === archers.promotions)
+        assertEquals(100, target.health)
+        assertEquals(3, preview.minStrikes)
+        assertEquals(3, preview.maxStrikes)
+        assertTrue(preview.attacker.isPack)
+        assertEquals(300, preview.attacker.health)
+        assertEquals(300, preview.attacker.maxHealth)
+        assertEquals("ranged strikes take nothing back", 300, preview.attacker.minRemaining)
+        val maxStrike = BattleDamage.calculateDamageToDefender(MapUnitCombatant(archers), MapUnitCombatant(target), archers.getTile(), 1f)
+        val minStrike = BattleDamage.calculateDamageToDefender(MapUnitCombatant(archers), MapUnitCombatant(target), archers.getTile(), 0f)
+        assertEquals("three strikes of the same unit", 100 - 3 * maxStrike, preview.defender.minRemaining)
+        assertEquals(100 - 3 * minStrike, preview.defender.maxRemaining)
+
+        Battle.attack(MapUnitCombatant(archers), MapUnitCombatant(target))
+        assertTrue("the real battle (${target.health}) is within the preview ${preview.defender.minRemaining}-${preview.defender.maxRemaining}",
+            target.health in preview.defender.minRemaining..preview.defender.maxRemaining)
+    }
+
+    @Test
+    fun `the battle preview of a defending pack counts all its units and hits the healthiest`() {
+        declareWar()
+        val spearmen = pack("Spearman", 2, 0, 0)
+        spearmen.health = 30
+        spearmen.packMembers.single().health = 90
+        val before = snapshot(spearmen)
+        val attacker = unit("Archer", 2, 0, other)
+
+        val preview = Packs.getBattlePreview(MapUnitCombatant(attacker), MapUnitCombatant(spearmen), attacker.getTile())!!
+
+        assertEquals("nothing changed on the map", before, snapshot(spearmen))
+        assertFalse(preview.attacker.isPack)
+        assertEquals(1, preview.maxStrikes)
+        assertTrue(preview.defender.isPack)
+        assertEquals(120, preview.defender.health)
+        assertEquals(200, preview.defender.maxHealth)
+        assertEquals(2, preview.defender.units)
+        assertEquals("nobody falls to one arrow", 2, preview.defender.minUnitsLeft)
+        val maxStrike = BattleDamage.calculateDamageToDefender(MapUnitCombatant(attacker), MapUnitCombatant(spearmen), attacker.getTile(), 1f)
+        assertEquals(120 - maxStrike, preview.defender.minRemaining)
+    }
+
+    @Test
+    fun `the battle preview stops when the target falls`() {
+        declareWar()
+        val swordsmen = pack("Swordsman", 3, 0, 0)
+        val target = unit("Warrior", 2, 0, other)
+        target.health = 10
+
+        val preview = Packs.getBattlePreview(MapUnitCombatant(swordsmen), MapUnitCombatant(target), game.getTile(1, 0))!!
+
+        assertEquals(1, preview.minStrikes)
+        assertEquals(1, preview.maxStrikes)
+        assertFalse(preview.defender.isPack)
+        assertEquals(0, preview.defender.maxRemaining)
+        assertEquals(0, preview.defender.maxUnitsLeft)
+        assertEquals(3, preview.attacker.minUnitsLeft)
+        assertEquals(10, target.health)
+    }
+
+    @Test
+    fun `a copy of the front in the battle preview is not its own flanker`() {
+        declareWar()
+        val swordsmen = pack("Swordsman", 2, 0, 0)
+        for (member in swordsmen.packMembers) member.attacksThisTurn = 1 // only the front strikes
+        val target = unit("Spearman", 1, 0, other)
+
+        val preview = Packs.getBattlePreview(MapUnitCombatant(swordsmen), MapUnitCombatant(target), swordsmen.getTile())!!
+
+        assertEquals(1, preview.maxStrikes)
+        val maxStrike = BattleDamage.calculateDamageToDefender(MapUnitCombatant(swordsmen), MapUnitCombatant(target), swordsmen.getTile(), 1f)
+        assertEquals("the same damage as the unit itself, no flanking bonus", 100 - maxStrike, preview.defender.minRemaining)
+    }
+
+    @Test
+    fun `no battle preview of its own without a pack`() {
+        declareWar()
+        val archer = unit("Archer", 0, 0)
+        val target = unit("Spearman", 2, 0, other)
+        assertNull(Packs.getBattlePreview(MapUnitCombatant(archer), MapUnitCombatant(target), archer.getTile()))
+    }
+
     // endregion
     // region Turns, upkeep, supply, resources, upgrade
 

@@ -42,6 +42,23 @@ object AppUpdater {
     /** The download was cancelled by the player */
     class AppUpdateCancelledException : Exception("Update download cancelled")
 
+    /**
+     * The phone did not reach the server (no answer at all, or the connection broke on every attempt): most often its own network.
+     * Until 2026-12-08 this was "The server is off", which sent the player to the host while the phone was offline.
+     */
+    const val NO_CONNECTION_MESSAGE = "no connection to the server - check the internet or try again later. The download will continue from where it stopped."
+
+    /**
+     * The reason shown for a download that got the HTTP [code] on its last attempt, `null` = no answer at all:
+     * no answer - [NO_CONNECTION_MESSAGE]; 502-504 (the relay is up, the host PC is not) - the server is off.
+     */
+    fun getDownloadFailureReason(code: Int?): String = when {
+        code == null -> NO_CONNECTION_MESSAGE
+        OnlineServer.isOfflineStatus(code) -> OnlineServer.SERVER_OFFLINE_MESSAGE
+        code == 404 -> "no update is published on the server"
+        else -> "the server answered [$code]"
+    }
+
     /** Wait for the answer of the update check; connecting is limited by [OnlineServer.CONNECT_TIMEOUT_MS] */
     private const val CHECK_TIMEOUT_MS = OnlineServer.READ_TIMEOUT_MS
     /** Next to the part file: the SHA-256 of the APK it belongs to, so a partial download is only continued for the same APK */
@@ -195,22 +212,18 @@ object AppUpdater {
             Log.info(tag, "Download of build %d cancelled by the player, %d of %d bytes kept for later", info.build, ex.bytesKept, info.size)
             throw AppUpdateCancelledException()
         } catch (ex: ResumableDownload.HttpFailure) {
-            val reason = when {
-                ex.code == null || OnlineServer.isOfflineStatus(ex.code) -> OnlineServer.SERVER_OFFLINE_MESSAGE
-                ex.code == 404 -> "no update is published on the server"
-                else -> "the server answered [${ex.code}]"
-            }
-            Log.warn(tag, "Download of build %d failed: code %s after %dms: %s", info.build, ex.code,
-                System.currentTimeMillis() - start, ex.message?.take(300))
+            val reason = getDownloadFailureReason(ex.code)
+            Log.warn(tag, "Download of build %d failed: code %s after %dms: %s (cause %s) - shown as '%s'", info.build, ex.code,
+                System.currentTimeMillis() - start, ex.message?.take(300), ex.cause?.cause?.toString()?.take(200), reason)
             throw AppUpdateException(reason, ex)
         } catch (ex: ResumableDownload.TooLarge) {
             partSha.delete()
             Log.error(tag, "Download of build %d damaged: %d bytes arrived, %d expected", info.build, ex.received, ex.expected)
             throw AppUpdateException("the downloaded file is damaged", ex)
         } catch (ex: ResumableDownload.ConnectionLost) {
-            Log.warn(tag, "Download of build %d: connection lost %d time(s), %d of %d bytes kept - Retry continues from there",
-                info.build, ex.attempts, ex.bytesKept, info.size)
-            throw AppUpdateException("the connection was lost", ex)
+            Log.warn(tag, "Download of build %d: connection lost %d time(s), %d of %d bytes kept - Retry continues from there (cause %s)",
+                info.build, ex.attempts, ex.bytesKept, info.size, ex.cause?.toString()?.take(200))
+            throw AppUpdateException(NO_CONNECTION_MESSAGE, ex)
         } catch (ex: IOException) {
             Log.error(tag, "Download of build ${info.build}: cannot write $part", ex)
             throw AppUpdateException("could not save the file", ex)

@@ -152,8 +152,9 @@ object BattleDamage {
                 modifiers.add(getAirSweepAttackModifiers(attacker))
 
             if (attacker.isMelee()) {
+                // Unciv Online (stage 9): by tile, not by unit - a copy of the unit (the battle preview of a pack) is not its own flanker
                 val numberOfOtherAttackersSurroundingDefender = defender.getTile().neighbors.count {
-                    it.militaryUnit != null && it.militaryUnit != attacker.unit
+                    it.militaryUnit != null && it != attacker.getTile()
                             && it.militaryUnit!!.civ == attacker.getCivInfo()
                             && MapUnitCombatant(it.militaryUnit!!).isMelee()
                 }

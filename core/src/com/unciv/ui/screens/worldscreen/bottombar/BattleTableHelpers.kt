@@ -257,7 +257,8 @@ object BattleTableHelpers {
             )))
         }
         
-        val healthDecreaseWidth = (currentHealth - minRemainingHealth) * totalWidth / 100 // Used for animation only
+        // Unciv Online (stage 9): of maxHealth, not of 100 - the bar of a pack holds the health of all its units
+        val healthDecreaseWidth = (currentHealth - minRemainingHealth) * totalWidth / maxHealth // Used for animation only
         if (forDefender) {
             addHealthToBar(missingHealth, maxHealth - currentHealth)
             addHealthToBar(damagedHealth, currentHealth - maxRemainingHealth)

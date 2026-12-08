@@ -374,6 +374,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         val defenderIsCivilian = defender is MapUnitCombatantView && defender.getUnitView().isCivilian()
+        // Unciv Online (stage 9): a pack attacks with every member and defends with the next one when the front falls
+        val packPreview = if (defenderIsCivilian) null else attacker.getPackBattlePreview(defender, tileToAttackFromView)
         if (!attacker.isRanged() &&
                 (defenderIsCivilian || defender.isCity() && defender.isDefeated())) {
             add()
@@ -383,6 +385,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 else -> "Captured!"
             }
             add(defeatedText.toLabel())
+        } else if (packPreview != null) {
+            addPackBattlePreview(packPreview)
         } else {
             var maxDamageToDefender = attacker.calculateDamageToDefender(defender, tileToAttackFromView, 1f)
             var minDamageToDefender = attacker.calculateDamageToDefender(defender, tileToAttackFromView, 0f)
@@ -469,6 +473,43 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 row().pad(5f)
                 add(sovietReason.toLabel(Color.GRAY, 14)).colspan(2)
             }
+        }
+    }
+
+    /**
+     * Unciv Online (stage 9): the health rows of a battle with a pack - the health of all units of each side, the units left
+     * and the strikes of an attacking pack ([com.unciv.online.Packs.getBattlePreview]).
+     */
+    private fun addPackBattlePreview(preview: com.unciv.online.Packs.BattlePreview) {
+        val attacker = preview.attacker
+        val defender = preview.defender
+        add(getHealthBar(attacker.maxHealth, attacker.health, attacker.maxRemaining, attacker.minRemaining))
+        add(getHealthBar(defender.maxHealth, defender.health, defender.maxRemaining, defender.minRemaining, true)).row()
+
+        fun healthText(side: com.unciv.online.Packs.SidePreview, showUnchanged: Boolean): String {
+            val avgDamage = ((side.health - side.minRemaining) + (side.health - side.maxRemaining)) / 2f
+            return when {
+                side.minRemaining == side.health && !showUnchanged -> side.health.toString()
+                side.minRemaining == side.maxRemaining -> "${side.health} → ${side.maxRemaining} (${avgDamage.roundToInt()})"
+                else -> "${side.health} → ${side.minRemaining}-${side.maxRemaining} (~${avgDamage.roundToInt()})"
+            }
+        }
+        add(healthText(attacker, false).toLabel())
+        add(healthText(defender, true).toLabel()).row()
+
+        fun unitsText(side: com.unciv.online.Packs.SidePreview): String {
+            if (!side.isPack) return ""
+            val left = if (side.minUnitsLeft == side.maxUnitsLeft) side.minUnitsLeft.toString() else "${side.minUnitsLeft}-${side.maxUnitsLeft}"
+            val amount = if (side.minUnitsLeft == side.units && side.maxUnitsLeft == side.units) side.units.toString() else "${side.units} → $left"
+            return "Units in the pack: [$amount]"
+        }
+        add(unitsText(attacker).toLabel(fontSize = 14))
+        add(unitsText(defender).toLabel(fontSize = 14)).row()
+
+        if (attacker.isPack) {
+            val strikes = if (preview.minStrikes == preview.maxStrikes) preview.minStrikes.toString()
+                else "${preview.minStrikes}-${preview.maxStrikes}"
+            add("Strikes of the pack: [$strikes]".toLabel(fontSize = 14)).colspan(2)
         }
     }
 

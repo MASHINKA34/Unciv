@@ -11,6 +11,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.models.UncivSound
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.ruleset.unit.UnitType
+import com.unciv.online.Packs
 import yairm210.purity.annotations.Readonly
 
 /**
@@ -60,6 +61,10 @@ sealed class CombatantView constructor(private val combatant: ICombatant, viewer
     @Readonly fun calculateDamageToAttacker(defender: CombatantView, tileToAttackFrom: TileView = defender.getTile(), randomnessFactor: Float? = null): Int =
         BattleDamage.calculateDamageToAttacker(combatant, defender.unwrap(), tileToAttackFrom.unwrap(),
             randomnessFactor ?: BattleDamage.getRandomness(combatant))
+
+    /** Unciv Online (stage 9): the whole battle when a pack attacks or defends (every strike of the pack), `null` otherwise */
+    @Readonly fun getPackBattlePreview(defender: CombatantView, tileToAttackFrom: TileView): Packs.BattlePreview? =
+        Packs.getBattlePreview(combatant, defender.unwrap(), tileToAttackFrom.unwrap())
 }
 
 /** A [CombatantView] of a unit - carries the [ForeignMapUnitView] it was built from. Use [ForeignMapUnitView.tryGetMapUnitView]

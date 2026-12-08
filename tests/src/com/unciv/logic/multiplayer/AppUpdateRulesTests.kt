@@ -165,7 +165,8 @@ class AppUpdateRulesTests {
         assertEquals("Вышла новая версия Unciv Online: сборка 12 (у вас 11). Для сетевой игры нужно обновиться.",
             "A new version of Unciv Online is out: build [12] (you have [11]). You need to update to play online.".tr("Russian"))
         assertEquals("Версия 5.0.1 (сборка 12)", "{Version} 5.0.1 {(build [12])}".tr("Russian"))
-        assertEquals("Не удалось скачать обновление: оборвалась связь",
-            "Could not download the update: [${"the connection was lost".tr("Russian")}]".tr("Russian"))
+        assertEquals("Не удалось скачать обновление: нет связи с сервером - проверьте интернет или попробуйте позже. " +
+                "Загрузка продолжится с места обрыва.",
+            "Could not download the update: [${AppUpdater.NO_CONNECTION_MESSAGE.tr("Russian")}]".tr("Russian"))
     }
 }
