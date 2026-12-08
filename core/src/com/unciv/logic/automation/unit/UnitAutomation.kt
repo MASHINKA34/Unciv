@@ -73,6 +73,9 @@ object UnitAutomation {
 
         if (unitView.isCivilian()) {
             if (unit.civ.isAIOrAutoPlaying()) com.unciv.online.Squads.aiTrySummon(unit) // Unciv Online, pack 3: the Eternal Commander's squad in war
+            // Unciv Online, stage 9: AI banshees possess weak enemies, AI necromancers (and idle banshees) follow the army
+            if (unit.civ.isAIOrAutoPlaying() && (com.unciv.online.Possession.automateAi(unit) || com.unciv.online.Necromancy.automateAi(unit)))
+                return
             // Unciv Online, stage 8: AI swarms merge when they outnumber the cities, idle ones work on production
             if (com.unciv.online.Swarms.isSwarm(unit) && unit.civ.isAIOrAutoPlaying())
                 return com.unciv.online.Swarms.automateAiSwarm(unit) {

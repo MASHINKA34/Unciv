@@ -126,7 +126,8 @@ object UnitActions {
         UnitActionType.SwitchWeapon to MechaniteWeapons::getSwitchActions,
         // Unciv Online, stage 9: packs of the Undead
         UnitActionType.MergePack to com.unciv.online.Packs::getMergeActions,
-        UnitActionType.SplitPack to com.unciv.online.Packs::getSplitActions
+        UnitActionType.SplitPack to com.unciv.online.Packs::getSplitActions,
+        UnitActionType.Possess to com.unciv.online.Possession::getPossessActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit, tile: Tile) {

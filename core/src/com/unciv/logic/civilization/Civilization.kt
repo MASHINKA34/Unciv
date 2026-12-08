@@ -229,6 +229,9 @@ class Civilization : IsPartOfGameInfoSerialization {
     /** Unciv Online, pack 3: killed units waiting to rise again and the reanimation memory - see [com.unciv.online.Revival] */
     var revivals = com.unciv.online.Revival.CivRevivals()
 
+    /** Unciv Online, stage 9: units that died since the last turn where the necromancers of this civ may raise them - see [com.unciv.online.Necromancy] */
+    var graves = ArrayList<com.unciv.online.Grave>()
+
     /** Arraylist instead of HashMap as the same unique might appear multiple times
      * We don't use pairs, as these cannot be serialized due to having no no-arg constructor
      * We ALSO can't use a class inheriting from ArrayList<TemporaryUnique>() because ANNOYINGLY that doesn't pass deserialization
@@ -392,6 +395,7 @@ class Civilization : IsPartOfGameInfoSerialization {
         toReturn.reconSpots = ArrayList(reconSpots.map { it.clone() })
         toReturn.developerShowsAllMines = developerShowsAllMines
         toReturn.revivals = revivals.clone()
+        toReturn.graves = ArrayList(graves.map { it.clone() })
         return toReturn
     }
 

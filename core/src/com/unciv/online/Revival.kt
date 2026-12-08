@@ -169,17 +169,24 @@ object Revival {
      */
     fun onUnitKilled(unit: MapUnit, killer: ICombatant? = null, cause: String = "damage") {
         if (!unit.hasTile()) return
+        val actualKiller = killer ?: getCombatKiller(unit)
+        // Unciv Online, stage 9: a unit that really died (not reanimated) leaves a grave for the necromancers or rises for a Reaper
+        if (!reanimateOrQueueRevival(unit, actualKiller, cause)) Necromancy.onUnitDied(unit, actualKiller, cause)
+    }
+
+    /** @return `true` if [unit] stood up again where it died (reanimated) - then it did not really die */
+    private fun reanimateOrQueueRevival(unit: MapUnit, actualKiller: ICombatant?, cause: String): Boolean {
         val reanimation = getReanimation(unit)
         val revival = getRevival(unit)
-        if (reanimation == null && revival == null) return
-        val actualKiller = killer ?: getCombatKiller(unit)
+        if (reanimation == null && revival == null) return false
         Log.info(OnlineLogTags.mechanites, "Turn %d, %s: %s (id %d) killed at %s by %s (%s), reanimation %s, revival %s",
             unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, describe(actualKiller), cause,
             reanimation?.let { "${it.amount}% with ${it.health} HP" } ?: "none",
             revival?.let { "in ${it.amount} turns with ${it.health} HP" } ?: "none")
-        if (!canBeRevived(unit, actualKiller, cause)) return
-        if (reanimation != null && tryReanimate(unit, reanimation, actualKiller) != null) return
+        if (!canBeRevived(unit, actualKiller, cause)) return false
+        if (reanimation != null && tryReanimate(unit, reanimation, actualKiller) != null) return true
         if (revival != null) queueRevival(unit, revival, cause)
+        return false
     }
 
     /** Deterministic 0..99 roll of [unit]'s reanimation in this turn */

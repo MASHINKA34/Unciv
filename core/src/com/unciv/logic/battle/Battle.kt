@@ -194,6 +194,7 @@ object Battle {
             attacker.getCivInfo().notifications.remove(cityCanBombardNotification)
         }
 
+        com.unciv.online.Necromancy.afterBattle() // Unciv Online, stage 9: units killed by a Reaper rise as Skeletons
         return damageDealt + interceptDamage
     }
 

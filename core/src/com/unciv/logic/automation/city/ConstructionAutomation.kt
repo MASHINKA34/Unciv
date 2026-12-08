@@ -145,6 +145,7 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
             addSapperChoice()
             addFusionChoice()
             addMissileDefenseChoice()
+            addUndeadCivilianChoice()
             addWorkBoatChoice()
             addMilitaryUnitChoice()
         }
@@ -338,6 +339,25 @@ class ConstructionAutomation(val cityConstructions: CityConstructions) {
         Log.info(OnlineLogTags.nuclear, "Turn %d, %s AI: %s considers %s (missile defense units %d of %d)",
             civInfo.gameInfo.turns, civInfo.civID, city.name, best.name, count, com.unciv.online.MissileDefense.AI_MAX_ABMS)
         addChoice(relativeCostEffectiveness, best, 1f)
+    }
+
+    /** Unciv Online, stage 9: at war the AI builds up to 1 necromancer per 3 cities and up to 2 banshees */
+    private fun addUndeadCivilianChoice() {
+        if (!civInfo.isAIOrAutoPlaying() || !civInfo.isAtWar()) return
+        fun countOf(kind: (BaseUnit) -> Boolean): Int = civUnits.count { kind(it.baseUnit) } +
+            civInfo.cities.count { (it.cityConstructions.getCurrentConstruction() as? BaseUnit)?.let(kind) == true }
+        val kinds = listOf(
+            Triple("necromancers", { b: BaseUnit -> com.unciv.online.Necromancy.raisesSkeletons(b) },
+                com.unciv.online.Necromancy.aiWantedNecromancers(civInfo)),
+            Triple("possessors", { b: BaseUnit -> com.unciv.online.Possession.canPossess(b) }, com.unciv.online.Possession.AI_MAX_POSSESSORS))
+        for ((label, kind, wanted) in kinds) {
+            val unit = units.filter { kind(it) }.filterBuildable().minByOrNull { it.cost } ?: continue
+            val have = countOf(kind)
+            if (have >= wanted) continue
+            Log.info(OnlineLogTags.undead, "Turn %d, %s AI: %s considers %s (%s %d of %d)",
+                civInfo.gameInfo.turns, civInfo.civID, city.name, unit.name, label, have, wanted)
+            addChoice(relativeCostEffectiveness, unit, 1f)
+        }
     }
 
     private fun addSpaceshipPartChoice() {

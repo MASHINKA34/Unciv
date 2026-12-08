@@ -137,5 +137,7 @@ enum class UnitActionType(val value: String) {
     /** Unciv Online (stage 9): a unit of the Undead joins an adjacent own unit of the same kind in a pack, see [com.unciv.online.Packs] */
     MergePack("Merge into a pack"),
     /** Unciv Online (stage 9): a unit leaves the pack for an adjacent tile, see [com.unciv.online.Packs] */
-    SplitPack("Split off")
+    SplitPack("Split off"),
+    /** Unciv Online (stage 9): the Banshee takes over an adjacent weak enemy unit and is gone, see [com.unciv.online.Possession] */
+    Possess("Possess")
 }

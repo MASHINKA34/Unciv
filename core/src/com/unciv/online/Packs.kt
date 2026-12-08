@@ -445,7 +445,7 @@ object Packs {
         } finally {
             strikeInProgress.set(false)
             units.removeAll(added.toSet())
-            for (unit in added) resolveFallenFront(unit, "battle")
+            for (unit in added) resolveFallenFront(unit, "battle", if (unit == attackerUnit) defender else attacker)
         }
     }
 
@@ -480,7 +480,7 @@ object Packs {
             val before = member.health
             member.health -= dealt
             details += "id ${member.id} $before -> ${member.health}"
-            if (member.health <= 0) removeFallenMember(unit, member, source, attackerCiv)
+            if (member.health <= 0) removeFallenMember(unit, member, source, attackerCiv, null)
         }
         Log.info(tag, "Turn %d, %s: %s hit the other members of the pack of %s at %s for %d: %s; %d units left",
             unit.civ.gameInfo.turns, unit.civ.civID, source, unit.name, unit.getTile().position, amount,
@@ -499,34 +499,35 @@ object Packs {
                 unit.civ.gameInfo.turns, unit.civ.civID, unit.id, unit.name)
             return true
         }
-        promoteNextMember(unit, "damage", null)
+        promoteNextMember(unit, "damage", null, Revival.getCombatKiller(unit))
         return true
     }
 
     /** After a strike: a fallen front is replaced by the healthiest member, or the unit dies with its last member */
-    private fun resolveFallenFront(unit: MapUnit, cause: String) {
+    private fun resolveFallenFront(unit: MapUnit, cause: String, killer: ICombatant?) {
         if (unit.isDestroyed || unit.health > 0) return
         if (unit in battleUnits()) return // still in a battle of an outer [attack]
         if (unit.packMembers.none { it.health > 0 }) {
             Log.info(tag, "Turn %d, %s: the last unit of the pack of %s (id %d) at %s fell - the pack is destroyed",
                 unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position)
             unit.destroy()
-            Revival.onUnitKilled(unit)
+            Revival.onUnitKilled(unit, killer)
             return
         }
-        promoteNextMember(unit, cause, null)
+        promoteNextMember(unit, cause, killer?.getCivInfo(), killer)
     }
 
     /** The front of [unit] fell: the healthiest member takes its place, the fallen one leaves the pack */
-    private fun promoteNextMember(unit: MapUnit, cause: String, attackerCiv: Civilization?) {
+    private fun promoteNextMember(unit: MapUnit, cause: String, attackerCiv: Civilization?, killer: ICombatant?) {
         val next = unit.packMembers.maxByOrNull { it.health } ?: return
         swapWithFront(unit, next)
-        removeFallenMember(unit, next, cause, attackerCiv)
+        removeFallenMember(unit, next, cause, attackerCiv, killer)
     }
 
     /** A member of the pack of [unit] fell: it leaves the pack, the owner (and the attacker, if known) are told */
-    private fun removeFallenMember(unit: MapUnit, member: PackMember, cause: String, attackerCiv: Civilization?) {
+    private fun removeFallenMember(unit: MapUnit, member: PackMember, cause: String, attackerCiv: Civilization?, killer: ICombatant?) {
         unit.packMembers.remove(member)
+        Necromancy.onPackMemberDied(unit, member.id, killer, cause) // a grave for the necromancers, or it rises for a Reaper
         unit.civ.cache.updateCivResources()
         val left = getSize(unit)
         Log.info(tag, "Turn %d, %s: member id %d of the pack of %s at %s fell (%s) - %d left, front id %d (%d HP)",

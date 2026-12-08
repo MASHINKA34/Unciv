@@ -2537,7 +2537,8 @@
 		"cost": 425,
 		"requiredTech": "Nuclear Fusion",
 		"requiredResource": "Uranium",
-		"uniques": ["Can move after attacking", "No defensive terrain bonus", "Never appears as a Barbarian unit"],
+		"uniques": ["Can move after attacking", "No defensive terrain bonus", "Never appears as a Barbarian unit",
+			"Military land units it kills rise as [Skeleton] units of its civilization"],
 		"attackSound": "gdrAttack"
 	},
 	{
@@ -2553,5 +2554,43 @@
 			"Is part of Great Person group [General]", "[This Unit] gets a name from the [Death Knight] group", "Great Person - [War]",
 			"Unbuildable", "Uncapturable"],
 		"movement": 2
+	},
+	{
+		"name": "Necromancer",
+		"unitType": "Civilian",
+		"uniqueTo": "Undead",
+		"movement": 2,
+		"cost": 150,
+		"requiredTech": "Printing Press",
+		"uniques": ["At the start of its civilization's turn raises a [Skeleton] for every military land unit that died within [2] tiles since the last turn, up to [2] per turn",
+			"Uncapturable", "Never appears as a Barbarian unit",
+			"Comment [Units of every civilization count, own units too; a Skeleton leaves no grave. An enemy that reaches it destroys it.]"]
+	},
+	{
+		"name": "Banshee",
+		"unitType": "Civilian",
+		"uniqueTo": "Undead",
+		"movement": 3,
+		"cost": 200,
+		"requiredTech": "Acoustics",
+		"uniques": ["Can possess an adjacent enemy [{Military} {Land}] unit with at most [50] HP that is not in a city: it joins its civilization and this unit is gone",
+			"Uncapturable", "Never appears as a Barbarian unit",
+			"Comment [The possessed unit keeps its HP, experience and promotions and cannot move this turn. A pack cannot be possessed.]"]
+	},
+	{
+		"name": "Skeleton",
+		"unitType": "Sword",
+		"uniqueTo": "Undead",
+		"movement": 2,
+		"strength": 6,
+		"cost": 40,
+		"uniques": ["Unbuildable", "Cannot join packs", "Does not count against the unit supply", "[-100]% maintenance costs",
+			"[+50]% Strength <during the [Classical era]>", "[+117]% Strength <during the [Medieval era]>",
+			"[+150]% Strength <during the [Renaissance era]>", "[+250]% Strength <during the [Industrial era]>",
+			"[+433]% Strength <during the [Modern era]>", "[+650]% Strength <during the [Atomic era]>",
+			"[+817]% Strength <during the [Information era]>", "[+817]% Strength <during the [Future era]>",
+			"Never appears as a Barbarian unit",
+			"Comment [Raised by the Necromancer and the Reaper. Its Strength grows with the era of its owner: 6, 9, 13, 15, 21, 32, 45, 55.]"],
+		"attackSound": "nonmetalhit"
 	}
 ]

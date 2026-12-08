@@ -204,10 +204,11 @@ object UndeadUnits {
     // endregion
     // region UI
 
-    /** Lines about poison and frost of [unit] for the unit panel (translatable); "No healing" is shown by [SovietUnits.getStatusLines] */
+    /** Lines about poison and frost of [unit] (and the graves near a necromancer) for the unit panel (translatable);
+     *  "No healing" is shown by [SovietUnits.getStatusLines] */
     @Readonly
     fun getStatusLines(unit: MapUnit): List<String> {
-        val lines = ArrayList<String>()
+        val lines = ArrayList<String>(Necromancy.getStatusLines(unit))
         val poisoned = unit.getStatus(POISONED)
         if (poisoned != null && unit.poisonPerTurn > 0)
             lines += "Poisoned: [${unit.poisonPerTurn}] HP at the start of the next [${poisoned.turnsLeft}] turns"

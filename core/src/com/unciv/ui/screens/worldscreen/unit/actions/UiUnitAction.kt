@@ -234,7 +234,9 @@ enum class UiUnitActionType private constructor(
     PlantCharge(UnitActionType.PlantCharge, portrait("PlantCharge"), uncivSound = UncivSound.Setup, useFrequency = 70f),
     // Unciv Online, stage 9: packs of the Undead - the unit stays selected after either
     MergePack(UnitActionType.MergePack, portrait("MergePack"), isSkippingToNextUnit = false, uncivSound = UncivSound.Upgrade, useFrequency = 84f),
-    SplitPack(UnitActionType.SplitPack, portrait("SplitPack"), isSkippingToNextUnit = false, uncivSound = UncivSound.Setup, useFrequency = 54f)
+    SplitPack(UnitActionType.SplitPack, portrait("SplitPack"), isSkippingToNextUnit = false, uncivSound = UncivSound.Setup, useFrequency = 54f),
+    // Unciv Online, stage 9: the Banshee is gone after it - the game selects the next unit
+    Possess(UnitActionType.Possess, portrait("Possess"), uncivSound = UncivSound.Promote, useFrequency = 76f)
     ;
 
     /** For types backed by a logic [UnitActionType] */

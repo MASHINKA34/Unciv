@@ -665,6 +665,21 @@ enum class UniqueType(
     MovementForAdjacentUnits("Adjacent own [mapUnitFilter] units get [positiveAmount] extra Movement at the start of their turn", UniqueTarget.Unit,
         docDescription = "Own units matching the filter that start their turn on its tile or an adjacent one get the extra movement for that turn. " +
             "Several such units around do not add up: the largest amount counts."),
+    /** Unciv Online (stage 9): see [com.unciv.online.Necromancy] */
+    RaisesSkeletons("At the start of its civilization's turn raises a [unit] for every military land unit that died within [positiveAmount] tiles since the last turn, up to [positiveAmount] per turn",
+        UniqueTarget.Unit,
+        docDescription = "Every military land unit (of any civilization, the raised unit itself excepted) that really died leaves a grave. " +
+            "At the start of the owner's turn the unit raises the named unit at the graves within the distance of it, " +
+            "up to the given number; the raised units cannot move in that turn. Graves left over are gone."),
+    /** Unciv Online (stage 9): see [com.unciv.online.Necromancy] */
+    RaisesKilledAsSkeletons("Military land units it kills rise as [unit] units of its civilization", UniqueTarget.Unit,
+        docDescription = "Right after the battle the named unit appears for its owner where the killed unit stood (or on the nearest free tile), " +
+            "without movement. Such a unit leaves no grave."),
+    /** Unciv Online (stage 9): see [com.unciv.online.Possession] */
+    Possesses("Can possess an adjacent enemy [mapUnitFilter] unit with at most [positiveAmount] HP that is not in a city: it joins its civilization and this unit is gone",
+        UniqueTarget.Unit,
+        docDescription = "Action \"Possess\": a military land unit of a civilization at war, not a pack, keeps its HP, experience and promotions, " +
+            "cannot move this turn. The possessing unit is destroyed."),
     // endregion
 
     // Missiles
