@@ -29,6 +29,7 @@ object BattleUnitCapture {
             return false
 
         if (!defender.isDefeated() || defender.unit.isCivilian()) return false
+        if (com.unciv.online.Packs.isPack(defender.unit)) return false // Unciv Online, stage 9: only a member of the pack fell
 
         // Due to the way OR operators short-circuit, calling just A() || B() means B isn't called if A is true.
         // Therefore we run all functions before checking if one is true.

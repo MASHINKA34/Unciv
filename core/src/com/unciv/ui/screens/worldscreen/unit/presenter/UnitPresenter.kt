@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.unit.presenter
 import com.unciv.view.isCivilian
 import com.unciv.view.isPreparingAirSweep
 import com.unciv.view.isPreparingParadrop
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.Align
 import com.unciv.logic.map.HexCoord
 import com.unciv.models.ruleset.unique.UniqueType
@@ -144,6 +145,28 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                 descriptionTable.add(line.toLabel(fontSize = 14)).colspan(descriptionTable.columns).left()
             }
 
+            // Unciv Online, stage 9: every unit of a pack of the Undead, the front first - a click brings one to the front (to promote it)
+            val packMembers = unit.getPackMembers()
+            if (packMembers.isNotEmpty()) {
+                descriptionTable.row()
+                descriptionTable.add("Pack of [${packMembers.size}]: tap a unit to bring it to the front".toLabel(fontSize = 14))
+                    .colspan(descriptionTable.columns).left()
+            }
+            for ((index, member) in packMembers.withIndex()) {
+                descriptionTable.row()
+                val text = "{Pack unit [${index + 1}]: [${member.health}] HP, [${member.xp}] XP, promotions: [${member.promotionCount}]}" +
+                    if (member.isFront) " - {In front}" else ""
+                val label = text.toLabel(fontColor = if (member.isFront) Color.GOLD else Color.WHITE, fontSize = 14)
+                if (!member.isFront) label.onClick {
+                    if (!worldScreen.canChangeState) return@onClick
+                    if (unit.tryBringPackMemberToFront(member.id)) {
+                        unitTable.shouldUpdate = true
+                        worldScreen.shouldUpdate = true
+                    }
+                }
+                descriptionTable.add(label).colspan(descriptionTable.columns).left()
+            }
+
             if (baseUnit.religiousStrength > 0) {
                 descriptionTable.add(ImageGetter.getStatIcon("ReligiousStrength")).size(20f)
                 descriptionTable.add((baseUnit.religiousStrength - unit.religiousStrengthLost).tr())
@@ -199,6 +222,8 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
     private fun buildNameLabelText(unit: MapUnitView) : String {
         var nameLabelText = unit.displayName().tr(true)
         if (unit.unitHealth < 100) nameLabelText += " (${unit.unitHealth.tr()})"
+        val packSize = unit.getPackSize() // Unciv Online, stage 9: a pack of the Undead
+        if (packSize > 1) nameLabelText += " ×$packSize"
         return nameLabelText
     }
 

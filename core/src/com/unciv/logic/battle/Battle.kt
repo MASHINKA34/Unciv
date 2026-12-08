@@ -104,6 +104,7 @@ object Battle {
     }
 
     fun attack(attacker: ICombatant, defender: ICombatant): DamageDealt {
+        com.unciv.online.Packs.attack(attacker, defender)?.let { return it } // Unciv Online, stage 9: battles of packs strike member by member
         debug("%s %s attacked %s %s", attacker.getCivInfo().civID, attacker.getName(), defender.getCivInfo().civID, defender.getName())
         val attackedTile = defender.getTile()
         if (attacker is MapUnitCombatant) {

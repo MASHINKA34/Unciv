@@ -82,6 +82,9 @@ object UnitAutomation {
             return
         }
 
+        // Unciv Online, stage 9: AI units of the Undead merge with an adjacent unit of the same kind into packs (free), then go on
+        if (unit.civ.isAIOrAutoPlaying()) com.unciv.online.Packs.aiTryMerge(unit)
+
         val isHumanAndNotAutoplaying =
             unit.civ.isHuman() && GUI.getWorldScreenIfActive()?.autoPlay?.isAutoPlaying() != true
         // AI promotes units via NextTurnAutomation.automateUnits

@@ -443,6 +443,7 @@ object NextTurnAutomation {
         for (unit in unitsInPriorityOrder()) {
             if (!isStillOurUnit(unit, civView)) continue
             applyPromotions(unit)
+            com.unciv.online.Packs.forEachMemberInFront(unit.getUnit()) { applyPromotions(unit) } // Unciv Online, stage 9: pack members too
         }
         for (unit in unitsInPriorityOrder()) {
             // settlers need to move before automateSettlerEscorting(),

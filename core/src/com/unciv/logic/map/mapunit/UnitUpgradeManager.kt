@@ -145,7 +145,7 @@ class UnitUpgradeManager(val unit: MapUnit) {
         cost *= unit.civ.gameInfo.speed.modifier
         goldCostOfUpgrade += (cost / constants.roundTo).toInt() * constants.roundTo
 
-        return goldCostOfUpgrade
+        return goldCostOfUpgrade * com.unciv.online.Packs.getSize(unit) // Unciv Online, stage 9: a pack upgrades every member
     }
 
     /** Whether [upgrade] can be performed right now: free upgrades only need to be available at all,

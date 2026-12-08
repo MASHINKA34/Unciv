@@ -231,7 +231,10 @@ enum class UiUnitActionType private constructor(
     SwitchWeapon(UnitActionType.SwitchWeapon, portrait("SwitchWeapon"), uncivSound = UncivSound.Upgrade, useFrequency = 65f),
     SummonSquad(UnitActionType.SummonSquad, portrait("SummonSquad"), uncivSound = UncivSound.Promote, useFrequency = 78f),
     // Unciv Online, pack 4: the charge of the Plastuns in the tomb under an own city
-    PlantCharge(UnitActionType.PlantCharge, portrait("PlantCharge"), uncivSound = UncivSound.Setup, useFrequency = 70f)
+    PlantCharge(UnitActionType.PlantCharge, portrait("PlantCharge"), uncivSound = UncivSound.Setup, useFrequency = 70f),
+    // Unciv Online, stage 9: packs of the Undead - the unit stays selected after either
+    MergePack(UnitActionType.MergePack, portrait("MergePack"), isSkippingToNextUnit = false, uncivSound = UncivSound.Upgrade, useFrequency = 84f),
+    SplitPack(UnitActionType.SplitPack, portrait("SplitPack"), isSkippingToNextUnit = false, uncivSound = UncivSound.Setup, useFrequency = 54f)
     ;
 
     /** For types backed by a logic [UnitActionType] */

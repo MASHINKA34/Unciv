@@ -383,6 +383,7 @@ class CivInfoTransientCache(val civInfo: Civilization) {
         for (unit in civInfo.units.getCivUnits())
             newDetailedCivResources.subtractResourceRequirements(
                 unit.getResourceRequirementsPerTurn(), civInfo.gameInfo.ruleset, "Units")
+        com.unciv.online.Packs.subtractMemberResources(civInfo, newDetailedCivResources) // Unciv Online, stage 9: members of packs
 
         newDetailedCivResources.removeAll { it.resource.isCityWide }
 

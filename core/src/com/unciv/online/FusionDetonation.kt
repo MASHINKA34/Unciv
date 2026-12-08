@@ -92,7 +92,7 @@ object FusionDetonation {
         for (tile in center.getTilesInDistance(charge.radius).toList()) {
             for (unit in tile.getUnits().toList()) {
                 val before = unit.health
-                unit.takeDamage(charge.damage)
+                Packs.takeAreaDamage(unit, charge.damage, "detonation of ${city.name}", conqueror) // stage 9: every member of a pack
                 unitsHit++
                 affectedCivs += unit.civ
                 val killed = unit.health <= 0

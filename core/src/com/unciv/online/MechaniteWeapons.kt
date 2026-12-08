@@ -136,7 +136,8 @@ object MechaniteWeapons {
         for (target in targets) {
             val dealt = minOf(damage, target.health - 1)
             val before = target.health
-            target.takeDamage(dealt)
+            // stage 9: every member of a pack of the Undead is hit too, none below 1 HP
+            Packs.takeAreaDamage(target, dealt, "chain lightning of ${attacker.unit.name}", civ, memberAmount = damage, memberMinHealth = 1)
             hitPerCiv.getOrPut(target.civ) { ArrayList() }.add(target)
             Log.info(OnlineLogTags.mechanites, "Turn %d, %s: chain lightning of %s (id %d) hit %s %s (id %d) at %s: %d -> %d HP",
                 civ.gameInfo.turns, civ.civID, attacker.unit.name, attacker.unit.id, target.civ.civID, target.name, target.id,

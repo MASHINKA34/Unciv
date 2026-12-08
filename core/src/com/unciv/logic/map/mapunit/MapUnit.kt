@@ -108,6 +108,12 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Unciv Online (pack 5): own units killed near this unit, for "damage dealt for every own unit killed" - see [com.unciv.online.SovietUnits] */
     var fallenComrades: Int = 0
 
+    /** Unciv Online (stage 9): the other members of a pack of the Undead, this unit is the one in front - see [com.unciv.online.Packs] */
+    var packMembers = ArrayList<com.unciv.online.PackMember>()
+
+    /** Unciv Online (stage 9): the last turn this unit took part in a merge or a split of a pack - see [com.unciv.online.Packs] */
+    var packLockTurn: Int = -1
+
     var religion: String? = null
     var religiousStrengthLost = 0
 
@@ -256,6 +262,8 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.turnsInPosition = turnsInPosition
         toReturn.grenadeThrown = grenadeThrown
         toReturn.fallenComrades = fallenComrades
+        toReturn.packMembers = ArrayList(packMembers.map { it.clone(toReturn) })
+        toReturn.packLockTurn = packLockTurn
         toReturn.religion = religion
         toReturn.religiousStrengthLost = religiousStrengthLost
         toReturn.movementMemories = movementMemories.copy()
@@ -490,6 +498,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         if (isCivilian()) return false
         if (com.unciv.online.SovietUnits.getCannotAttackReason(this) != null) return false // Unciv Online, pack 5: crew, moved
         return attacksThisTurn < maxAttacksPerTurn()
+            || com.unciv.online.Packs.anyMemberCanAttack(this) // Unciv Online, stage 9: a member of the pack can still attack
     }
 
     @Readonly
@@ -837,6 +846,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
 
     fun setTransients(ruleset: Ruleset) {
         promotions.setTransients(this)
+        com.unciv.online.Packs.setTransients(this) // Unciv Online, stage 9: promotions of the pack members
         baseUnit = ruleset.units[name]
                 ?: throw java.lang.Exception("Unit $name is not found!")
 
@@ -859,6 +869,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     fun copyStatisticsTo(newUnit: MapUnit) {
+        com.unciv.online.Packs.copyPackTo(this, newUnit) // Unciv Online, stage 9: an upgraded pack keeps its members
         newUnit.health = health
         newUnit.instanceName = instanceName
         newUnit.currentMovement = currentMovement
@@ -991,7 +1002,10 @@ class MapUnit : IsPartOfGameInfoSerialization {
         health -= amount
         if (health > 100) health = 100 // For cheating modders, e.g. negative tile damage
         if (health < 0) health = 0
-        if (health == 0) { destroy(); com.unciv.online.Revival.onUnitKilled(this) } // Unciv Online, pack 3: reanimation and revival
+        if (health == 0) {
+            if (com.unciv.online.Packs.onFrontMemberDown(this)) return // Unciv Online, stage 9: the next member of the pack steps forward
+            destroy(); com.unciv.online.Revival.onUnitKilled(this) // Unciv Online, pack 3: reanimation and revival
+        }
         else cache.updateUniques()
     }
 

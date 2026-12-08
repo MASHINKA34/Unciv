@@ -44,6 +44,7 @@ class UnitTurnManager(val unit: MapUnit) {
         if (!exercised) {
             if (healed == 0) RecoveryProtocol.healWithoutRest(unit)
             Swarms.repair(unit)
+            com.unciv.online.Packs.healMembers(unit) { healUnit() } // Unciv Online, stage 9: every member of a pack heals on its own
         }
 
         if (unit.isPreparingParadrop() || unit.isPreparingAirSweep())
@@ -103,7 +104,8 @@ class UnitTurnManager(val unit: MapUnit) {
             }.maxByOrNull { it.second }
             ?: return
         if (damage == 0) return
-        unit.takeDamage(damage)
+        // Unciv Online, stage 9: a citadel hits every member of a pack
+        com.unciv.online.Packs.takeAreaDamage(unit, damage, "citadel at ${citadelTile.position}", citadelTile.getOwner())
         val improvementName = citadelTile.improvement!!  // guarded by `getUnpillagedImprovement() != null` above
         val improvementIcon = "ImprovementIcons/$improvementName"
         val locations = LocationAction(citadelTile.position, unit.currentTile.position)
@@ -142,7 +144,7 @@ class UnitTurnManager(val unit: MapUnit) {
         val tileDamage = unit.getDamageFromTerrain()
         if (tileDamage == 0) return
 
-        unit.takeDamage(tileDamage)
+        com.unciv.online.Packs.takeAreaDamage(unit, tileDamage, "terrain damage") // Unciv Online, stage 9: every member of a pack
 
         if (unit.isDestroyed) {
             unit.civ.addNotification(
@@ -166,6 +168,7 @@ class UnitTurnManager(val unit: MapUnit) {
         unit.currentMovement = unit.getMaxMovement().toFloat()
         unit.attacksThisTurn = 0
         unit.freePillagesUsed = 0 // Unciv Online, pack 2: free pillages of the Diversant
+        com.unciv.online.Packs.startTurn(unit) // Unciv Online, stage 9: every member of a pack may attack again
         unit.due = true
 
         for (unique in unit.getTriggeredUniques(UniqueType.TriggerUponTurnStart))

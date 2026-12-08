@@ -325,6 +325,10 @@ class MapUnitView internal constructor(
     /** Pillages per turn without movement cost, 0 for most units */
     @Readonly fun getFreePillagesPerTurn(): Int = Paradrops.getFreePillagesPerTurn(unit)
     @Readonly fun getFreePillagesLeft(): Int = Paradrops.getFreePillagesLeft(unit)
+    // Unciv Online (stage 9): the units of a pack of the Undead, the front first (empty for a lone unit), see [com.unciv.online.Packs]
+    @Readonly fun getPackMembers(): List<com.unciv.online.Packs.MemberInfo> = com.unciv.online.Packs.getMemberInfos(unit)
+    /** Brings the pack member [memberId] to the front (to promote it) - `false` if there is no such member */
+    fun tryBringPackMemberToFront(memberId: Int): Boolean = com.unciv.online.Packs.bringToFront(unit, memberId)
     // Unciv Online (pack 5): crew, position, grenade, fallen comrades and healing blocks of the Soviet units (translatable lines)
     @Readonly fun getSovietStatusLines(): List<String> = com.unciv.online.SovietUnits.getStatusLines(unit)
     /** Unciv Online (pack 4): hidden with the ambush bonus, or revealed - the Plastuns */

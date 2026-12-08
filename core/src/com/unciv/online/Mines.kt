@@ -234,7 +234,7 @@ object Mines {
         tile.mineOwner = null
         unit.currentMovement = 0f
         if (unit.isMoving()) unit.action = null
-        unit.takeDamage(damage)
+        Packs.takeAreaDamage(unit, damage, "mine of ${owner.civID}", owner) // stage 9: every member of a pack
         val destroyed = unit.isDestroyed || unit.health <= 0
         Log.info(OnlineLogTags.mines, "Turn %d, %s: %s (id %d) set off the mine of %s at %s: damage %d, health %d -> %d%s",
             victim.gameInfo.turns, victim.civID, unitName, unit.id, owner.civID, tile.position, damage, healthBefore,

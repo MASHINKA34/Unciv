@@ -355,7 +355,7 @@ object SovietUnits {
     private fun dealZoneDamage(unit: MapUnit, victim: MapUnit, damage: Int) {
         Revival.beginCombat(MapUnitCombatant(unit), MapUnitCombatant(victim))
         try {
-            victim.takeDamage(damage)
+            Packs.takeAreaDamage(victim, damage, "zone effect of ${unit.name}", unit.civ) // stage 9: every member of a pack
         } finally {
             Revival.endCombat()
         }

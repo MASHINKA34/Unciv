@@ -25,6 +25,7 @@ import com.unciv.ui.components.extensions.colorFromRGB
 import com.unciv.ui.components.extensions.setSize
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.extensions.surroundWithThinCircle
+import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 
 private class FlagBackground(drawable: TextureRegionDrawable, size: Float) : Image(drawable) {
@@ -137,6 +138,15 @@ class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float) : NonTran
             val hp = ImageGetter.getHealthBar(unitView.unitHealth.toFloat(), 100f, size * 0.78f)
             addActor(hp)
             hp.centerX(this)
+        }
+
+        // Unciv Online, stage 9: the size of a pack of the Undead in the upper right corner
+        val packSize = unitView.getPackSize()
+        if (packSize > 1) {
+            val packLabel = "×$packSize".toLabel(fontSize = (size * 0.38f).toInt().coerceAtLeast(8))
+                .surroundWithCircle(size * 0.42f, color = ImageGetter.CHARCOAL)
+            packLabel.setPosition(width - packLabel.width * 0.55f, height - packLabel.height * 0.55f)
+            addActor(packLabel)
         }
     }
 

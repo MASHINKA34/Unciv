@@ -123,7 +123,10 @@ object UnitActions {
         UnitActionType.CreateImprovement to UnitActionsFromUniques::getImprovementCreationActions,
         UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions,
         // Unciv Online, pack 3
-        UnitActionType.SwitchWeapon to MechaniteWeapons::getSwitchActions
+        UnitActionType.SwitchWeapon to MechaniteWeapons::getSwitchActions,
+        // Unciv Online, stage 9: packs of the Undead
+        UnitActionType.MergePack to com.unciv.online.Packs::getMergeActions,
+        UnitActionType.SplitPack to com.unciv.online.Packs::getSplitActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit, tile: Tile) {

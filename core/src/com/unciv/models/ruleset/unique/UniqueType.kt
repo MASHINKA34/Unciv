@@ -638,6 +638,15 @@ enum class UniqueType(
     /** Unciv Online (stage 9): see [com.unciv.online.UndeadNation.getWonderYieldFactor] */
     WonderYieldPercent("[relativeAmount]% yields of its wonders", UniqueTarget.Global,
         docDescription = "Every stat a wonder (world or national) of this civilization yields in its city is changed by the percentage."),
+    /** Unciv Online (stage 9): see [com.unciv.online.Packs] */
+    FormsPacks("Up to [positiveAmount] of its military land units of the same kind can form a pack on one tile", UniqueTarget.Global,
+        docDescription = "Its military land units get \"Merge into a pack\" with an own unit (or pack) of the same kind on an adjacent tile " +
+            "and \"Split off\" for every member. A pack is one unit on the map: it attacks with every member in turn, defends with " +
+            "the healthiest member, area attacks hit every member; upkeep, unit supply and resources are counted per member."),
+    /** Unciv Online (stage 9): see [com.unciv.online.Packs] */
+    CannotJoinPacks("Cannot join packs", UniqueTarget.Unit),
+    /** Unciv Online (stage 9): see [com.unciv.online.Packs.getSupplyUsed] */
+    NoUnitSupply("Does not count against the unit supply", UniqueTarget.Unit),
     // endregion
 
     // Missiles

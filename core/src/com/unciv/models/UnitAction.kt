@@ -133,5 +133,9 @@ enum class UnitActionType(val value: String) {
     /** Unciv Online (pack 3): the Eternal Commander summons its squad once, see [com.unciv.online.Squads] */
     SummonSquad("Summon a squad"),
     /** Unciv Online (pack 4): the Plastuns plant a charge in the tomb under an own city, see [com.unciv.online.Plastuns] */
-    PlantCharge("Plant a charge")
+    PlantCharge("Plant a charge"),
+    /** Unciv Online (stage 9): a unit of the Undead joins an adjacent own unit of the same kind in a pack, see [com.unciv.online.Packs] */
+    MergePack("Merge into a pack"),
+    /** Unciv Online (stage 9): a unit leaves the pack for an adjacent tile, see [com.unciv.online.Packs] */
+    SplitPack("Split off")
 }

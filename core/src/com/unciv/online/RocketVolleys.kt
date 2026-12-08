@@ -274,7 +274,7 @@ object RocketVolleys {
             for (victim in victims) {
                 if (firstVictim == null) firstVictim = MapUnitCombatant(victim)
                 val healthBefore = victim.health
-                victim.takeDamage(volley.damage)
+                Packs.takeAreaDamage(victim, volley.damage, "rocket of ${unit.name}", civ) // stage 9: every member of a pack
                 val destroyed = victim.isDestroyed || victim.health <= 0
                 hits++
                 if (destroyed) kills++

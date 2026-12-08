@@ -265,7 +265,9 @@ object Nuke {
             if (unit.isCivilian()) {
                 if (unit.health - damage <= 40) unit.destroy()  // Civ5: NUKE_NON_COMBAT_DEATH_THRESHOLD = 60
             } else {
-                defender.takeDamage(damage)
+                // Unciv Online, stage 9: every member of a pack - total destruction kills them all
+                com.unciv.online.Packs.takeAreaDamage(unit, damage, "nuclear weapon", attacker.getCivInfo(),
+                    memberAmount = if (nukeStrength >= TOTAL_DESTRUCTION_STRENGTH) 100 else damage)
             }
             Battle.postBattleNotifications(attacker, defender, defender.getTile())
             Battle.destroyIfDefeated(defender.getCivInfo(), attacker.getCivInfo())

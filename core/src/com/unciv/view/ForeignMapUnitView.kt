@@ -60,6 +60,8 @@ open class ForeignMapUnitView(protected open val unit: MapUnit, viewer: Civiliza
     @Readonly fun isIdle(): Boolean = unit.isIdle()
     @Readonly fun isFortified(): Boolean = unit.isFortified()
     @Readonly fun isGuarding(): Boolean = unit.isGuarding()
+    /** Unciv Online (stage 9): units in the pack of the Undead, 1 for a lone unit - seen by everyone, like the flag */
+    @Readonly fun getPackSize(): Int = com.unciv.online.Packs.getSize(unit)
 }
 
 // Helpers built on top of the view API, rather than being part of it

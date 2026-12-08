@@ -1173,6 +1173,7 @@
 		"uniques": ["[+10]% [Science]", "[+10]% [Production]",
 			"Blight: in its own land within [2] tiles of its cities its units heal [10] HP more and enemy units heal half as much",
 			"Earn [25]% of killed [Military] unit's [Strength] as [Science]",
+			"Up to [3] of its military land units of the same kind can form a pack on one tile",
 			"[+20]% Production when constructing [All] wonders [in all cities] <hidden from users>",
 			"[+25]% yields of its wonders <hidden from users>"],
 		"cities": ["Morvenhold","Coldgrave","Duskmere","Grimhollow","Pale Spire","Ravenmoor","Sorrowgate","Bonefield","Cold Barrow","Silent Crypt","Blackthorn","Ashfall"],

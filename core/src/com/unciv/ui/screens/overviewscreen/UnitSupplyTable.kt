@@ -56,7 +56,7 @@ internal object UnitSupplyTable {
             it.addLabeledValue("Buildings", stats.getUnitSupplyFromBuildings())
             it.addSeparator()
             it.addLabeledValue("Total Supply", stats.getUnitSupply())
-            it.addLabeledValue("In Use", viewingPlayer.units.getCivUnitsSize())
+            it.addLabeledValue("In Use", com.unciv.online.Packs.getSupplyUsed(viewingPlayer)) // Unciv Online, stage 9: packs and skeletons
             it.addSeparator()
             it.addLabeledValue("Supply Deficit", deficit)
             it.addLabeledValue("Production Penalty", "${stats.getUnitSupplyProductionPenalty().toInt()}%")

@@ -69,9 +69,11 @@ class CivInfoStatsForNextTurn(val civInfo: Civilization) {
             for (unique in uniquesThatApply) {
                 unitMaintenance *= unique.params[0].toPercent()
             }
-            totalCost += unitMaintenance
-            freeCosts.add(unitMaintenance)
-            if (freeCosts.size > freeUnits) freeCosts.poll()
+            repeat(com.unciv.online.Packs.getSize(unit)) { // Unciv Online, stage 9: every member of a pack is paid for
+                totalCost += unitMaintenance
+                freeCosts.add(unitMaintenance)
+                if (freeCosts.size > freeUnits) freeCosts.poll()
+            }
         }
 
         // If more free than units, everything is free
@@ -197,7 +199,8 @@ class CivInfoStatsForNextTurn(val civInfo: Civilization) {
         return totalSupply.toInt()
     }
 
-    @Readonly fun getUnitSupplyDeficit(): Int = max(0,civInfo.units.getCivUnitsSize() - getUnitSupply())
+    // Unciv Online, stage 9: every member of a pack counts, skeletons do not
+    @Readonly fun getUnitSupplyDeficit(): Int = max(0, com.unciv.online.Packs.getSupplyUsed(civInfo) - getUnitSupply())
 
     /** Per each supply missing, a player gets -10% production. Capped at -70%. */
     @Readonly fun getUnitSupplyProductionPenalty(): Float = -min(getUnitSupplyDeficit() * 10f, 70f)
