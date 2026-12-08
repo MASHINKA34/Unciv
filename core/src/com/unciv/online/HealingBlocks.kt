@@ -81,6 +81,7 @@ object HealingBlocks {
         unit.hasStatus(NO_HEALING) -> 0f
         isScorched(unit.getTile(), unit.civ) -> 0f
         unit.hasStatus(HALF_HEALING) -> 0.5f
+        Blight.getHostileBlight(unit) != null -> 0.5f // stage 9: the Blight of the Undead
         else -> 1f
     }
 
@@ -91,6 +92,7 @@ object HealingBlocks {
         isScorched(unit.getTile(), unit.civ) -> "scorched earth at ${unit.getTile().position} by ${unit.getTile().scorchedBy} " +
             "(${getScorchedTurnsLeft(unit.getTile(), unit.civ)} turns left)"
         unit.hasStatus(HALF_HEALING) -> "status $HALF_HEALING (${unit.getStatus(HALF_HEALING)!!.turnsLeft} turns left)"
+        Blight.getHostileBlight(unit) != null -> "Blight of ${Blight.getHostileBlight(unit)!!.civID} at ${unit.getTile().position}"
         else -> null
     }
 

@@ -1147,6 +1147,37 @@
 		"cities": ["Ksarat","Nem-Ori","Tel-Kass","Am-Shedar","Orrahan","Set-Veil","Kalamun","Ir-Tahet","Velmos","Zurah"],
 		"spyNames": ["Seret", "Kaimar", "Ithra", "Vossan", "Nareth", "Oluun", "Tavrin", "Meshet", "Ilkar", "Zenu"]
 	},
+	// Unciv Online, stage 9: the Undead (com.unciv.online.Blight, Packs, Necromancy)
+	{
+		"name": "Undead",
+		"leaderName": "Morven",
+		"adjective": ["Undead"],
+		"preferredVictoryType": "Domination",
+		"personality": "Morven",
+
+		"startIntroPart1": "Rise, Morven, Frost Lord of the Undead. Your realm lies under eternal winter, where the dead do not rest and the cold keeps what death has taken. Bone and ice obey your will, and every fallen warrior is another soldier for your legions.",
+		"startIntroPart2": "Morven, the living fear the long night. Will you bring it to the whole world?",
+
+		"declaringWar": "The cold comes for you. Your dead will march in my ranks.",
+		"attacked": "You strike at the dead? Every one of your fallen will serve me.",
+		"defeated": "The frost melts... but winter always returns.",
+		"denounced": "Speak while you still breathe.",
+		"introduction": "I am Morven, Frost Lord of the Undead. Death is not the end - it is my army.",
+		"neutralHello": "The living. How warm you are.",
+		"hateHello": "You again. The grave grows impatient.",
+		"tradeRequest": "Even the dead have needs. Consider this exchange.",
+		"outerColor": [20, 24, 38],
+		"innerColor": [140, 205, 255],
+		"uniqueName": "Blight",
+		"uniqueText": "+10% Science and Production in all cities. Blight: in own land within 2 tiles of own cities own units heal 10 more HP, enemy units heal half as much. Killing an enemy military unit gives Science equal to 25% of its Strength. Up to 3 military land units of the same kind can form a pack on one tile.",
+		"uniques": ["[+10]% [Science]", "[+10]% [Production]",
+			"Blight: in its own land within [2] tiles of its cities its units heal [10] HP more and enemy units heal half as much",
+			"Earn [25]% of killed [Military] unit's [Strength] as [Science]",
+			"[+20]% Production when constructing [All] wonders [in all cities] <hidden from users>",
+			"[+25]% yields of its wonders <hidden from users>"],
+		"cities": ["Morvenhold","Coldgrave","Duskmere","Grimhollow","Pale Spire","Ravenmoor","Sorrowgate","Bonefield","Cold Barrow","Silent Crypt","Blackthorn","Ashfall"],
+		"spyNames": ["Vesk", "Mordra", "Hollis", "Ysolde", "Crane", "Thessaly", "Grimm", "Lenore", "Fenwick", "Sable"]
+	},
 
 
 	// City-States sorted by cityStateType, name

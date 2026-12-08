@@ -85,6 +85,7 @@ class UnitTurnManager(val unit: MapUnit) {
         if (amountToHealBy == 0) return 0
 
         unit.healBy(amountToHealBy)
+        com.unciv.online.Blight.logOwnHealing(unit, amountToHealBy) // Unciv Online, stage 9
         return amountToHealBy
     }
 

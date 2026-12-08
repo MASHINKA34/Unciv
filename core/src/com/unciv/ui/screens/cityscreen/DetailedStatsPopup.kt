@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.logic.city.CityStats
 import com.unciv.logic.city.StatTreeNode
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.Stats
@@ -219,6 +220,7 @@ class DetailedStatsPopup(
         }
 
         for ((name, child) in map) {
+            if (name == CityStats.HIDDEN_BONUS_SOURCE) continue // Unciv Online, stage 9: bonuses hidden from users
 
             val text = "- ".repeat(indentation) + name.tr()
 

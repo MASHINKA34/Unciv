@@ -236,6 +236,22 @@
 		"requiredTech": "Masonry",
 		"uniques": ["Destroyed when the city is captured"]
 	},
+	// Unciv Online, stage 9: the Ziggurat of the Undead
+	{
+		"name": "Ziggurat",
+		"replaces": "Walls",
+		"uniqueTo": "Undead",
+		"cost": 110,
+		"maintenance": 1,
+		"cityStrength": 5,
+		"cityHealth": 50,
+		"food": 1,
+		"culture": 1,
+		"happiness": 1,
+		"hurryCostModifier": 25,
+		"requiredTech": "Masonry",
+		"uniques": ["[+1] Unit Supply", "Destroyed when the city is captured"]
+	},
 	{
 		"name": "The Pyramids",
 		"culture": 1,

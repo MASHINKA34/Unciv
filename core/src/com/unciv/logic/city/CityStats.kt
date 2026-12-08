@@ -80,6 +80,11 @@ class StatTreeNode {
  * so its field in [City] is @Transient and no such annotation is needed here.
  */
 class CityStats(val city: City) {
+    companion object {
+        /** Unciv Online, stage 9: source of the percent bonuses from uniques hidden from users, not shown in the city's breakdown */
+        const val HIDDEN_BONUS_SOURCE = "Unciv Online hidden bonus"
+    }
+
     //region Fields, Transient
 
     var baseStatTree = StatTreeNode()
@@ -255,7 +260,10 @@ class CityStats(val city: City) {
         fun addUniqueStats(unique: Unique, stat: Stat, amount: Float) {
             val stats = Stats()
             stats.add(stat, amount)
-            sourceToStats.addStats(stats, unique.getSourceNameForUser(), unique.sourceObjectName ?: "")
+            // Unciv Online, stage 9: a bonus hidden from users (the Undead's wonder production) goes to its own source,
+            // which the city's breakdown does not show
+            val source = if (unique.isHiddenToUsers()) HIDDEN_BONUS_SOURCE else unique.getSourceNameForUser()
+            sourceToStats.addStats(stats, source, unique.sourceObjectName ?: "")
         }
 
         city.forEachMatchingUnique(UniqueType.StatPercentBonus) { unique -> 

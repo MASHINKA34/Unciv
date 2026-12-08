@@ -4,7 +4,7 @@ import com.unciv.utils.Tag
 
 /**
  * Unciv Online: log tags of our own game mechanics, so each one can be filtered in logcat
- * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm UncivVolley UncivParadrop UncivMechanites UncivSoviet UncivTomb`).
+ * (`adb logcat -s UncivOnline UncivRepeatable UncivDevPanel UncivDebugWorld UncivRailGun UncivArmy UncivSpy UncivMines UncivUpdate UncivNuclear UncivSwarm UncivVolley UncivParadrop UncivMechanites UncivSoviet UncivTomb UncivUndead UncivPack`).
  * [com.unciv.utils.Log.info] and [com.unciv.utils.Log.warn] are written in release builds too.
  */
 object OnlineLogTags {
@@ -40,4 +40,8 @@ object OnlineLogTags {
     /** Pack 4: tombs of the Mechanites ([MechaniteTombs]) - created, chance, rolls, rising squads, charges; the Plastuns ([Plastuns]) -
      *  revealed after attacks, ambushes, charges planted */
     val tomb = Tag("UncivTomb")
+    /** Stage 9 Undead: the Blight ([Blight]), necromancy and skeletons, possession, plague, poison, freeze, stench, auras */
+    val undead = Tag("UncivUndead")
+    /** Stage 9 packs of the Undead ([Packs]): merges, splits, attacks member by member, defenders, area damage, deaths, upkeep */
+    val pack = Tag("UncivPack")
 }

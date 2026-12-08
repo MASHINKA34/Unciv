@@ -104,6 +104,13 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
         if (!isExplored()) return 0
         return com.unciv.online.HealingBlocks.getScorchedTurnsLeft(tile, viewer)
     }
+    /** Unciv Online (stage 9): the civilization whose Blight lies on this explored tile, `null` if none - see [com.unciv.online.Blight] */
+    @Readonly fun getBlightOwner(): ForeignCivView? {
+        if (viewer == null || !isExplored()) return null
+        val (owner, _) = com.unciv.online.Blight.getBlight(tile) ?: return null
+        val gameView = tileMapView.gameView ?: return null
+        return gameView.getForeignCivView(owner)
+    }
     /** Unciv Online (pack 4): lines about the tomb of the Mechanites under the city whose center is this explored tile - whose tomb,
      *  the chance if the viewer detects it ([com.unciv.online.MechaniteTombs.getVisibleChance]), the viewer's charge; empty if there is
      *  none (and on the other tiles of the city) */

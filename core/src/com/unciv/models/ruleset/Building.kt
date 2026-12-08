@@ -102,6 +102,9 @@ class Building : RulesetStatsObject(), INonPerpetualConstruction {
                 if (matchesFilter(unique.params[1], conditionalState))
                     stats.add(unique.stats)
             }
+        // Unciv Online, stage 9: the hidden "+25% yields of its wonders" of the Undead
+        val wonderYieldFactor = com.unciv.online.UndeadNation.getWonderYieldFactor(this, city)
+        if (wonderYieldFactor != 1f) stats.timesInPlace(wonderYieldFactor)
         return stats
     }
 

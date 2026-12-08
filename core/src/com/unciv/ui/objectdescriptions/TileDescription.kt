@@ -91,6 +91,10 @@ object TileDescription {
         val scorchedTurns = tileView.getScorchedTurnsLeft()
         if (scorchedTurns > 0)
             lineList += FormattedLine("Scorched earth: [$scorchedTurns] turns left", color = "#F96")
+        // Unciv Online (stage 9): the Blight of the Undead - own units heal more, enemies half as much
+        val blightOwner = tileView.getBlightOwner()
+        if (blightOwner != null)
+            lineList += FormattedLine("Blight ([${blightOwner.civName}])", color = "#8CCDFF")
         // Unciv Online (pack 4): the tomb of the Mechanites under a captured city
         for (line in tileView.getTombLines()) lineList += FormattedLine(line, color = "#7CF0A8")
 

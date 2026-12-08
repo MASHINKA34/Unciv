@@ -1391,5 +1391,35 @@
       "Autocracy": 5,
       "Order": 6
     }
+  },
+  {
+    "name": "Morven",
+    "production": 8,
+    "food": 4,
+    "gold": 4,
+    "science": 6,
+    "culture": 4,
+    "happiness": 5,
+    "faith": 2,
+    "military": 9,
+    "aggressive": 8,
+    "declareWar": 7,
+    "commerce": 3,
+    "diplomacy": 2,
+    "loyal": 4,
+    "expansion": 6,
+    "denounceWillingness": 7,
+    "priorities": {
+      "Tradition": 6,
+      "Liberty": 4,
+      "Honor": 8,
+      "Commerce": 3,
+      "Patronage": 2,
+      "Piety": 2,
+      "Rationalism": 6,
+      "Freedom": 2,
+      "Autocracy": 8,
+      "Order": 4
+    }
   }
 ]

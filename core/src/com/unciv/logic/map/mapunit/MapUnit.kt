@@ -584,6 +584,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         if (!mayHeal) return healing
 
         healing += getMatchingUniques(UniqueType.Heal, checkCivInfoUniques = true).sumOf { it.params[0].toInt() }
+        healing += com.unciv.online.Blight.getOwnHealBonus(this, tile) // Unciv Online, stage 9: the Blight of the Undead
 
         val healingCity = tile.getTilesInDistance(1).firstOrNull {
             it.isCityCenter() && it.getCity()!!.getMatchingUniques(UniqueType.CityHealingUnits).any()

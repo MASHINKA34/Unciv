@@ -629,6 +629,17 @@ enum class UniqueType(
         docDescription = "Over a city with a tomb within this distance of the unit its owner sees the chance that a squad rises from it next turn."),
     // endregion
 
+    // region Unciv Online (stage 9 - the Undead)
+    /** Unciv Online (stage 9): see [com.unciv.online.Blight] */
+    BlightedLand("Blight: in its own land within [positiveAmount] tiles of its cities its units heal [positiveAmount] HP more and enemy units heal half as much",
+        UniqueTarget.Global,
+        docDescription = "On tiles owned by this civilization within the distance of one of its city centers its units heal the given amount more " +
+            "when they heal normally, units of civilizations at war with it heal half as much (every per-turn healing)."),
+    /** Unciv Online (stage 9): see [com.unciv.online.UndeadNation.getWonderYieldFactor] */
+    WonderYieldPercent("[relativeAmount]% yields of its wonders", UniqueTarget.Global,
+        docDescription = "Every stat a wonder (world or national) of this civilization yields in its city is changed by the percentage."),
+    // endregion
+
     // Missiles
     BlastRadius("Blast radius [amount]", UniqueTarget.Unit),
     /** Unciv Online (stage 7): see [com.unciv.online.FusionDetonation] */
