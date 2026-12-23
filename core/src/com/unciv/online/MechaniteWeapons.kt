@@ -86,6 +86,7 @@ object MechaniteWeapons {
                 civ.gameInfo.turns, civ.civID, oldName, unit.id, tile.position, variant.name, restored != null)
             return null
         }
+        unit.equipmentTier?.let { Modernization.equip(newUnit, it) }
         newUnit.abilityToTimesUsed = abilities
         newUnit.currentMovement = 0f
         newUnit.updateUniques()

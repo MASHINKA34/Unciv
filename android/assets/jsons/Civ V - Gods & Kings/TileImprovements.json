@@ -96,6 +96,15 @@
 
 	// Military improvement
 	{
+		"name": "Obelisk",
+		"uniqueTo": "Mechanites",
+		"terrainsCanBeBuiltOn": ["Land"],
+		"turnsToBuild": 6,
+		"techRequired": "Masonry",
+		"uniques": ["Gives a defensive bonus of [50]%", "Adjacent enemy units ending their turn take [10] damage",
+			"Will not be replaced by automated units"]
+	},
+	{
 		"name": "Fort",
 		"terrainsCanBeBuiltOn": ["Plains","Grassland","Desert","Hill","Tundra","Snow","Forest","Jungle"],
 		"turnsToBuild": 6,

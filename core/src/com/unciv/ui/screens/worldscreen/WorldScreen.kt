@@ -603,13 +603,19 @@ class WorldScreen(
     }
 
     fun nextTurn() {
+        if (isNextTurnUpdateRunning()) {
+            Log.warn(OnlineServer.tag, "Turn %d, %s: duplicate submission ignored", gameInfo.turns, gameInfo.gameId)
+            return
+        }
+        failedUpload = false
         isPlayersTurn = false
         shouldUpdate = true
         val progressBar = NextTurnProgress(nextTurnButton)
         progressBar.start(this)
 
         // on a separate thread so the user can explore their world while we're passing the turn
-        nextTurnUpdateJob = Concurrency.runOnNonDaemonThreadPool("NextTurn") {
+        var uploadFailed = false
+        val job = Concurrency.runOnNonDaemonThreadPool("NextTurn") {
             debug("Next turn starting")
             val startTime = System.currentTimeMillis()
             val originalGameInfo = gameInfo
@@ -630,7 +636,9 @@ class WorldScreen(
                             game.onlineMultiplayer.updateGame(gameInfoClone)
                             // upload succeeded
                             retryUpload = false
-                        } catch (_: MultiplayerAuthException) {
+                        } catch (ex: MultiplayerAuthException) {
+                            Log.warn(OnlineServer.tag, "Turn %d, %s: %s, asking for authentication",
+                                originalGameInfo.turns, originalGameInfo.gameId, ex.message)
                             // true only if authentication succeeds (the popup permits retries)
                             // false only if user closes the auth popup or the popup init crashes
                             val authResult = CompletableDeferred<Boolean>()
@@ -645,6 +653,12 @@ class WorldScreen(
                                 }
                             }
                             retryUpload = authResult.await()
+                            if (!retryUpload) {
+                                Log.info(OnlineServer.tag, "Turn %d, %s: login cancelled, retaining original turn for retry",
+                                    originalGameInfo.turns, originalGameInfo.gameId)
+                                uploadFailed = true
+                                return@runOnNonDaemonThreadPool
+                            }
                         }
                     } while (retryUpload)
                 } catch (ex: Exception) { // non-auth exceptions
@@ -682,8 +696,7 @@ class WorldScreen(
                         }
                     }
 
-                    this@WorldScreen.failedUpload = true // Since we couldn't push the new game clone, then we need to try again
-                    this@WorldScreen.shouldUpdate = true
+                    uploadFailed = true
                     return@runOnNonDaemonThreadPool
                 }
             }
@@ -702,6 +715,14 @@ class WorldScreen(
             progressBar.increment()
 
             startNewScreenJob(gameInfoClone, autoPlay)
+        }
+        nextTurnUpdateJob = job
+        // Only enable retry once the previous submission can no longer block the button.
+        job.invokeOnCompletion {
+            if (uploadFailed) Concurrency.runOnGLThread {
+                failedUpload = true
+                shouldUpdate = true
+            }
         }
     }
 

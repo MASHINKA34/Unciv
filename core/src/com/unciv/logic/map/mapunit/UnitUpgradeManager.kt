@@ -1,6 +1,7 @@
 package com.unciv.logic.map.mapunit
 
 import com.unciv.models.Counter
+import com.unciv.online.Modernization
 import com.unciv.models.ruleset.RejectionReasonType
 import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueType
@@ -35,8 +36,11 @@ class PossibleUpgrade(
     val isSpecial: Boolean,
     val availability: UpgradeAvailability,
     val goldCostOfUpgrade: Int,
-    val newResourceRequirements: Counter<String>
+    val newResourceRequirements: Counter<String>,
+    val retainedUnit: BaseUnit? = null
 ) {
+    fun previewUnit(): BaseUnit = retainedUnit?.let { Modernization.definition(it, upgradedUnit.name) } ?: upgradedUnit
+
     val isShownToPlayer get() = availability == UpgradeAvailability.Available
         || availability == UpgradeAvailability.AvailableExceptResources
 }
@@ -52,7 +56,8 @@ class UnitUpgradeManager(val unit: MapUnit) {
     /** Lists every upgrade this unit has, regardless of location, cost or movement. Callers filter on the flags. */
     @Readonly
     fun getUpgrades(): List<PossibleUpgrade> {
-        val specialUpgrades = unit.baseUnit.getMatchingUniques(UniqueType.RuinsUpgrade, unit.cache.state)
+        val specialUpgrades = if (unit.equipmentTier != null) emptySequence() else
+            unit.baseUnit.getMatchingUniques(UniqueType.RuinsUpgrade, unit.cache.state)
             .map { Triple(it.params[0], it, true) }
         val baseUpgrade = unit.baseUnit.upgradesTo?.let { sequenceOf(Triple(it, null, false)) } ?: emptySequence()
         val uniqueUpgrades = unit.baseUnit.getMatchingUniques(UniqueType.CanUpgrade, unit.cache.state)
@@ -68,7 +73,8 @@ class UnitUpgradeManager(val unit: MapUnit) {
                     isSpecial = isSpecial,
                     availability = canUpgrade(upgradedUnit),
                     goldCostOfUpgrade = getCostOfUpgrade(upgradedUnit),
-                    newResourceRequirements = getNewResourceRequirements(upgradedUnit)
+                    newResourceRequirements = getNewResourceRequirements(upgradedUnit),
+                    retainedUnit = unit.baseUnit.takeIf { (unique == null || isSpecial) && Modernization.keepsUnit(unit, upgradedUnit, isSpecial) }
                 )
             }
     }
@@ -147,6 +153,7 @@ class UnitUpgradeManager(val unit: MapUnit) {
      *  paid ones also need gold, movement, own territory, no "Cannot upgrade" unique and all requirements and resources met. */
     @Readonly
     fun canPerformUpgrade(upgrade: PossibleUpgrade, isFree: Boolean): Boolean {
+        if (upgrade.retainedUnit != null && upgrade.retainedUnit !== unit.baseUnit) return false
         if (isFree) return upgrade.availability != UpgradeAvailability.Unavailable
         return upgrade.availability == UpgradeAvailability.Available
             && unit.civ.gold >= upgrade.goldCostOfUpgrade
@@ -172,7 +179,7 @@ class UnitUpgradeManager(val unit: MapUnit) {
         // When mashing the upgrade button, you can 'queue' 2 upgrade actions
         //  If both are performed, what you get is the unit is doubled
         //  This prevents this, since we lack another way to do so -_-'  
-        if (unit.isDestroyed) return  
+        if (unit.isDestroyed || (upgrade.retainedUnit != null && upgrade.retainedUnit !== unit.baseUnit)) return
 
         if (!canPerformUpgrade(upgrade, isFree))
             throw IllegalStateException("Cannot upgrade ${unit.name} to ${upgrade.upgradedUnit.name}")
@@ -187,10 +194,17 @@ class UnitUpgradeManager(val unit: MapUnit) {
         }
 
         val wasEscorting = unit.isEscorting()
-        unit.destroy(destroyTransportedUnit = false)
         val civ = unit.civ
         val position = unit.currentTile.position
-        val newUnit = civ.units.placeUnitNearTile(position, upgradedUnit, unit.id, copiedFrom = unit)
+        val newUnit = if (upgrade.retainedUnit != null) {
+            Modernization.equip(unit, upgradedUnit.name)
+            if (unit.equipmentTier != upgradedUnit.name) return
+            civ.cache.updateCivResources()
+            unit
+        } else {
+            unit.destroy(destroyTransportedUnit = false)
+            civ.units.placeUnitNearTile(position, upgradedUnit, unit.id, copiedFrom = unit)
+        }
 
         /** We were UNABLE to place the new unit, which means that the unit failed to upgrade!
          * The only known cause of this currently is "land units upgrading to water units" which fail to be placed.
@@ -216,7 +230,7 @@ class UnitUpgradeManager(val unit: MapUnit) {
         if (newUnit.isGuarding() && !newUnit.hasUnique(UniqueType.WithdrawsBeforeMeleeCombat))
             newUnit.action = null
         // Re-escort if it was escorting
-        if (newUnit.currentTile.position == position && wasEscorting)
+        if (newUnit !== unit && newUnit.currentTile.position == position && wasEscorting)
             newUnit.startEscorting()
     }
 }

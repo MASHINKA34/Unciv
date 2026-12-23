@@ -42,6 +42,7 @@ enum class UniqueType(
     StatsPerCity("[stats] [cityFilter]", UniqueTarget.Global, UniqueTarget.FollowerBelief),
 
     StatsFromSpecialist("[stats] from every specialist [cityFilter]", UniqueTarget.Global, UniqueTarget.FollowerBelief),
+    HalfFoodPerCitizen("Provides half a unit of Food per citizen", UniqueTarget.Building),
     StatsPerPopulation("[stats] per [positiveAmount] population [cityFilter]", UniqueTarget.Global, UniqueTarget.FollowerBelief),
     StatsPerPolicies("[stats] per [positiveAmount] social policies adopted", UniqueTarget.Global, docDescription = "Only works for civ-wide stats"),
     StatsPerStat("[stats] per every [positiveAmount] [civWideStat]", UniqueTarget.Global),
@@ -530,10 +531,10 @@ enum class UniqueType(
             "(4 tiles along, 2 across), 8-11 tiles a circle of radius 3, 12 tiles and more an ellipse stretched across the line of fire (2 along, 4 across). " +
             "Every rocket lands on a random tile of the zone and deals exactly the given damage to every enemy (at war, or barbarian) " +
             "non-air unit there, or to the city on a city center (never below 1 HP, no capture). Own, allied and neutral units are not affected."),
-    /** Unciv Online (stage 4, flat since pack 6 of the edits after stage 8): see [com.unciv.online.ProductionWorkers] */
-    WorksOnCityProduction("Can work on the production of a city for [amount] Production", UniqueTarget.Unit,
+    /** Unciv Online (stage 4): see [com.unciv.online.ProductionWorkers] */
+    WorksOnCityProduction("Can work on the production of a city for [relativeAmount]% Production", UniqueTarget.Unit,
         docDescription = "In the center of one of its own cities the unit gets the action \"Work on production\": while it stays there, " +
-            "the city gets this much Production added to its base Production (the city's percentage bonuses apply to it). " +
+            "the city gets this percentage bonus to Production. " +
             "Any other order or a move ends it. One civilian per tile, so one such unit per city."),
     /** Unciv Online (stage 8): see [com.unciv.online.Swarms] */
     SwarmSize("Swarm of size [positiveAmount]", UniqueTarget.Unit,

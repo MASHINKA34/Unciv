@@ -59,6 +59,7 @@ object Revival {
     /** A killed unit waiting to rise again */
     class PendingRevival : IsPartOfGameInfoSerialization {
         var unitName: String = ""
+        var equipmentTier: String? = null
         var unitId: Int = Constants.NO_ID
         var instanceName: String? = null
         var promotions = UnitPromotions()
@@ -74,6 +75,7 @@ object Revival {
         fun clone(): PendingRevival {
             val toReturn = PendingRevival()
             toReturn.unitName = unitName
+            toReturn.equipmentTier = equipmentTier
             toReturn.unitId = unitId
             toReturn.instanceName = instanceName
             toReturn.promotions = promotions.clone()
@@ -244,6 +246,7 @@ object Revival {
         val civ = unit.civ
         val pending = PendingRevival().apply {
             unitName = unit.name
+            equipmentTier = unit.equipmentTier
             unitId = unit.id
             instanceName = unit.instanceName
             promotions = unit.promotions.clone()
@@ -335,6 +338,7 @@ object Revival {
             return ReviveResult.NoRoom
         }
         val (unit, city) = placed
+        pending.equipmentTier?.let { Modernization.equip(unit, it) }
         val basePromotions = unit.promotions.promotions.toList()
         unit.promotions = pending.promotions.clone(unit)
         for (promotion in basePromotions) unit.promotions.addPromotion(promotion, isFree = true)

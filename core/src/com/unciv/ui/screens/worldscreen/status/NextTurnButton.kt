@@ -29,7 +29,16 @@ class NextTurnButton(
 
     init {
         pad(15f)
-        onActivation { nextTurnAction.action(worldScreen) }
+        onActivation {
+            val current = getNextTurnAction(worldScreen)
+            // A second tap can arrive before the next frame redraws the button.
+            if (current != nextTurnAction) {
+                com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.army,
+                    "Turn %d, %s: ignored stale button %s, now %s",
+                    worldScreen.gameInfo.turns, worldScreen.gameInfo.gameId, nextTurnAction, current)
+                worldScreen.shouldUpdate = true
+            } else if (isEnabled) current.action(worldScreen)
+        }
         addContextMenu { NextTurnMenu(stage, this, worldScreen) }
         keyShortcuts.add(KeyboardBinding.NextTurn)
         keyShortcuts.add(KeyboardBinding.NextTurnAlternate)

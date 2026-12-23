@@ -55,6 +55,17 @@ class MechaniteWeaponsTests {
 
     private fun tile(x: Int, y: Int): Tile = game.getTile(x, y)
 
+    @Test
+    fun `switching an upgraded weapon preserves the tier and the new weapon abilities`() {
+        val gauss = game.addUnit("Undying (Gauss)", mechanites, tile(0, 0))
+        gauss.upgrade.performUpgrade(gauss.upgrade.getUpgrades().single(), isFree = true)
+        gauss.currentMovement = 2f
+        val tesla = MechaniteWeapons.switch(gauss, game.ruleset.units.getValue("Undying (Tesla)"))!!
+        assertEquals("Machine Gun", tesla.equipmentTier)
+        assertEquals(game.ruleset.units.getValue("Undying (Tesla)").uniques, tesla.baseUnit.uniques)
+        assertTrue(tesla.baseUnit.rangedStrength > 28)
+    }
+
     // region Switching weapons
 
     @Test

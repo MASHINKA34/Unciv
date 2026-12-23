@@ -91,6 +91,19 @@ object ImageGetter {
             loadModAtlases(mod, UncivGame.Current.files.getModFolder(mod))
         }
 
+        // Reuse existing artwork unless a tileset or mod supplies a dedicated image.
+        fun fallback(path: String, source: String) {
+            if (path !in textureRegionDrawables)
+                textureRegionDrawables[source]?.let { textureRegionDrawables[path] = it }
+        }
+        fallback("BuildingIcons/Kolkhoz", "BuildingIcons/Granary")
+        fallback("BuildingIcons/Palace of Soviets", "BuildingIcons/Palace")
+        fallback("BuildingIcons/Necron Tomb", "BuildingIcons/Burial Tomb")
+        fallback("BuildingIcons/Tomb Citadel", "BuildingIcons/Ziggurat")
+        fallback("ImprovementIcons/Obelisk", "ImprovementIcons/Citadel")
+        for (path in textureRegionDrawables.keys.filter { it.endsWith("/Tiles/Citadel") })
+            fallback(path.removeSuffix("Citadel") + "Obelisk", path)
+
         TileSetCache.assembleTileSetConfigs(ruleset.mods)
         SkinCache.assembleSkinConfigs(ruleset.mods)
 

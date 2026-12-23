@@ -37,8 +37,12 @@ sealed class CombatantView constructor(private val combatant: ICombatant, viewer
     @Readonly fun canAttack(): Boolean = combatant.canAttack()
     @Readonly fun getAttackSound(): UncivSound = combatant.getAttackSound()
 
+    @Readonly fun isAirUnit(): Boolean = combatant.isAirUnit()
     @Readonly fun isRanged(): Boolean = combatant.isRanged()
     @Readonly fun isCity(): Boolean = combatant.isCity()
+
+    @Readonly fun inquisitionDamageAgainst(other: CombatantView): Int =
+        com.unciv.online.Inquisition.damagePercent(combatant, other.unwrap())
 
     // Battle math - identical for unit and city combatants
     @Readonly fun getAttackModifiers(defender: CombatantView, tileToAttackFrom: TileView): Map<String, Int> =

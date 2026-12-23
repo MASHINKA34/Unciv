@@ -193,7 +193,7 @@ object Packs {
         unit.isDestroyed || partner.isDestroyed -> "The unit is gone"
         unit == partner -> "The same unit"
         partner.civ != unit.civ -> "Not an own unit"
-        partner.name != unit.name -> "Not the same kind of unit"
+        partner.name != unit.name || partner.equipmentTier != unit.equipmentTier -> "Not the same kind of unit"
         !canFormPacks(unit) || !canFormPacks(partner) -> "Cannot form packs"
         unit.getTile().aerialDistanceTo(partner.getTile()) != 1 -> "Not on an adjacent tile"
         unit.isEmbarked() || partner.isEmbarked() || unit.isTransported || partner.isTransported -> "Embarked units cannot form packs"
@@ -328,6 +328,7 @@ object Packs {
             return null
         }
         unit.packMembers.remove(member)
+        unit.equipmentTier?.let { Modernization.equip(newUnit, it) }
         newUnit.health = member.health
         newUnit.instanceName = member.instanceName
         newUnit.attacksThisTurn = member.attacksThisTurn

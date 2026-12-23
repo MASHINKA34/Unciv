@@ -20,8 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Unciv Online, stage 4: "Work on production" - a Worker in the center of its own city gives it +3 Production (flat, among
- * the base stats, since pack 6 of the edits after stage 8; it was +10%) while it stays there. Output is shown to check the log lines.
+ * Unciv Online, stage 4: "Work on production" - a Worker in the center of its own city gives it +10% Production while it stays there. Output is shown to check the log lines.
  */
 @RunWith(BaseTestRunner::class)
 @RedirectOutput(RedirectPolicy.Show)
@@ -47,34 +46,89 @@ class ProductionWorkerTests {
         worker = game.addUnit("Worker", civ, city.getCenterTile())
     }
 
-    private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())
-
-    private fun productionBonus(c: City = city): Float =
-        c.cityStats.baseStatTree.children[ProductionWorkers.BONUS_SOURCE]?.totalStats?.production ?: 0f
-
     @Test
-    fun `the worker adds a flat 3 production`() {
-        assertEquals(3f, ProductionWorkers.getBonusProduction(worker))
-        assertTrue(worker.baseUnit.uniques.contains("Can work on the production of a city for [+3] Production"))
+    fun `buying a civilian next to the worker charges once and keeps the worker on production`() {
+        val settler = game.ruleset.units.getValue("Settler")
+        val stat = com.unciv.models.stats.Stat.Gold
+        civ.addGold(5000)
+        val price = settler.getStatBuyCost(city, stat)!!
+        assertFalse(city.canPlaceNewUnit(settler))
+        assertTrue(ProductionWorkers.startWorking(worker))
+        assertTrue(city.canPlaceNewUnit(settler))
+        val before = civ.gold
+        assertTrue(city.cityConstructions.purchaseConstruction(settler, -1, false, stat))
+        assertEquals(before - price, civ.gold)
+        assertEquals(1, city.getCenterTile().neighbors.count { it.civilianUnit?.name == "Settler" })
+        assertEquals(worker, ProductionWorkers.getWorker(city))
+        for (tile in city.getCenterTile().neighbors)
+            if (tile.civilianUnit == null) game.addUnit("Worker", civ, tile)
+        assertFalse(city.canPlaceNewUnit(settler))
+        assertFalse(city.cityConstructions.purchaseConstruction(settler, -1, false, stat))
+        assertEquals(before - price, civ.gold)
     }
 
     @Test
-    fun `working on production adds 3 production to the base of the city`() {
+    fun `each working swarm allows a missionary next door only with sufficient faith`() {
+        val faith = com.unciv.models.stats.Stat.Faith
+        val religion = game.addReligion(civ)
+        religion.addBelief(game.createBelief(com.unciv.models.ruleset.BeliefType.Founder))
+        city.religion.addPressure(religion.name, 1000)
+        val missionary = game.ruleset.units.getValue("Missionary")
+        worker.destroy()
+        for (name in listOf("Small Swarm", "Medium Swarm", "Large Swarm")) {
+            val swarm = game.addUnit(name, civ, city.getCenterTile())
+            assertTrue(ProductionWorkers.startWorking(swarm))
+            val cost = missionary.getStatBuyCost(city, faith)!!
+            city.addStat(faith, cost - 1 - city.getStatReserve(faith))
+            assertFalse(city.cityConstructions.purchaseConstruction(missionary, -1, false, faith))
+            assertEquals(cost - 1, city.getStatReserve(faith))
+            assertFalse(city.getCenterTile().neighbors.any { it.civilianUnit != null })
+            city.addStat(faith, 1)
+            assertTrue(city.cityConstructions.purchaseConstruction(missionary, -1, false, faith))
+            assertEquals(0, city.getStatReserve(faith))
+            assertEquals(swarm, ProductionWorkers.getWorker(city))
+            val purchased = city.getCenterTile().neighbors.mapNotNull { it.civilianUnit }.single()
+            assertEquals(missionary.name, purchased.name)
+            val json = com.unciv.json.json()
+            val loaded = json.fromJson(MapUnit::class.java, json.toJson(purchased))
+            loaded.civ = civ
+            loaded.currentTile = purchased.currentTile
+            loaded.setTransients(game.ruleset)
+            assertEquals(purchased.id, loaded.id)
+            assertEquals(religion.name, loaded.religion)
+            purchased.destroy()
+            swarm.destroy()
+        }
+    }
+
+    private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())
+
+    private fun productionBonus(c: City = city): Float =
+        c.cityStats.statPercentBonusTree.children[ProductionWorkers.BONUS_SOURCE]?.totalStats?.production ?: 0f
+
+    @Test
+    fun `the worker adds ten percent production`() {
+        assertEquals(10f, ProductionWorkers.getBonusPercent(worker))
+        assertTrue(worker.baseUnit.uniques.contains("Can work on the production of a city for [+10]% Production"))
+    }
+
+    @Test
+    fun `working on production adds ten percentage points without changing base production`() {
         city.cityStats.update()
         val productionBefore = city.cityStats.currentCityStats.production
         val percentBefore = city.cityStats.statPercentBonusTree.totalStats.production
         val action = workAction()
         assertNotNull(action!!.action)
-        assertEquals("Work on production (+3)", action.title)
+        assertEquals("Work on production (+10%)", action.title)
         action.action!!.invoke()
 
         assertTrue(ProductionWorkers.isWorkingOnProduction(worker))
         assertEquals(UnitActionType.WorkOnProduction.value, worker.action)
-        assertEquals(3f, productionBonus())
-        assertFalse("no longer a percentage bonus",
-            city.cityStats.statPercentBonusTree.children.containsKey(ProductionWorkers.BONUS_SOURCE))
-        // The base grows by 3 and the city's percentage bonuses apply to it
-        assertEquals(productionBefore + 3f * (1f + percentBefore / 100f), city.cityStats.currentCityStats.production, 0.01f)
+        assertEquals(10f, productionBonus())
+        assertFalse(city.cityStats.baseStatTree.children.containsKey(ProductionWorkers.BONUS_SOURCE))
+        assertEquals(percentBefore + 10f, city.cityStats.statPercentBonusTree.totalStats.production, 0.01f)
+        assertEquals(productionBefore + city.cityStats.baseStatTree.totalStats.production * 0.1f,
+            city.cityStats.currentCityStats.production, 0.01f)
         assertFalse("a working worker is not idle", worker.isIdle())
         // Shown as the current action while it works
         assertTrue(workAction()!!.isCurrentAction)
@@ -107,7 +161,7 @@ class ProductionWorkerTests {
         // A foreign city: a worker of its owner may work there, ours may not even enter without open borders
         val foreignWorker = game.addUnit("Worker", otherCiv, foreignCity.getCenterTile())
         assertTrue(ProductionWorkers.startWorking(foreignWorker))
-        assertEquals(3f, productionBonus(foreignCity))
+        assertEquals(10f, productionBonus(foreignCity))
         assertEquals("the bonus goes to the foreign city only", 0f, productionBonus())
     }
 

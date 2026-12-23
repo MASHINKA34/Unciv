@@ -345,7 +345,8 @@ object BattleDamage {
         dealer.unit.forEachMatchingUnique(UniqueType.DamageDealtPercent, gameContext, checkCivInfoUniques = true) { unique ->
             percent += unique.params[0].toInt()
         }
-        return (1f + percent / 100f).coerceAtLeast(0f) * takenFactor
+        val inquisition = com.unciv.online.Inquisition.damagePercent(dealer, receiver)
+        return (1f + percent / 100f).coerceAtLeast(0f) * takenFactor * (1f + inquisition / 100f)
     }
 
     /** (max, min) bonus damage dealt to [defender] from an additional [UniqueType.ExtraRangedAttack] - `(0, 0)` if not applicable. */

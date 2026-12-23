@@ -69,7 +69,7 @@ class UnitPromotions : IsPartOfGameInfoSerialization {
 
     /** @return the final XP cost for a specific promotion number, including modifiers and rounding */
     @Readonly
-    private fun xpCostForPromotionNumber(promotionNumber: Int): Int {
+    internal fun xpCostForPromotionNumber(promotionNumber: Int): Int {
         val baseXpForPromotion = promotionNumber * 10
         return (baseXpForPromotion * promotionCostModifier()).toInt()
     }

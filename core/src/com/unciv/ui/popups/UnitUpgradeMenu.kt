@@ -67,7 +67,7 @@ class UnitUpgradeMenu(
     }
 
     override fun createScrollableContent() =
-        BaseUnitDescriptions.getUpgradeInfoTable(UnitActionsUpgrade.getUpgradeTitle(upgrade), unit.getBaseUnit(), unitToUpgradeTo)
+        BaseUnitDescriptions.getUpgradeInfoTable(UnitActionsUpgrade.getUpgradeTitle(upgrade), unit.getBaseUnit(), upgrade.previewUnit())
 
     override fun createFixedContent() = Table().apply {
         val singleButton = getButton("Upgrade", KeyboardBinding.Upgrade, ::doUpgrade)
@@ -78,10 +78,13 @@ class UnitUpgradeMenu(
         val allCount = allUpgradableUnits.count()
         if (allCount <= 1) return@apply
 
-        // Note - all same-baseunit units cost the same to upgrade? What if a mod says e.g. 50% discount on Oasis?
-        // - As far as I can see the rest of the upgrading code doesn't support such conditions at the moment.
-        val allCost = upgrade.goldCostOfUpgrade * allCount
-        val allResources = upgrade.newResourceRequirements * allCount
+        // Packs can have different sizes and national units can have different equipment.
+        val upgrades = allUpgradableUnits.map { candidate ->
+            candidate.getPossibleUpgrades().first { it.upgradedUnit == unitToUpgradeTo }
+        }
+        val allCost = upgrades.sumOf { it.goldCostOfUpgrade }
+        val allResources = Counter<String>()
+        for (item in upgrades) allResources.add(item.newResourceRequirements)
         val upgradeAllText = "Upgrade all [$allCount] [${unit.name}] ([$allCost] gold)"
         val upgradeAllButton = getButton(upgradeAllText, KeyboardBinding.UpgradeAll, ::doAllUpgrade)
         val insufficientGold = unit.civ().gold < allCost

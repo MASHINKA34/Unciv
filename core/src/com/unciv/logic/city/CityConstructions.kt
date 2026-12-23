@@ -895,8 +895,19 @@ class CityConstructions : IsPartOfGameInfoSerialization {
 
         if (construction is Building) construction.construct(this)
         else if (construction is BaseUnit) {
-            construction.construct(this, stat)
-                ?: return false  // nothing built - no pay
+            val displaced = construction.isCivilian() && city.getCenterTile().civilianUnit != null
+            if (displaced) {
+                val price = construction.getStatBuyCost(city, stat)
+                if (price == null || !isConstructionPurchaseAllowed(construction, stat, price)) {
+                    Log.warn(OnlineLogTags.army, "Turn %d, %s: cannot buy %s in %s, slot=%s, price=%s %s, balance=%d, no payment",
+                        city.civ.gameInfo.turns, city.civ.civID, construction.name, city.name,
+                        city.canPlaceNewUnit(construction), price, stat, city.getStatReserve(stat))
+                    return false
+                }
+            }
+            val purchased = construction.construct(this, stat) ?: return false
+            if (displaced) Log.info(OnlineLogTags.army, "Turn %d, %s: purchased %s id=%d via %s in %s at %s, worker retained",
+                city.civ.gameInfo.turns, city.civ.civID, construction.name, purchased.id, stat, city.name, purchased.getTile().position)
         }
 
         if (!city.civ.gameInfo.gameParameters.godMode) {

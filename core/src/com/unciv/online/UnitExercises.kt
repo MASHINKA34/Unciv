@@ -16,8 +16,8 @@ import kotlin.math.min
  * Unciv Online, stage 4: "Exercises" (training while idle) for military land units in own territory.
  *
  * - The unit stays in place: [MapUnit.action] is [UnitActionType.Exercises]. Every end of its turn without a move or an attack it
- *   loses [HEALTH_LOSS_PER_TURN] HP (never below [MIN_HEALTH], it never dies of it) and gains [XP_PER_TURN] XP until its total XP
- *   (spent on promotions included) reaches [MAX_TOTAL_XP] - then the exercises end by themselves with a notification. No healing meanwhile.
+ *   loses [HEALTH_LOSS_PER_TURN] HP (never below [MIN_HEALTH]) and gains [XP_PER_TURN] XP until it
+ *   can afford its first [MAX_PROMOTIONS] paid promotions - then the exercises end by themselves with a notification. No healing meanwhile.
  * - The status [STATUS] (a hidden promotion in UnitPromotions.json, "[-10]% Strength") is on during the exercises and
  *   [PENALTY_TURNS_AFTER] turns after them, see [refreshPenalty].
  * - Another order, a move or an attack ends them (moveToTile and Battle reset the action), as does the tile no longer being own
@@ -31,7 +31,19 @@ object UnitExercises {
     const val HEALTH_LOSS_PER_TURN = 5
     const val MIN_HEALTH = 10
     const val XP_PER_TURN = 2
-    const val MAX_TOTAL_XP = 30
+    private const val MAX_PROMOTIONS = 2
+
+    @Readonly
+    private fun trainingXp(unit: MapUnit): Int = unit.promotions.XP +
+        (1..unit.promotions.numberOfPromotions).sumOf { unit.promotions.xpCostForPromotionNumber(it) }
+
+    @Readonly
+    private fun xpRemaining(unit: MapUnit): Int {
+        val promotions = unit.promotions
+        val count = MAX_PROMOTIONS - promotions.numberOfPromotions
+        if (count <= 0) return 0
+        return (promotions.xpForNextNPromotions(count) - promotions.XP).coerceAtLeast(0)
+    }
     /** The penalty stays this many turns after the exercises end */
     const val PENALTY_TURNS_AFTER = 2
 
@@ -48,7 +60,7 @@ object UnitExercises {
         !mayEverExercise(unit) -> "Only military land units can hold exercises"
         unit.isEmbarked() -> "Not while embarked"
         unit.getTile().getOwner() != unit.civ -> "Only in your own territory"
-        unit.promotions.totalXpProduced() >= MAX_TOTAL_XP -> "The unit already has [$MAX_TOTAL_XP] XP"
+        xpRemaining(unit) == 0 -> "The unit already has [${trainingXp(unit)}] XP"
         !unit.hasMovement() -> "No movement left"
         else -> null
     }
@@ -56,7 +68,8 @@ object UnitExercises {
     /** "Exercises" in own territory; disabled when the XP limit is reached; the current action while exercising */
     fun getExercisesAction(unit: MapUnit, tile: Tile): UnitAction? {
         if (!mayEverExercise(unit) || unit.isEmbarked()) return null
-        val xp = "${unit.promotions.totalXpProduced()}/$MAX_TOTAL_XP"
+        val earned = trainingXp(unit)
+        val xp = "$earned/${earned + xpRemaining(unit)}"
         if (isExercising(unit))
             return UnitAction(UnitActionType.Exercises,
                 title = "{${UnitActionType.Exercises.value}} ({XP} $xp)".tr(), isCurrentAction = true)
@@ -74,13 +87,13 @@ object UnitExercises {
         if (reason != null) {
             Log.warn(OnlineLogTags.army, "Turn %d, %s: %s (id %d) at %s cannot start exercises - %s (hp=%d, totalXp=%d)",
                 civ.gameInfo.turns, civ.civID, unit.name, unit.id, unit.getTile().position, reason,
-                unit.health, unit.promotions.totalXpProduced())
+                unit.health, trainingXp(unit))
             return false
         }
         unit.action = UnitActionType.Exercises.value
         refreshPenalty(unit)
         Log.info(OnlineLogTags.army, "Turn %d, %s: %s (id %d) at %s started exercises (hp=%d, totalXp=%d)",
-            civ.gameInfo.turns, civ.civID, unit.name, unit.id, unit.getTile().position, unit.health, unit.promotions.totalXpProduced())
+            civ.gameInfo.turns, civ.civID, unit.name, unit.id, unit.getTile().position, unit.health, trainingXp(unit))
         return true
     }
 
@@ -106,17 +119,17 @@ object UnitExercises {
             return true
         }
         val healthBefore = unit.health
-        val xpBefore = unit.promotions.totalXpProduced()
-        val healthLoss = min(HEALTH_LOSS_PER_TURN, max(0, unit.health - MIN_HEALTH))
+        val xpBefore = trainingXp(unit)
+        val xpGain = min(XP_PER_TURN, xpRemaining(unit))
+        val healthLoss = if (xpGain == 0) 0 else min(HEALTH_LOSS_PER_TURN, max(0, unit.health - MIN_HEALTH))
         if (healthLoss > 0) unit.takeDamage(healthLoss)
-        val xpGain = min(XP_PER_TURN, max(0, MAX_TOTAL_XP - xpBefore))
         unit.promotions.XP += xpGain
-        val totalXp = unit.promotions.totalXpProduced()
+        val totalXp = trainingXp(unit)
         Log.info(OnlineLogTags.army, "Turn %d, %s: %s (id %d) at %s exercised: hp %d -> %d, totalXp %d -> %d",
             civ.gameInfo.turns, civ.civID, unit.name, unit.id, unit.getTile().position, healthBefore, unit.health, xpBefore, totalXp)
-        if (totalXp >= MAX_TOTAL_XP) {
+        if (xpRemaining(unit) == 0) {
             unit.action = null
-            civ.addNotification("Exercises finished: [${unit.shortDisplayName()}] ([$MAX_TOTAL_XP] XP)",
+            civ.addNotification("Exercises finished: [${unit.shortDisplayName()}] ([$totalXp] XP)",
                 MapUnitAction(unit), NotificationCategory.Units, unit.name)
             Log.info(OnlineLogTags.army, "Turn %d, %s: %s (id %d) finished exercises at %d XP",
                 civ.gameInfo.turns, civ.civID, unit.name, unit.id, totalXp)

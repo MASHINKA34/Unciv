@@ -88,6 +88,10 @@ class Building : RulesetStatsObject(), INonPerpetualConstruction {
         
         val conditionalState = city.state
 
+        // StatsPerPopulation rounds down to whole groups. Keep half a food for the last odd citizen.
+        if (hasUnique(UniqueType.HalfFoodPerCitizen, conditionalState))
+            stats.food += city.population.population * 0.5f
+
         city.forEachMatchingUnique(UniqueType.StatsFromObject) { unique->
             if (!matchesFilter(unique.params[1], conditionalState)) return@forEachMatchingUnique
             stats.add(unique.stats)

@@ -566,7 +566,14 @@ class City : IsPartOfGameInfoSerialization, INamed {
     fun canPlaceNewUnit(construction: BaseUnit): Boolean {
         val tile = getCenterTile()
         return when {
-            construction.isCivilian() -> tile.civilianUnit == null
+            construction.isCivilian() -> {
+                if (tile.civilianUnit == null) return true
+                if (com.unciv.online.ProductionWorkers.getWorker(this) == null) return false
+                // Match the first ring of TileMap.placeUnitNearTile without allocating a real unit id.
+                @LocalState val candidate = civ.getEquivalentUnit(construction).newMapUnit(civ, Constants.NO_ID)
+                candidate.currentTile = tile
+                tile.neighbors.any { candidate.movement.canMoveTo(it) }
+            }
             construction.isAirUnit() -> true // Dealt with in MapUnit.getRejectionReasons
             else -> tile.militaryUnit == null
         }

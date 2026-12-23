@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 
 /**
  * Unciv Online, stage 4: "Exercises" - in own territory a military land unit loses 5 HP (not below 10) and gains 2 XP
- * (up to 30 in total) per turn, does not heal, and has -10% Strength during the exercises and 2 turns after.
+ * (until the first two paid promotions) per turn, does not heal, and has -10% Strength during the exercises and 2 turns after.
  * Output is shown to check the log lines.
  */
 @RunWith(BaseTestRunner::class)
@@ -43,6 +43,44 @@ class UnitExercisesTests {
         game.gameInfo.currentPlayerCiv = currentPlayer
         game.gameInfo.currentPlayer = currentPlayer.civID
         unit = game.addUnit("Warrior", civ, game.getTile(1, 0)) // in the city's territory
+    }
+
+    @Test
+    fun `discounted promotions stop training before a third level and leave combat XP intact`() {
+        val trainee = game.addCiv("[-50]% XP required for promotions")
+        game.addCity(trainee, game.getTile(4, 0))
+        val warrior = game.addUnit("Warrior", trainee, game.getTile(3, 0))
+        warrior.promotions.XP = 14
+        assertTrue(UnitExercises.start(warrior))
+        UnitExercises.endTurn(warrior)
+        assertEquals(15, warrior.promotions.XP)
+        assertFalse(warrior.isExercising())
+        warrior.promotions.addPromotion("Shock I")
+        warrior.promotions.addPromotion("Shock II")
+        assertEquals(0, warrior.promotions.XP)
+        assertFalse(UnitExercises.start(warrior))
+        val opponent = game.addUnit("Warrior", civ, game.getTile(2, 0))
+        com.unciv.logic.battle.Battle.attack(com.unciv.logic.battle.MapUnitCombatant(warrior),
+            com.unciv.logic.battle.MapUnitCombatant(opponent))
+        assertEquals(5, warrior.promotions.XP)
+    }
+
+    @Test
+    fun `the paid training limit survives reloading and does not reset barbarian experience`() {
+        unit.promotions.XP = 29
+        assertTrue(UnitExercises.start(unit))
+        UnitExercises.endTurn(unit)
+        unit.promotions.addPromotion("Shock I")
+        unit.promotions.addPromotion("Shock II")
+        val json = com.unciv.json.json()
+        val loaded = json.fromJson(MapUnit::class.java, json.toJson(unit))
+        loaded.civ = civ
+        loaded.currentTile = unit.currentTile
+        loaded.setTransients(game.ruleset)
+        assertFalse(UnitExercises.start(loaded))
+        val enemy = game.addUnit("Warrior", game.addBarbarianCiv(), game.getTile(2, 0))
+        com.unciv.logic.battle.Battle.attack(MapUnitCombatant(unit), MapUnitCombatant(enemy))
+        assertEquals(0, unit.promotions.XP)
     }
 
     private fun exercisesAction(u: MapUnit = unit) = UnitExercises.getExercisesAction(u, u.getTile())

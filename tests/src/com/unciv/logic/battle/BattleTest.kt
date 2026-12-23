@@ -196,9 +196,22 @@ class BattleTest(private val pathfindingAlgorithm: PathfindingAlgorithm) {
     }
 
     @Test
+    fun `a worker dies when attacked instead of changing owners`() {
+        val tile = testGame.getTile(2, 0)
+        val worker = testGame.addUnit("Worker", defenderCiv, tile)
+        Battle.attack(MapUnitCombatant(defaultAttackerUnit), MapUnitCombatant(worker))
+        assertTrue(worker.isDestroyed)
+        assertTrue(tile.civilianUnit == null)
+        assertTrue(attackerCiv.units.getUnitById(worker.id) == null)
+        // The uncapturable civilian is removed without a change of owner or a combat advance.
+        assertEquals(HexCoord(1, 0), defaultAttackerUnit.getTile().position)
+    }
+
+    @Test
     fun `should capture civilian`() {
-        // given
-        val defenderUnit = testGame.addUnit("Worker", defenderCiv, testGame.getTile(2, 0))
+        // A regular capturable civilian, independent of the worker rule.
+        val civilian = testGame.createBaseUnit("Civilian")
+        val defenderUnit = testGame.addUnit(civilian.name, defenderCiv, testGame.getTile(2, 0))
 
         // when
         val attack = Battle.attack(MapUnitCombatant(defaultAttackerUnit), MapUnitCombatant(defenderUnit))

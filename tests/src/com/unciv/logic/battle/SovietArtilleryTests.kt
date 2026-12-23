@@ -67,7 +67,7 @@ class SovietArtilleryTests {
         val b4 = game.ruleset.units["B-4"]!!
         assertEquals("Soviet Union", b4.uniqueTo)
         assertEquals("Artillery", b4.replaces)
-        assertEquals(listOf(14, 34, 3, 2, 350), listOf(b4.strength, b4.rangedStrength, b4.range, b4.movement, b4.cost))
+        assertEquals(listOf(14, 34, 4, 2, 350), listOf(b4.strength, b4.rangedStrength, b4.range, b4.movement, b4.cost))
         assertEquals("Dynamite", b4.requiredTech)
         assertTrue(b4.promotions.contains("Indirect Fire"))
 
@@ -231,6 +231,19 @@ class SovietArtilleryTests {
         val targets = TargetHelper.getAttackableEnemies(b4, b4.movement.getDistanceToTiles(),
             tilesToCheck = listOf(close.getTile(), far.getTile()), stayOnTile = true).map { it.tileToAttack }
         assertEquals(listOf(far.getTile()), targets.distinct())
+    }
+
+    @Test
+    fun `B-4 can hit four tiles away but not five`() {
+        val b4 = crewedB4()
+        val atFour = unit("Infantry", enemy, tile(4, 0))
+        val atFive = unit("Infantry", enemy, tile(5, 0))
+        // Both enemies are spotted, so sight does not limit the range of indirect fire.
+        soviets.viewableTiles += setOf(atFour.getTile(), atFive.getTile())
+        assertTrue(atFour.isVisibleTo(soviets) && atFive.isVisibleTo(soviets))
+        val targets = TargetHelper.getAttackableEnemies(b4, b4.movement.getDistanceToTiles(),
+            tilesToCheck = listOf(atFour.getTile(), atFive.getTile()), stayOnTile = true)
+        assertEquals(listOf(atFour.getTile()), targets.map { it.tileToAttack }.distinct())
     }
 
     @Test

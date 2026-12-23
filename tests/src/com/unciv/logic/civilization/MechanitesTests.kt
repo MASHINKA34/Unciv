@@ -39,6 +39,55 @@ class MechanitesTests {
     }
 
     @Test
+    fun `tombs keep wall defence and unlock one empire wide citadel`() {
+        val capital = game.addCity(mechanites, game.getTile(0, 0))
+        val town = game.addCity(mechanites, game.getTile(5, 0))
+        mechanites.tech.addTechnology("Philosophy", showNotification = false)
+        val tomb = mechanites.getEquivalentBuilding("Walls")
+        val walls = other.getEquivalentBuilding("Walls")
+        assertEquals("Necron Tomb", tomb.name)
+        assertEquals(walls.cityStrength, tomb.cityStrength, 0.0)
+        assertEquals(walls.cityHealth, tomb.cityHealth)
+        val wonder = game.ruleset.buildings.getValue("Tomb Citadel")
+        capital.cityConstructions.addBuilding(tomb)
+        assertFalse(wonder.isBuildable(capital.cityConstructions))
+        town.cityConstructions.addBuilding(tomb)
+        assertTrue(wonder.isBuildable(capital.cityConstructions))
+        capital.cityConstructions.addBuilding(wonder)
+        assertFalse(wonder.isBuildable(town.cityConstructions))
+        for (city in listOf(capital, town)) {
+            city.cityStats.update()
+            val bonus = city.cityStats.statPercentBonusTree.totalStats
+            assertEquals(25f, bonus.science)
+            assertEquals(15f, bonus.production)
+            assertEquals(10f, bonus.culture)
+        }
+    }
+
+    @Test
+    fun `an intact Obelisk damages adjacent enemies only after war begins`() {
+        game.addCity(mechanites, game.getTile(0, 0))
+        game.addCity(other, game.getTile(5, 0))
+        val tile = game.getTile(1, 0)
+        val obelisk = game.ruleset.tileImprovements.getValue("Obelisk")
+        assertFalse(tile.improvementFunctions.canBuildImprovement(obelisk, mechanites.state))
+        mechanites.tech.addTechnology("Masonry", showNotification = false)
+        assertTrue(tile.improvementFunctions.canBuildImprovement(obelisk, mechanites.state))
+        tile.setImprovement("Obelisk", mechanites)
+        val target = game.addUnit("Warrior", other, game.getTile(2, 0))
+        UnitTurnManager(target).endTurn()
+        assertEquals(100, target.health)
+        mechanites.diplomacyFunctions.makeCivilizationsMeet(other)
+        other.getDiplomacyManager(mechanites)!!.declareWar()
+        target.currentMovement = 0f
+        UnitTurnManager(target).endTurn()
+        assertEquals(90, target.health)
+        tile.improvementIsPillaged = true
+        UnitTurnManager(target).endTurn()
+        assertEquals(90, target.health)
+    }
+
+    @Test
     fun `the nation is complete and valid`() {
         val nation = game.ruleset.nations["Mechanites"]!!
         assertEquals("Var-Ammon", nation.leaderName)

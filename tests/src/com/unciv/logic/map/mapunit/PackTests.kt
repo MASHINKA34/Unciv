@@ -469,6 +469,22 @@ class PackTests {
     }
 
     @Test
+    fun `a modernized ghoul pack keeps its equipment on split without lending it to untrained units`() {
+        val front = pack("Ghoul", 2, 0, 0)
+        val member = front.packMembers.first().id
+        front.upgrade.performUpgrade(front.upgrade.getUpgradesOfKind(isSpecial = false).single(), isFree = true)
+        assertEquals("Swordsman", front.equipmentTier)
+        assertEquals("Ghoul", front.name)
+        front.currentMovement = 2f
+        val split = Packs.split(front, member)!!
+        assertEquals(front.equipmentTier, split.equipmentTier)
+        assertEquals(front.baseUnit.strength, split.baseUnit.strength)
+        val tile = front.getTile().neighbors.first { it.militaryUnit == null }
+        val fresh = game.addUnit("Ghoul", undead, tile)
+        assertFalse(Packs.merge(front, fresh))
+    }
+
+    @Test
     fun `a pack upgrade pays gold for every member but the reserve as for one unit`() {
         // Decision of the user 2026-12-08: the reserve is paid once per upgrade, as for one unit, the gold for every member
         game.addCity(undead, game.getTile(0, 0))

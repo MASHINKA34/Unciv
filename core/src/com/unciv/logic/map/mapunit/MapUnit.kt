@@ -56,6 +56,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
      */
     lateinit var name: String
 
+    /** Standard equipment used by an upgraded national unit. Null on pre-modernization saves. */
+    var equipmentTier: String? = null
+
     /**
      *  Name of this individual unit, usually resulting from promotion
      */
@@ -229,6 +232,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
                 if (instanceName == null) "[$name]"
                 else "$instanceName ([$name])"
 
+        if (equipmentTier != null) return "$baseName - {Equipment}: [$equipmentTier]"
         return if (religion == null) baseName
         else "$baseName ([${getReligionDisplayName()}])"
     }
@@ -242,6 +246,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     fun clone(): MapUnit {
         @LocalState val toReturn = MapUnit()
         toReturn.baseUnit = baseUnit
+        toReturn.equipmentTier = equipmentTier
         toReturn.name = name
         toReturn.civ = civ
         toReturn.id = id
@@ -854,6 +859,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         baseUnit = ruleset.units[name]
                 ?: throw java.lang.Exception("Unit $name is not found!")
 
+        equipmentTier?.let { baseUnit = com.unciv.online.Modernization.definition(baseUnit, it) }
         for (status in statusMap.values) status.setTransients(this)
         updateUniques()
         if (action == UnitActionType.Automate.value){
@@ -883,6 +889,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
             if (promotion !in promotions.promotions)
                 promotions.addPromotion(promotion, isFree = true)
 
+        if (newUnit.name == name) equipmentTier?.let { com.unciv.online.Modernization.equip(newUnit, it) }
         newUnit.promotions = promotions.clone(newUnit)
         newUnit.automated = automated
         newUnit.action = action // Needed too for Unit Overview action column

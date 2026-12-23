@@ -22,6 +22,70 @@ class UpgradeTests {
     }
 
     @Test
+    fun `national upgrades retain abilities and equipment through serialization`() {
+        var checked = 0
+        for (nation in listOf("Soviet Union", "Mechanites", "Undead")) {
+            val civ = testGame.addCiv(testGame.ruleset.nations.getValue(nation), isPlayer = true)
+            for (base in testGame.ruleset.units.values.filter { it.uniqueTo == nation && it.upgradesTo != null }) {
+                val target = civ.getEquivalentUnit(base.upgradesTo!!)
+                val spawn = if (base.isAirUnit()) testGame.addCity(civ, testGame.getTile(4, 0)).getCenterTile()
+                    else testGame.getTile(0, 0)
+                val unit = testGame.addUnit(base.name, civ, spawn)
+                val upgrade = unit.upgrade.getUpgrades().single { it.upgradedUnit == target }
+                unit.health = 71
+                unit.promotions.XP = 8
+                unit.upgrade.performUpgrade(upgrade, isFree = true)
+                val result = civ.units.getUnitById(unit.id)!!
+                if (target.uniqueTo == null) {
+                    Assert.assertEquals(base.name, result.name)
+                    Assert.assertEquals(target.name, result.equipmentTier)
+                    Assert.assertEquals(base.uniques, result.baseUnit.uniques)
+                    Assert.assertEquals(base.unitType, result.baseUnit.unitType)
+                    Assert.assertTrue(result.baseUnit.strength > base.strength)
+                    if (base.isRanged()) Assert.assertTrue(result.baseUnit.rangedStrength > base.rangedStrength)
+                    Assert.assertEquals(target.upgradesTo, result.baseUnit.upgradesTo)
+                    Assert.assertEquals(upgrade.previewUnit().strength, result.baseUnit.strength)
+                    Assert.assertEquals(result.equipmentTier, result.clone().equipmentTier)
+                    val json = com.unciv.json.json()
+                    val loaded = json.fromJson(com.unciv.logic.map.mapunit.MapUnit::class.java, json.toJson(result))
+                    loaded.civ = civ
+                    loaded.currentTile = result.currentTile
+                    loaded.setTransients(testGame.ruleset)
+                    Assert.assertEquals(result.baseUnit.strength, loaded.baseUnit.strength)
+                    Assert.assertEquals(result.baseUnit.rangedStrength, loaded.baseUnit.rangedStrength)
+                    Assert.assertEquals(result.baseUnit.upgradesTo, loaded.baseUnit.upgradesTo)
+                    Assert.assertFalse(result.upgrade.canPerformUpgrade(upgrade, isFree = true))
+                } else {
+                    Assert.assertEquals(target.name, result.name)
+                    Assert.assertNull(result.equipmentTier)
+                }
+                Assert.assertEquals(71, result.health)
+                Assert.assertEquals(8, result.promotions.XP)
+                Assert.assertEquals(0f, result.currentMovement, 0f)
+                result.destroy()
+                checked++
+            }
+        }
+        Assert.assertEquals(20, checked)
+    }
+
+    @Test
+    fun `ruins equip a ghoul once and follow the spearman branch`() {
+        val civ = testGame.addCiv(testGame.ruleset.nations.getValue("Undead"))
+        val ghoul = testGame.addUnit("Ghoul", civ, testGame.getTile(0, 0))
+        val special = ghoul.upgrade.getUpgradesOfKind(isSpecial = true).single()
+        ghoul.upgrade.performUpgrade(special, isFree = true)
+        Assert.assertEquals("Spearman", ghoul.equipmentTier)
+        Assert.assertEquals("Ghoul", ghoul.name)
+        Assert.assertFalse(ghoul.upgrade.getUpgrades().any { it.isSpecial })
+        val next = ghoul.upgrade.getUpgrades().single()
+        Assert.assertEquals("Pikeman", next.upgradedUnit.name)
+        ghoul.upgrade.performUpgrade(next, isFree = true)
+        Assert.assertEquals("Pikeman", ghoul.equipmentTier)
+        Assert.assertEquals("Ghoul", ghoul.name)
+    }
+
+    @Test
     fun ruinsUpgradeToSpecialUnit() {
         val unitToUpgradeTo = testGame.createBaseUnit()
         val testUnit = testGame.createBaseUnit(uniques = arrayOf("May upgrade to [${unitToUpgradeTo.name}] through ruins-like effects"))

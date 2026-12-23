@@ -27,6 +27,7 @@ object DeclareWar {
         val civInfo = diplomacyManager.civInfo
         val otherCiv = diplomacyManager.otherCiv
         val otherCivDiplomacy = diplomacyManager.otherCivDiplomacy()
+        val enteringWar = !civInfo.isAtWarWith(otherCiv)
 
         if (otherCiv.isCityState && declareWarReason.warType == WarType.DirectWar)
             handleCityStateDirectAttack(diplomacyManager)
@@ -41,6 +42,7 @@ object DeclareWar {
         breakTreaties(diplomacyManager)
 
         triggerUniques(otherCiv, civInfo)
+        if (enteringWar) com.unciv.online.Inquisition.onWar(civInfo, otherCiv)
     }
 
     private fun triggerUniques(otherCiv: Civilization, warDeclarerCiv: Civilization) {

@@ -402,13 +402,35 @@ class UnitMovementTests(private val pathfindingAlgorithm: PathfindingAlgorithm) 
         val enemy = testGame.addCiv()
         enemy.diplomacyFunctions.makeCivilizationsMeet(civInfo)
         enemy.getDiplomacyManager(civInfo)!!.declareWar()
-        val worker = testGame.addUnit("Worker", enemy, testGame.tileMap[1, 0])
+        val civilian = testGame.addUnit(testGame.createBaseUnit("Civilian").name, enemy, testGame.tileMap[1, 0])
 
-        warrior.movement.moveToTile(worker.currentTile)
+        warrior.movement.moveToTile(civilian.currentTile)
 
-        assertSame(civInfo, worker.civ)
-        assertSame(warrior.currentTile, worker.currentTile)
-        assertSame(worker, warrior.currentTile.civilianUnit)
+        assertSame(civInfo, civilian.civ)
+        assertSame(warrior.currentTile, civilian.currentTile)
+        assertSame(civilian, warrior.currentTile.civilianUnit)
+    }
+
+    @Test
+    fun `military movement destroys a worker or swarm of any size`() {
+        val enemy = testGame.addCiv()
+        enemy.diplomacyFunctions.makeCivilizationsMeet(civInfo)
+        enemy.getDiplomacyManager(civInfo)!!.declareWar()
+        val names = listOf("Worker", "Small Swarm", "Medium Swarm", "Large Swarm")
+        val destinations = listOf(1 to 0, 0 to 1, -1 to 0, 0 to -1)
+        for ((name, direction) in names.zip(destinations)) {
+            val (x, y) = direction
+            val warrior = testGame.addUnit("Warrior", civInfo, testGame.tileMap[x * 2, y * 2])
+            val destination = testGame.tileMap[x, y]
+            val civilian = testGame.addUnit(name, enemy, destination)
+
+            warrior.movement.moveToTile(destination)
+
+            assertSame(name, destination, warrior.currentTile)
+            assertTrue(name, civilian.isDestroyed)
+            assertTrue(name, destination.civilianUnit == null)
+            assertTrue(name, civInfo.units.getUnitById(civilian.id) == null)
+        }
     }
 
     @Test

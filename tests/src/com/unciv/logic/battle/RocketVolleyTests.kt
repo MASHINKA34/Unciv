@@ -96,6 +96,19 @@ class RocketVolleyTests {
         return along to across
     }
 
+    @Test
+    fun `a saved Katyusha with no equipment field still fires twelve rockets`() {
+        val json = com.unciv.json.json()
+        val data = json.toJson(katyusha)
+        assertFalse(data.contains("equipmentTier"))
+        val loaded = json.fromJson(MapUnit::class.java, data)
+        loaded.civ = soviets
+        loaded.currentTile = katyusha.currentTile
+        loaded.setTransients(game.ruleset)
+        assertEquals("Katyusha", loaded.name)
+        assertEquals(12, RocketVolleys.getVolley(loaded)!!.rockets)
+    }
+
     //region Unit and zones
 
     @Test

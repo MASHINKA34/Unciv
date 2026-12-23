@@ -51,6 +51,51 @@ class SovietUnionTests {
     }
 
     @Test
+    fun `Kolkhoz keeps half food for odd populations and population unhappiness is halved`() {
+        val capital = game.addCity(soviets, game.getTile(0, 0), initialPopulation = 3)
+        val town = game.addCity(soviets, game.getTile(5, 0), initialPopulation = 4)
+        val baseline = game.addCity(other, game.getTile(0, 5), initialPopulation = 4)
+        val kolkhoz = soviets.getEquivalentBuilding("Granary")
+        assertEquals("Kolkhoz", kolkhoz.name)
+        assertEquals("Granary", other.getEquivalentBuilding("Granary").name)
+        assertEquals(2.5f, kolkhoz.getStats(capital).food)
+        assertEquals(3f, kolkhoz.getStats(town).food)
+        town.cityStats.update()
+        baseline.cityStats.update()
+        assertEquals(baseline.cityStats.happinessList.getValue("Population") / 2f,
+            town.cityStats.happinessList.getValue("Population"), 0.01f)
+    }
+
+    @Test
+    fun `the Palace requires every statue and gives each of them happiness`() {
+        val capital = game.addCity(soviets, game.getTile(0, 0))
+        val town = game.addCity(soviets, game.getTile(5, 0))
+        soviets.tech.addTechnology("Philosophy", showNotification = false)
+        val palace = game.ruleset.buildings.getValue("Palace of Soviets")
+        val statue = game.ruleset.buildings.getValue("Statue of Lenin")
+        capital.cityConstructions.addBuilding(statue)
+        assertFalse(palace.isBuildable(capital.cityConstructions))
+        town.cityConstructions.addBuilding(statue)
+        assertTrue(palace.isBuildable(capital.cityConstructions))
+        capital.cityConstructions.addBuilding(palace)
+        assertFalse(palace.isBuildable(town.cityConstructions))
+        assertEquals(4f, palace.getStats(capital).culture)
+        assertEquals(5f, palace.getStats(capital).happiness)
+        assertEquals(1f, statue.getStats(town).happiness)
+        assertEquals(1f, statue.getStats(capital).happiness)
+    }
+
+    @Test
+    fun `B-4 upgrades into the existing national launcher`() {
+        val gun = game.addUnit("B-4", soviets, game.getTile(0, 0))
+        assertEquals(4, gun.baseUnit.range)
+        val upgrade = gun.upgrade.getUpgrades().single()
+        assertEquals("Katyusha", upgrade.upgradedUnit.name)
+        gun.upgrade.performUpgrade(upgrade, isFree = true)
+        assertEquals("Katyusha", soviets.units.getUnitById(gun.id)!!.name)
+    }
+
+    @Test
     fun `workers are a third cheaper`() {
         val worker = game.ruleset.units["Worker"]!!
         assertEquals(70, worker.getProductionCost(other, null))

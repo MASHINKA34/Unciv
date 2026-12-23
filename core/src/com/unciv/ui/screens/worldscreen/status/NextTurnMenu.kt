@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.popups.AnimatedMenuPopup
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.status.NextTurnAction.Companion.confirmedNextTurn
 
 class NextTurnMenu(
     stage: Stage,
@@ -21,7 +22,7 @@ class NextTurnMenu(
     override fun createContentTable(): Table {
         val table = super.createContentTable()!!
         table.add(getButton("Next Turn", KeyboardBinding.NextTurnMenuNextTurn) {
-            worldScreen.nextTurn()
+            worldScreen.confirmedNextTurn(manualSkip = true)
         }).row()
         if (NextTurnAction.MoveAutomatedUnits.isChoice(worldScreen))
             table.add(getButton("Move automated units", KeyboardBinding.NextTurnMenuMoveAutomatedUnits) {

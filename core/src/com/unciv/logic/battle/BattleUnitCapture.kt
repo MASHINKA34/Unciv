@@ -124,6 +124,10 @@ object BattleUnitCapture {
         when {
             // Uncapturable units are destroyed
             defender.unit.hasUnique(UniqueType.Uncapturable) -> {
+                com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.army,
+                    "Turn %d, %s: %s id=%d destroyed at %s instead of capture by %s",
+                    defenderCiv.gameInfo.turns, defenderCiv.civID, capturedUnit.name, capturedUnit.id,
+                    capturedUnitTile.position, attacker.getCivInfo().civID)
                 capturedUnit.destroy()
                 com.unciv.online.Revival.onUnitKilled(capturedUnit, attacker, "an enemy entered its tile") // Unciv Online, pack 3
                 wasDestroyedInstead = true

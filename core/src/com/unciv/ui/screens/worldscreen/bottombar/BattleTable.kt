@@ -367,6 +367,16 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             add(defenderStrength.tr() + defenceIcon).row()
         }
 
+        val attackBonus = attacker.inquisitionDamageAgainst(defender)
+        val counterBonus = if (attacker.isRanged() && !attacker.isAirUnit()) 0 else defender.inquisitionDamageAgainst(attacker)
+        if (attackBonus > 0 || counterBonus > 0) {
+            for (bonus in listOf(attackBonus, counterBonus)) {
+                if (bonus > 0) add("Inquisition: [+$bonus]% damage".toLabel(fontSize = 16)).width(quarterScreen)
+                else add()
+            }
+            row()
+        }
+
         // from Battle.addXp(), check for can't gain more XP from Barbarians
         if (attacker is MapUnitCombatantView && attacker.getUnitView().hasReachedMaxXPFromBarbarians() && defender.getCivInfo().isBarbarian()) {
             add("Cannot gain more XP from Barbarians".toLabel(fontSize = 16).apply { wrap = true }).width(quarterScreen)

@@ -104,6 +104,48 @@
 	},
 	// Column 1
 	{
+		"name": "Kolkhoz",
+		"uniqueTo": "Soviet Union",
+		"replaces": "Granary",
+		"food": 1,
+		"maintenance": 1,
+		"hurryCostModifier": 25,
+		"uniques": ["Provides half a unit of Food per citizen"],
+		"requiredTech": "Pottery"
+	},
+	{
+		"name": "Palace of Soviets",
+		"uniqueTo": "Soviet Union",
+		"isNationalWonder": true,
+		"cost": 125,
+		"culture": 4,
+		"happiness": 5,
+		"requiredTech": "Philosophy",
+		"uniques": ["Only available <if [Statue of Lenin] is constructed in all [non-[Puppeted]] cities>",
+			"[+1 Happiness] from all [Statue of Lenin] buildings", "Cost increases by [30] per owned city"]
+	},
+	{
+		"name": "Necron Tomb",
+		"uniqueTo": "Mechanites",
+		"replaces": "Walls",
+		"cityStrength": 5,
+		"cityHealth": 50,
+		"hurryCostModifier": 25,
+		"percentStatBonus": {"science": 5, "production": 5},
+		"requiredTech": "Masonry",
+		"uniques": ["Destroyed when the city is captured"]
+	},
+	{
+		"name": "Tomb Citadel",
+		"uniqueTo": "Mechanites",
+		"isNationalWonder": true,
+		"cost": 125,
+		"requiredTech": "Philosophy",
+		"uniques": ["Only available <if [Necron Tomb] is constructed in all [non-[Puppeted]] cities>",
+			"[+10]% [Culture] [in all cities]", "[+10]% [Science] [in all cities]",
+			"Cost increases by [30] per owned city"]
+	},
+	{
 		"name": "Granary",
 		"food": 2,
 		"maintenance": 1,

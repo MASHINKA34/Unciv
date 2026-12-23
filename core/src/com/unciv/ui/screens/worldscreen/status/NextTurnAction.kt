@@ -78,10 +78,9 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     },
     PickPolicy("Pick a policy", Color.VIOLET) {
         override fun isChoice(worldScreen: WorldScreen) =
-            worldScreen.selectedGameView.civView.shouldShowPolicyPicker()
+            worldScreen.selectedGameView.civView.canAdoptPolicy()
         override fun action(worldScreen: WorldScreen) {
             worldScreen.game.pushScreen { PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState) }
-            worldScreen.selectedGameView.civView.tryDismissPolicyPicker()
         }
     },
     MoveSpies("Move Spies", Color.WHITE) {
@@ -207,12 +206,20 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             }
         }
 
-        private fun WorldScreen.confirmedNextTurn() {
+        fun WorldScreen.confirmedNextTurn(manualSkip: Boolean = false) {
+            if (!isPlayersTurn || waitingForAutosave || isNextTurnUpdateRunning()) return
             fun action() {
+                if (!isPlayersTurn || waitingForAutosave || isNextTurnUpdateRunning()) return
+                if (!manualSkip && entries.first { it.isChoice(this) } != NextTurn) {
+                    shouldUpdate = true
+                    return
+                }
+                com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.army,
+                    "Turn %d, %s: ending turn, manualSkip=%s", gameInfo.turns, gameInfo.gameId, manualSkip)
                 game.settings.addCompletedTutorialTask("Pass a turn")
                 nextTurn()
             }
-            if (game.settings.confirmNextTurn) {
+            if (manualSkip || game.settings.confirmNextTurn) {
                 ConfirmPopup(this, "Confirm next turn", "Next turn",
                     true, action = ::action).open()
             } else action()
