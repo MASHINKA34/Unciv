@@ -1,6 +1,7 @@
 package com.unciv.logic.city
 
 import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.map.HexCoord
 import com.unciv.models.ruleset.Building
 import com.unciv.models.ruleset.RejectionReasonType
@@ -42,6 +43,60 @@ class ConstructionQueueLimitTests {
 
     private fun City.queued(name: String = limited.name) = cityConstructions.constructionQueue.count { it == name }
     private fun City.enqueue(times: Int) = repeat(times) { cityConstructions.addToQueue(limited) }
+
+    @Test
+    fun `obsolete manual orders survive validation and still obey the limit`() {
+        limited.obsoleteTech = "Mining"
+        civ.tech.techsResearched.add("Mining")
+        val orders = cityA.cityConstructions
+        assertFalse(orders.canAddToQueue(limited))
+        civ.playerType = PlayerType.Human
+        assertFalse(limited.isBuildable(orders))
+        cityA.enqueue(4)
+        orders.constructIfEnough()
+        assertEquals(3, cityA.queued())
+        assertFalse(cityB.cityConstructions.canAddToQueue(limited))
+        assertFalse(limited.isPurchasable(orders))
+        orders.inProgressConstructions[limited.name] = 1000
+        orders.constructIfEnough()
+        assertEquals(2, cityA.queued())
+        assertTrue(civ.units.getCivUnits().any { it.name == limited.name })
+    }
+
+    @Test
+    fun `only the obsolete restriction is lifted and work survives a priority change`() {
+        civ.playerType = PlayerType.Human
+        limited.obsoleteTech = "Mining"
+        limited.requiredTech = "Archery"
+        civ.tech.techsResearched.add("Mining")
+        val orders = cityA.cityConstructions
+        assertFalse(orders.canAddToQueue(limited))
+        civ.tech.techsResearched.add("Archery")
+        cityA.enqueue(1)
+        orders.inProgressConstructions[limited.name] = 33
+        orders.addToQueue(limitedBuilding, addToTop = true)
+        orders.constructIfEnough()
+        assertEquals(33, orders.getWorkDone(limited.name))
+        assertEquals(1, cityA.queued())
+    }
+
+    @Test
+    fun `research still upgrades ordinary queued units before a manual order`() {
+        civ.playerType = PlayerType.Human
+        val successor = testGame.createBaseUnit(limited.unitType)
+        successor.cost = 120
+        limited.obsoleteTech = "Mining"
+        limited.upgradesTo = successor.name
+        val orders = cityA.cityConstructions
+        cityA.enqueue(1)
+        orders.inProgressConstructions[limited.name] = 37
+        civ.tech.addTechnology("Mining")
+        assertEquals(successor.name, orders.currentConstructionName())
+        assertEquals(37, orders.getWorkDone(successor.name))
+        cityA.enqueue(1)
+        orders.constructIfEnough()
+        assertEquals(listOf(successor.name, limited.name), orders.constructionQueue)
+    }
 
     @Test
     fun `one city cannot queue more copies than the limit`() {

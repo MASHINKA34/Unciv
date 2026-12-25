@@ -100,9 +100,16 @@ class CityConstructions : IsPartOfGameInfoSerialization {
     var repeatableBuildingCounts = HashMap<String, Int>()
     val inProgressConstructions = HashMap<String, Int>()
     var currentConstructionIsUserSet = false
+    // Only orders placed after the unit became obsolete. Existing queues still upgrade on research.
+    @Volatile
+    private var manualObsoleteUnits = HashSet<String>()
     @Volatile
     var constructionQueue: List<String> = ArrayList(queueMaxSize)
-        private set
+        private set(value) {
+            if (manualObsoleteUnits.any { it !in value })
+                manualObsoleteUnits = manualObsoleteUnits.filterTo(HashSet()) { it in value }
+            field = value
+        }
     var productionOverflow = 0
 
     /** Maps cities by id to a set of the buildings they received (by nation equivalent name)
@@ -120,6 +127,7 @@ class CityConstructions : IsPartOfGameInfoSerialization {
         toReturn.inProgressConstructions.putAll(inProgressConstructions)
         toReturn.currentConstructionIsUserSet = currentConstructionIsUserSet
         toReturn.constructionQueue = ArrayList(constructionQueue)
+        toReturn.manualObsoleteUnits = HashSet(manualObsoleteUnits)
         toReturn.productionOverflow = productionOverflow
         toReturn.freeBuildingsProvidedFromThisCity.putAll(freeBuildingsProvidedFromThisCity.mapValues { it.value.toHashSet() })
         return toReturn
@@ -462,7 +470,9 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                     continue // Removes this construction from the queue
                 }
             }
-            val buildable = if (construction is INonPerpetualConstruction)
+            val buildable = if (construction is BaseUnit && constructionName in manualObsoleteUnits)
+                canOrderObsoleteUnit(construction, validatedQueue)
+            else if (construction is INonPerpetualConstruction)
                 construction.isBuildable(this, validatedQueue) // Count only the entries before this one, not the entry itself
             else construction.isBuildable(this)
             if (buildable)
@@ -508,6 +518,7 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             // A queued entry must not count against itself when it is checked for MaxNumberBuildable
             val rejectionReasons = (construction as INonPerpetualConstruction)
                 .getRejectionReasons(this, queueWithoutOneOf(queue, constructionName))
+                .filterNot { it.type == RejectionReasonType.Obsoleted && constructionName in manualObsoleteUnits }
 
             if (!rejectionReasons.any { it.hasAReasonToBeRemovedFromQueue() }) continue
 
@@ -577,6 +588,9 @@ class CityConstructions : IsPartOfGameInfoSerialization {
         else if (construction is BaseUnit) {
             unit = construction.construct(this, null)
                 ?: return false // unable to place unit
+            if (construction.name in manualObsoleteUnits)
+                Log.info(OnlineLogTags.army, "Turn %d, %s: built obsolete %s id=%d in %s",
+                    city.civ.gameInfo.turns, city.civ.civID, construction.name, unit.id, city.name)
 
             /* check if it's true that we should load saved promotion for the unitType,
                Then check if the player want to rebuild the unit the saved promotion,
@@ -1040,13 +1054,19 @@ class CityConstructions : IsPartOfGameInfoSerialization {
     }
 
     @Readonly
+    fun canOrderObsoleteUnit(construction: IConstruction, queue: List<String>): Boolean =
+        construction is BaseUnit && city.civ.isHuman() && city.civ.tech.isObsolete(construction) &&
+            construction.getRejectionReasons(this, queue).all { it.type == RejectionReasonType.Obsoleted }
+
+    @Readonly
     fun canAddToQueue(construction: IConstruction, queue: List<String> = constructionQueue): Boolean {
         // [queue] is a snapshot: by default taken here, otherwise by a caller that checks several things in a row
         if (queue.size >= queueMaxSize) return false
         // Unciv Online: a repeatable building can be queued several times, like a unit
         if (construction is Building && !construction.isRepeatable() && queue.contains(construction.name)) return false
         // For limited constructions this counts everything already queued, in this city too - the queue is passed explicitly
-        return if (construction is INonPerpetualConstruction) construction.isBuildable(this, queue)
+        return if (construction is INonPerpetualConstruction)
+            construction.isBuildable(this, queue) || canOrderObsoleteUnit(construction, queue)
             else construction.isBuildable(this)
     }
 
@@ -1070,6 +1090,11 @@ class CityConstructions : IsPartOfGameInfoSerialization {
         if (!canAddToQueue(construction)) return
         markTileForCreatesOneImprovement(construction, tile)
         val constructionName = construction.name
+        if (construction is BaseUnit && city.civ.tech.isObsolete(construction)) {
+            manualObsoleteUnits = HashSet(manualObsoleteUnits).apply { add(constructionName) }
+            Log.info(OnlineLogTags.army, "Turn %d, %s: queued obsolete %s in %s, priority=%s",
+                city.civ.gameInfo.turns, city.civ.civID, constructionName, city.name, addToTop)
+        }
         when {
             isQueueEmptyOrIdle() ->
                  setCurrentConstruction(constructionName)

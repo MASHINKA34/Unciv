@@ -58,7 +58,8 @@ private class ConstructionButtonDTO(
     val construction: IConstruction,
     val buttonText: String,
     val resourcesRequired: HashMap<String, Int>? = null,
-    val rejectionReason: RejectionReason? = null)
+    val rejectionReason: RejectionReason? = null,
+    val obsolete: Boolean = false)
 
 /**
  * Manager to hold and coordinate two widgets for the city screen left side:
@@ -290,7 +291,9 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                 cityView.getRuleset().buildings.values.asSequence()
 
         cityView.updateTileStats() // only once
-        for (entry in constructionsSequence.filter { cityConstructions.shouldBeDisplayed(it, queue) }) {
+        for (entry in constructionsSequence) {
+            val obsolete = cityConstructions.canOrderObsoleteUnit(entry, queue)
+            if (!obsolete && !cityConstructions.shouldBeDisplayed(entry, queue)) continue
 
             // Unciv Online: a repeatable building already in the queue starts from zero, like a unit
             val useStoredProduction = (entry is Building && !entry.isRepeatable()) || entry.name !in queue
@@ -305,7 +308,7 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
             }
 
             val resourcesRequired = cityView.getResourceRequirementsPerTurn(entry)
-            val mostImportantRejection =
+            val mostImportantRejection = if (obsolete) null else
                     cityConstructions.getRejectionReasons(entry, queue)
                         .filter { it.isImportantRejection() }
                         .minByOrNull { it.getRejectionPrecedence() }
@@ -315,7 +318,7 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                     entry,
                     buttonText,
                     if (resourcesRequired.isEmpty()) null else resourcesRequired,
-                    mostImportantRejection
+                    mostImportantRejection, obsolete
                 )
             )
         }
@@ -346,6 +349,7 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
             val constructionButtonDTOList = getConstructionButtonDTOs()
             launchOnGLThread {
                 val units = ArrayList<Table>()
+                val obsoleteUnits = ArrayList<Table>()
                 val buildableWonders = ArrayList<Table>()
                 val buildableNationalWonders = ArrayList<Table>()
                 val buildableBuildings = ArrayList<Table>()
@@ -371,7 +375,9 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                         continue
 
                     val constructionButton = getConstructionButton(dto)
-                    if (dto.construction.name in disabledAutoAssignConstructions)
+                    if (dto.obsolete)
+                        obsoleteUnits.add(constructionButton)
+                    else if (dto.construction.name in disabledAutoAssignConstructions)
                         blacklisted.add(constructionButton)
                     else when (dto.construction) {
                         is BaseUnit -> units.add(constructionButton)
@@ -391,6 +397,7 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                     clear()
                     defaults().left().bottom()
                     addCategory("Units", units, maxButtonWidth, KeyboardBinding.BuildUnits)
+                    addCategory("Obsolete units", obsoleteUnits, maxButtonWidth, KeyboardBinding.None, startsOutOpened = false)
                     addCategory("Buildings", buildableBuildings, maxButtonWidth, KeyboardBinding.BuildBuildings)
                     addCategory("Wonders", buildableWonders, maxButtonWidth, KeyboardBinding.BuildWonders)
                     addCategory("National Wonders", buildableNationalWonders, maxButtonWidth, KeyboardBinding.BuildNationalWonders)

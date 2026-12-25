@@ -34,6 +34,8 @@ class CityConstructionsView(private val cityConstructions: CityConstructions, ga
     @Readonly fun turnsToConstruction(name: String, useStoredProduction: Boolean = true): Int = cityConstructions.turnsToConstruction(name, useStoredProduction)
     // The optional [queue] is a snapshot of [constructionQueue] for callers that check many constructions in a row - see INonPerpetualConstruction.getRejectionReasons
     @Readonly fun shouldBeDisplayed(construction: IConstruction, queue: List<String> = constructionQueue): Boolean = construction.shouldBeDisplayed(cityConstructions, queue)
+    @Readonly fun canOrderObsoleteUnit(construction: IConstruction, queue: List<String>): Boolean =
+        cityConstructions.canOrderObsoleteUnit(construction, queue)
     @Readonly fun getRejectionReasons(construction: INonPerpetualConstruction, queue: List<String> = constructionQueue): Sequence<RejectionReason> =
         construction.getRejectionReasons(cityConstructions, queue)
     @Readonly fun isBuildable(construction: IConstruction): Boolean = construction.isBuildable(cityConstructions)
