@@ -26,6 +26,7 @@ object ReligiousUnitAutomation {
         @Readonly
         fun isValidSpreadReligionTarget(city: ForeignCityView): Boolean {
             val diplomacyManager = civ.getDiplomacyManagerWith(city.owningCiv())
+            if (diplomacyManager?.hasFlag(DiplomacyFlags.ReligiousUltimatum) == true) return false
             if (diplomacyManager?.hasFlag(DiplomacyFlags.AgreedToNotSpreadReligion) == true){
                 // See NextTurnAutomation - these are the conditions under which AI agrees to religious demands
                 // If they still hold, keep the agreement, otherwise we can renege

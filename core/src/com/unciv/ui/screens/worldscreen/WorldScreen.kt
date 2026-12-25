@@ -26,6 +26,8 @@ import com.unciv.online.OnlineKeyRejectedException
 import com.unciv.online.OnlineLogTags
 import com.unciv.online.OnlineServer
 import com.unciv.logic.trade.TradeEvaluation
+import com.unciv.logic.civilization.diplomacy.Ultimatums
+import com.unciv.ui.screens.diplomacyscreen.UltimatumAnswerPopup
 import com.unciv.models.TutorialTrigger
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSetupInfo
@@ -482,12 +484,15 @@ class WorldScreen(
             autoPlay.stopAutoPlay()
         }
 
+        val ultimatum = if (isPlayersTurn) Ultimatums.pending(viewingCiv) else null
+        if (ultimatum != null && autoPlay.isAutoPlaying()) autoPlay.stopAutoPlay()
         if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn) {
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
                     game.pushScreen { DiplomaticVoteResultScreen(gameInfo.diplomaticVictoryVotesCast, viewingCiv) }
                 !gameInfo.oneMoreTurnMode && (viewingCiv.isDefeated() || gameInfo.checkForVictory()) ->
                     game.pushScreen { VictoryScreen(this) }
+                ultimatum != null -> UltimatumAnswerPopup(this, ultimatum).open()
                 hasPendingFreeGreatPerson() && !deferFreeGreatPersonPicker ->
                     openGreatPersonPicker()
                 viewingCiv.popupAlerts.any() -> AlertPopup(this, viewingCiv.popupAlerts.first())
@@ -603,6 +608,10 @@ class WorldScreen(
     }
 
     fun nextTurn() {
+        if (Ultimatums.pending(viewingCiv) != null) {
+            shouldUpdate = true
+            return
+        }
         if (isNextTurnUpdateRunning()) {
             Log.warn(OnlineServer.tag, "Turn %d, %s: duplicate submission ignored", gameInfo.turns, gameInfo.gameId)
             return

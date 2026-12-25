@@ -123,6 +123,8 @@ object UnitActionsReligion {
                 if (city.civ != unit.civ // Set flag only if they don't want our religion, which is when they can get their own
                     && (city.civ.religionManager.remainingFoundableReligions() != 0 || city.civ.religionManager.religionState > ReligionState.Pantheon))
                     city.civ.getDiplomacyManager(unit.civ)!!.setFlag(DiplomacyFlags.SpreadReligionInOurCities, 30, true)
+                if (city.civ != unit.civ && (unit.baseUnit.replaces ?: unit.name) in listOf("Missionary", "Great Prophet"))
+                    com.unciv.logic.civilization.diplomacy.Ultimatums.onSpreadReligion(city.civ, unit.civ)
 
             }.takeIf { unit.civ.religionManager.maySpreadReligionNow(unit)
                 && UnitActionModifiers.canActivateSideEffects(unit, newStyleUnique)}

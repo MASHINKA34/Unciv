@@ -3,6 +3,7 @@ package com.unciv.logic.civilization
 import com.unciv.Constants
 import com.unciv.json.json
 import com.unciv.logic.civilization.diplomacy.DiplomacyFlags
+import com.unciv.logic.civilization.diplomacy.Ultimatums
 import com.unciv.logic.civilization.diplomacy.DiplomacyTurnManager.nextTurn
 import com.unciv.logic.civilization.diplomacy.DiplomaticModifiers
 import com.unciv.logic.map.HexCoord
@@ -25,6 +26,105 @@ class DiplomacyOnlineTests {
     private lateinit var b: Civilization
     private val ab get() = a.getDiplomacyManager(b)!!
     private val ba get() = b.getDiplomacyManager(a)!!
+
+    private fun demand(name: String, amount: Int = 1): TradeOffer =
+        Ultimatums.choices(a, b).first { it.name == name }.copy(amount = amount)
+
+    @Test
+    fun `ultimatum is mandatory once, accepting transfers the exact gold and cannot be replayed`() {
+        b.playerType = PlayerType.Human
+        val terms = listOf(demand(Constants.flatGold, 100))
+        assertTrue(Ultimatums.send(a, b, terms))
+        assertFalse(Ultimatums.send(a, b, terms))
+        Ultimatums.startTurn(b)
+        assertSame(ba, Ultimatums.pending(b))
+        assertEquals(terms, ba.clone().pendingUltimatum)
+        Ultimatums.answer(ba, true)
+        Ultimatums.answer(ba, false)
+        assertEquals(1100, a.gold)
+        assertEquals(900, b.gold)
+        assertNull(Ultimatums.pending(b))
+        assertFalse(a.isAtWarWith(b))
+    }
+
+    @Test
+    fun `refusal starts war, expired terms and a new peace treaty do not`() {
+        a.playerType = PlayerType.Human
+        assertTrue(Ultimatums.send(a, b, listOf(demand(Constants.flatGold, 600))))
+        b.addGold(-500)
+        Ultimatums.answer(ba, false)
+        assertFalse(a.isAtWarWith(b))
+        assertTrue(a.notifications.any { "no longer valid" in it.text })
+        assertTrue(Ultimatums.send(a, b, listOf(demand(Constants.flatGold, 100))))
+        ab.trades.add(offer(1, Constants.peaceTreaty).currentTrade)
+        Ultimatums.answer(ba, false)
+        assertFalse(a.isAtWarWith(b))
+        assertFalse(Ultimatums.canSend(a, b))
+        ab.trades.clear()
+        assertTrue(Ultimatums.send(a, b, listOf(demand(Constants.flatGold, 100))))
+        Ultimatums.answer(ba, false)
+        assertTrue(a.isAtWarWith(b))
+        assertEquals(500, b.gold)
+    }
+
+    @Test
+    fun `stock transfers are capped by capacity and cannot mix conditions`() {
+        b.resourceReserve["Iron"] = 20
+        a.resourceReserve["Iron"] = 27
+        assertFalse(Ultimatums.send(a, b, listOf(demand("Iron", 4))))
+        assertFalse(Ultimatums.send(a, b, listOf(demand("Iron", 1), demand(Constants.flatGold))))
+        assertTrue(Ultimatums.send(a, b, listOf(demand("Iron", 3))))
+        Ultimatums.answer(ba, true)
+        assertEquals(30, a.resourceReserve["Iron"])
+        assertEquals(17, b.resourceReserve["Iron"])
+    }
+
+    @Test
+    fun `a city ultimatum can include several cities but not the capital`() {
+        val x = game.addCity(b, game.getTile(0, 5))
+        val y = game.addCity(b, game.getTile(0, -5))
+        val terms = Ultimatums.choices(a, b).filter { it.type == TradeOfferType.City }
+        assertEquals(setOf(x.id, y.id), terms.map { it.name }.toSet())
+        assertFalse(Ultimatums.send(a, b, listOf(terms.first().copy(name = b.getCapital()!!.id))))
+        assertTrue(Ultimatums.send(a, b, terms))
+        Ultimatums.answer(ba, true)
+        assertEquals(3, a.cities.size)
+        assertEquals(1, b.cities.size)
+    }
+
+    @Test
+    fun `access is one way and a religious violation triggers war only while allowed`() {
+        a.tech.addTechnology("Civil Service")
+        b.tech.addTechnology("Civil Service")
+        assertTrue(Ultimatums.send(a, b, listOf(demand(Constants.openBorders))))
+        Ultimatums.answer(ba, true)
+        assertTrue(ab.hasOpenBorders)
+        assertFalse(ba.hasOpenBorders)
+        assertTrue(Ultimatums.send(a, b, listOf(demand(Ultimatums.religion))))
+        Ultimatums.answer(ba, true)
+        assertTrue(ba.hasFlag(DiplomacyFlags.ReligiousUltimatum))
+        Ultimatums.onSpreadReligion(a, b)
+        assertTrue(a.isAtWarWith(b))
+    }
+
+    @Test
+    fun `peace cannot be demanded during the declared war lock`() {
+        val enemy = thirdNation()
+        b.getDiplomacyManager(enemy)!!.declareWar()
+        assertFalse(Ultimatums.choices(a, b).any { it.type == TradeOfferType.PeaceProposal })
+    }
+
+    @Test
+    fun `bot pays a small demand under military pressure and refuses when stronger`() {
+        game.addUnit("Tank", a, game.getTile(1, 0))
+        a.resetMilitaryMightCache()
+        assertTrue(Ultimatums.send(a, b, listOf(demand(Constants.flatGold, 10))))
+        Ultimatums.startTurn(b)
+        assertEquals(990, b.gold)
+        assertTrue(Ultimatums.send(b, a, listOf(demand(Constants.flatGold, 10))))
+        Ultimatums.startTurn(a)
+        assertTrue(a.isAtWarWith(b))
+    }
 
     private fun thirdNation() = game.addCiv().also {
         game.addCity(it, game.getTile(-5, 0))

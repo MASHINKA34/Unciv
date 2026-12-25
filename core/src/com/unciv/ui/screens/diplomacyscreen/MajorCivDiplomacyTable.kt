@@ -216,6 +216,11 @@ class MajorCivDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
         otherCivDiplomacyManager: DiplomacyManager
     ): Table? {
         val promisesTable = Table()
+        val flag = DiplomacyFlags.ReligiousUltimatum
+        if (diplomacyManager.hasFlag(flag))
+            promisesTable.add("We must not spread religion in their cities for [${diplomacyManager.getFlag(flag)}] turns".toLabel()).row()
+        if (otherCivDiplomacyManager.hasFlag(flag))
+            promisesTable.add("They must not spread religion in our cities for [${otherCivDiplomacyManager.getFlag(flag)}] turns".toLabel()).row()
 
         for (demand in Demand.entries){
             if (otherCivDiplomacyManager.hasFlag(demand.agreedToDemand)) {
@@ -257,6 +262,14 @@ class MajorCivDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
     private fun getDemandsTable(viewingCiv: Civilization, otherCiv: Civilization): Table {
         val demandsTable = Table()
         demandsTable.defaults().pad(10f)
+
+        if (Ultimatums.canDeclare(viewingCiv, otherCiv)) {
+            val sent = !Ultimatums.canSend(viewingCiv, otherCiv)
+            val ultimatum = (if (sent) "Ultimatum sent" else "Ultimatum").toTextButton()
+            if (sent || diplomacyScreen.isNotPlayersTurn() || Ultimatums.choices(viewingCiv, otherCiv).isEmpty()) ultimatum.disable()
+            else ultimatum.onClick { UltimatumPopup(diplomacyScreen, otherCiv).open() }
+            demandsTable.add(ultimatum).row()
+        }
 
         val diplomacyManager = viewingCiv.getDiplomacyManager(otherCiv)!!
 

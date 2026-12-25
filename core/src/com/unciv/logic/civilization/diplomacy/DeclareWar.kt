@@ -44,6 +44,8 @@ object DeclareWar {
         breakTreaties(diplomacyManager)
         diplomacyManager.removeFlag(DiplomacyFlags.IndependenceGuarantee)
         otherCivDiplomacy.removeFlag(DiplomacyFlags.IndependenceGuarantee)
+        diplomacyManager.removeFlag(DiplomacyFlags.ReligiousUltimatum)
+        otherCivDiplomacy.removeFlag(DiplomacyFlags.ReligiousUltimatum)
 
         if (enteringWar && otherCiv.isMajorCiv && declareWarReason.warType in
             listOf(WarType.DirectWar, WarType.JoinWar, WarType.TeamWar)) {

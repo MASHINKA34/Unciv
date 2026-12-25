@@ -66,6 +66,7 @@ enum class DiplomacyFlags {
     ResearchAgreement,
     MutualBenefit,
     IndependenceGuarantee,
+    ReligiousUltimatum,
     BorderConflict,
     TilesStolen,
 
@@ -211,6 +212,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
     var hasOpenBorders = false
 
     var trades = ArrayList<Trade>()
+    val pendingUltimatum = ArrayList<TradeOffer>()
     var diplomaticStatus = DiplomaticStatus.War
 
     /** Contains various flags (declared war, promised to not settle, declined luxury trade) and the number of turns in which they will expire.
@@ -274,6 +276,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
         toReturn.otherCivName = otherCivName
         toReturn.diplomaticStatus = diplomaticStatus
         toReturn.trades.addAll(trades.map { it.clone() })
+        toReturn.pendingUltimatum.addAll(pendingUltimatum.map { it.copy() })
         toReturn.influence = influence
         toReturn.flagsCountdown.putAll(flagsCountdown)
         toReturn.diplomaticModifiers.putAll(diplomaticModifiers)

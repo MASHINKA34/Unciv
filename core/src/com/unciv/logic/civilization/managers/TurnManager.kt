@@ -90,6 +90,7 @@ class TurnManager(val civInfo: Civilization) {
                 unit.doAction()
         } else civInfo.hasMovedAutomatedUnits = false
 
+        com.unciv.logic.civilization.diplomacy.Ultimatums.startTurn(civInfo)
         for (tradeRequest in civInfo.tradeRequests.toList()) { // remove trade requests where one of the sides can no longer supply
             val offeringCiv = civInfo.gameInfo.getCivilization(tradeRequest.requestingCiv)
             if (offeringCiv.isDefeated() || !TradeEvaluation().isTradeValid(tradeRequest.trade, civInfo, offeringCiv)) {
