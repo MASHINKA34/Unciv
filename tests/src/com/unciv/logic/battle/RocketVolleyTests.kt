@@ -5,7 +5,9 @@ import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.DeclareWarReason
 import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.mapunit.actions.UnitActions
 import com.unciv.logic.map.tile.Tile
+import com.unciv.models.UnitActionType
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.online.MissingUnitIcons
 import com.unciv.online.RocketVolleys
@@ -14,6 +16,7 @@ import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
 import com.unciv.testing.RedirectPolicy
 import com.unciv.testing.TestGame
+import com.unciv.view.GameView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -107,6 +110,71 @@ class RocketVolleyTests {
         loaded.setTransients(game.ruleset)
         assertEquals("Katyusha", loaded.name)
         assertEquals(12, RocketVolleys.getVolley(loaded)!!.rockets)
+        assertFalse(loaded.precisionVolley)
+        assertEquals(15, RocketVolleys.getVolley(loaded)!!.maxDistance)
+    }
+
+    @Test
+    fun `precision is per launcher, free to toggle and saved across turns`() {
+        val other = game.addUnit("Katyusha", soviets, tile(-2, 0))
+        val movement = katyusha.currentMovement
+        assertTrue(UnitActions.invokeUnitAction(katyusha, UnitActionType.SwitchVolley))
+        assertEquals(8, katyusha.getRange())
+        assertEquals(15, other.getRange())
+        assertTrue(katyusha.clone().precisionVolley)
+        val json = com.unciv.json.json()
+        assertTrue(json.fromJson(MapUnit::class.java, json.toJson(katyusha)).precisionVolley)
+        assertTrue(UnitActions.invokeUnitAction(katyusha, UnitActionType.SwitchVolley))
+        assertEquals(15, katyusha.getRange())
+        assertNull(RocketVolleys.getCannotFireReason(katyusha, tile(15, 0)))
+        assertEquals(movement, katyusha.currentMovement)
+        assertEquals(0, katyusha.attacksThisTurn)
+        val artillery = game.addUnit("Artillery", soviets, tile(1, 0))
+        assertFalse(UnitActions.invokeUnitAction(artillery, UnitActionType.SwitchVolley))
+    }
+
+    @Test
+    fun `precision preview, legal range and rocket scatter agree for 2 through 8 tiles`() {
+        val view = GameView(game.gameInfo, soviets)
+        val launcher = view.getMapUnitView(katyusha)
+        assertTrue(UnitActions.invokeUnitAction(katyusha, UnitActionType.SwitchVolley))
+        assertEquals(210, launcher.getTilesInVolleyRange().size)
+        for (distance in 1..9) {
+            val target = tile(distance, 0)
+            val preview = launcher.getVolleyPreview(view.getTile(target))!!
+            assertEquals(8, preview.maxDistance)
+            if (distance in 2..8) {
+                assertNull(preview.cannotFireReason)
+                assertEquals(ZoneShape.Precision.description, preview.shapeDescription)
+                assertEquals(target.getTilesInDistance(1).map { it.position }.toSet(), preview.zone.map { it.position() }.toSet())
+            } else {
+                assertNotNull(preview.cannotFireReason)
+                assertTrue(preview.zone.isEmpty())
+                assertThrows(RocketVolleys.RocketVolleyException::class.java) { RocketVolleys.fire(katyusha, target) }
+            }
+        }
+        val result = RocketVolleys.fire(katyusha, tile(8, 0))
+        assertEquals(ZoneShape.Precision, result.shape)
+        assertEquals(12, result.rocketTiles.size)
+        assertTrue(result.rocketTiles.all { it.aerialDistanceTo(result.target) <= 1 })
+        assertTrue(result.rocketTiles.distinct().size < result.rocketTiles.size)
+        assertTrue(UnitActions.invokeUnitAction(katyusha, UnitActionType.SwitchVolley))
+        assertFalse(RocketVolleys.canFire(katyusha))
+        assertEquals(1, katyusha.attacksThisTurn)
+    }
+
+    @Test
+    fun `precision fire on regular rocket artillery can hit the same unit twice`() {
+        val launcher = game.addUnit("Rocket Artillery", soviets, tile(0, 3))
+        val victim = game.addUnit("Warrior", enemy, tile(2, 3))
+        assertTrue(UnitActions.invokeUnitAction(launcher, UnitActionType.SwitchVolley))
+        val target = victim.getTile()
+        val zone = target.getTilesInDistance(1).toList()
+        val result = RocketVolleys.fire(launcher, target, ScriptedRockets(zone.indexOf(target), zone.indexOf(target), zone.indexOfFirst { it != target }))
+        assertEquals(7, result.zone.size)
+        assertEquals(8, result.rocketTiles.size)
+        assertEquals(2, result.hits)
+        assertEquals(40, victim.health)
     }
 
     //region Unit and zones

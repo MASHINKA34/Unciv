@@ -12,6 +12,8 @@ import com.unciv.logic.civilization.NotificationIcon
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
+import com.unciv.models.UnitAction
+import com.unciv.models.UnitActionType
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.utils.Log
@@ -26,7 +28,8 @@ import kotlin.random.Random
  *
  * - The target is any explored tile between the minimum and maximum distance, visible or not; one volley per turn,
  *   no normal attacks (`TargetHelper.getAttackableEnemies` is empty for such units).
- * - The scatter zone around the target depends on the distance, like the dispersion ellipses of the M-13 rockets
+ * - Precision fire costs no movement to toggle and limits the scatter to the target and its neighbours within 8 tiles of range.
+ * - In standard mode the scatter zone around the target depends on the distance, like the dispersion ellipses of the M-13 rockets
  *   (decisions of the user 2026-12-06): up to [NEAR_MAX_DISTANCE] an ellipse stretched along the line of fire,
  *   up to [MIDDLE_MAX_DISTANCE] a circle of radius [CIRCLE_RADIUS], farther an ellipse stretched across the line of fire.
  *   The ellipse axes are radii: [ELLIPSE_LONG] tiles to both sides along the long axis, [ELLIPSE_SHORT] along the short one,
@@ -39,6 +42,8 @@ import kotlin.random.Random
  * Every volley (target, zone, each rocket, damage, result), refusal and AI decision is logged with the tag `UncivVolley`.
  */
 object RocketVolleys {
+
+    private const val PRECISION_RANGE = 8
 
     /** The farthest distance of the zone stretched along the line of fire */
     const val NEAR_MAX_DISTANCE = 7
@@ -57,13 +62,19 @@ object RocketVolleys {
     /** The form of the scatter zone, by the distance of the target, see [getShape]; [description] is translatable and
      *  shown as a parameter, so it has no brackets of its own */
     enum class ZoneShape(val description: String) {
+        Precision("a circle of radius 1"),
         AlongFireLine("an ellipse stretched along the line of fire"),
         Circle("a circle of radius 3"),
         AcrossFireLine("an ellipse stretched across the line of fire"),
     }
 
     /** One [UniqueType.FiresRocketVolley] unique: [rockets] per volley, each dealing [damage], targets [minDistance]..[maxDistance] tiles away */
-    class Volley(val rockets: Int, val minDistance: Int, val maxDistance: Int, val damage: Int) {
+    class Volley(val rockets: Int, val minDistance: Int, maxRange: Int, val damage: Int, val precision: Boolean) {
+        val maxDistance = if (precision) minOf(maxRange, PRECISION_RANGE) else maxRange
+
+        @Readonly
+        fun shapeAt(distance: Int) = if (precision) ZoneShape.Precision else getShape(distance)
+
         override fun toString() = "volley(rockets=$rockets, distance=$minDistance..$maxDistance, damage=$damage)"
     }
 
@@ -98,7 +109,18 @@ object RocketVolleys {
 
     @Readonly
     fun getVolley(unit: MapUnit): Volley? = unit.getMatchingUniques(UniqueType.FiresRocketVolley).firstOrNull()
-        ?.let { Volley(it.params[0].toInt(), it.params[1].toInt(), it.params[2].toInt(), it.params[3].toInt()) }
+        ?.let { Volley(it.params[0].toInt(), it.params[1].toInt(), it.params[2].toInt(), it.params[3].toInt(), unit.precisionVolley) }
+
+    fun getSwitchVolleyAction(unit: MapUnit, @Suppress("UNUSED_PARAMETER") tile: Tile): UnitAction? {
+        if (!firesVolley(unit)) return null
+        val title = if (unit.precisionVolley) "Switch to standard fire" else UnitActionType.SwitchVolley.value
+        return UnitAction(UnitActionType.SwitchVolley, title) {
+            unit.precisionVolley = !unit.precisionVolley
+            Log.info(OnlineLogTags.volley, "Turn %d, %s: %s (id %d) at %s switched precision=%b, %s, movement %.1f, attacks used %d",
+                unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, unit.precisionVolley,
+                getVolley(unit), unit.currentMovement, unit.attacksThisTurn)
+        }
+    }
 
     @Readonly
     fun getShape(distance: Int): ZoneShape = when {
@@ -130,8 +152,8 @@ object RocketVolleys {
 
     /** The tiles a volley from [from] at [target] may hit, by the distance and the direction of the shot (see [ZoneShape]) */
     @Readonly
-    fun getZone(from: Tile, target: Tile): List<Tile> {
-        val shape = getShape(from.aerialDistanceTo(target))
+    fun getZone(from: Tile, target: Tile, shape: ZoneShape = getShape(from.aerialDistanceTo(target))): List<Tile> {
+        if (shape == ZoneShape.Precision) return target.getTilesInDistance(1).toList()
         if (shape == ZoneShape.Circle) return target.getTilesInDistance(CIRCLE_RADIUS).toList()
         val fireLine = getOffset(from, target)
         val length = sqrt(fireLine.x * fireLine.x + fireLine.y * fireLine.y)
@@ -241,8 +263,8 @@ object RocketVolleys {
 
         val volley = getVolley(unit)!!
         val distance = from.aerialDistanceTo(target)
-        val shape = getShape(distance)
-        val zone = getZone(from, target)
+        val shape = volley.shapeAt(distance)
+        val zone = getZone(from, target, shape)
         val rocketTiles = List(volley.rockets) { zone[random.nextInt(zone.size)] }
         Log.debug(OnlineLogTags.volley, "Volley of %s (id %d): %s, distance %d, zone %s of %d tiles: %s",
             unit.name, unit.id, volley, distance, shape, zone.size, zone.joinToString(" ") { it.position.toPrettyString() })
@@ -334,7 +356,7 @@ object RocketVolleys {
             .distinct()
             .filter { getCannotFireReason(unit, it) == null }
         for (candidate in candidates) {
-            val zone = getZone(from, candidate)
+            val zone = getZone(from, candidate, volley.shapeAt(from.aerialDistanceTo(candidate)))
             val expected = zone.sumOf { enemyCounts[it] ?: 0 } * volley.rockets.toFloat() / zone.size
             if (expected > bestExpected) {
                 best = candidate

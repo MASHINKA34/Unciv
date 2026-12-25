@@ -13,6 +13,7 @@ import com.unciv.online.MechaniteWeapons
 import com.unciv.online.ProductionWorkers
 import com.unciv.online.RailwayGuns
 import com.unciv.online.ReconDrones
+import com.unciv.online.RocketVolleys
 import com.unciv.online.Squads
 import com.unciv.online.Swarms
 import com.unciv.online.UnitExercises
@@ -104,6 +105,7 @@ object UnitActions {
         UnitActionType.Pillage to UnitActionsPillage::getPillageAction,
         // Unciv Online, stage 3
         UnitActionType.LoadShell to RailwayGuns::getLoadShellAction,
+        UnitActionType.SwitchVolley to RocketVolleys::getSwitchVolleyAction,
         // Unciv Online, stage 4
         UnitActionType.Exercises to UnitExercises::getExercisesAction,
         UnitActionType.WorkOnProduction to ProductionWorkers::getWorkOnProductionAction,

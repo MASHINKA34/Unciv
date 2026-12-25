@@ -94,6 +94,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Unciv Online: shells loaded into a railway gun, shell unit name to count - see [com.unciv.online.RailwayGuns] */
     var loadedShells: HashMap<String, Int> = hashMapOf()
 
+    /** Rocket launchers default to standard scatter, including units from older saves. */
+    var precisionVolley = false
+
     /** Unciv Online (stage 6): mines a sapper has laid and not yet got back - its stock is the capacity minus this, see [com.unciv.online.Mines] */
     var minesSpent: Int = 0
 
@@ -265,6 +268,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.isTransported = isTransported
         toReturn.abilityToTimesUsed = HashMap(abilityToTimesUsed)
         toReturn.loadedShells = HashMap(loadedShells)
+        toReturn.precisionVolley = precisionVolley
         toReturn.minesSpent = minesSpent
         toReturn.freePillagesUsed = freePillagesUsed
         toReturn.turnsInPosition = turnsInPosition
@@ -516,6 +520,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     @Readonly
     fun getRange(): Int {
         if (baseUnit.isMelee()) return 1
+        if (precisionVolley) com.unciv.online.RocketVolleys.getVolley(this)?.let { return it.maxDistance }
         var range = baseUnit.range
         range += getMatchingUniques(UniqueType.Range, checkCivInfoUniques = true)
                 .sumOf { it.params[0].toInt() }

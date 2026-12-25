@@ -291,9 +291,10 @@ class MapUnitView internal constructor(
         val target = targetTileView.unwrap()
         val distance = unit.getTile().aerialDistanceTo(target)
         val inRange = distance in volley.minDistance..volley.maxDistance
-        val zone = if (inRange) RocketVolleys.getZone(unit.getTile(), target) else emptyList()
+        val shape = volley.shapeAt(distance)
+        val zone = if (inRange) RocketVolleys.getZone(unit.getTile(), target, shape) else emptyList()
         return VolleyPreview(volley.rockets, volley.damage, volley.minDistance, volley.maxDistance, distance,
-            RocketVolleys.getShape(distance).description, zone.map { gameView.tileMapView.getTile(it) },
+            shape.description, zone.map { gameView.tileMapView.getTile(it) },
             zone.count { it.isVisible(unit.civ) && RocketVolleys.countVictims(unit.civ, it) > 0 },
             zone.all { it.isVisible(unit.civ) },
             RocketVolleys.getCannotFireReason(unit, target))

@@ -96,7 +96,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                     ?: return hide() // no selected tile
                 if (selectedTileView == attackerUnitView.getTile()) return hide()
                 val preview = attackerUnitView.getVolleyPreview(selectedTileView) ?: return hide()
-                if (preview.distance > preview.maxDistance) return hide()
+                // Keep the reason visible when switching a distant target to precision fire.
+                if (preview.distance > maxOf(preview.maxDistance, attackerUnitView.getBaseUnit().range)) return hide()
                 simulateVolley(attackerUnitView, selectedTileView, preview)
             } else if (attackerUnitView.firesShells()) {
                 // Unciv Online: railway gun - fire a shell at the selected tile, visible or not

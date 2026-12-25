@@ -220,6 +220,7 @@ enum class UiUnitActionType private constructor(
     AddInCapital(UnitActionType.AddInCapital, portrait("AddInCapital"), uncivSound = UncivSound.Chimes, useFrequency = 80f),
     // Unciv Online: shell unit into a railway gun
     LoadShell(UnitActionType.LoadShell, portrait("LoadShell"), uncivSound = UncivSound.Setup, useFrequency = 95f),
+    SwitchVolley(UnitActionType.SwitchVolley, portrait("SwitchWeapon"), isSkippingToNextUnit = false, uncivSound = UncivSound.Setup, useFrequency = 95f),
     // Unciv Online, stage 4
     Exercises(UnitActionType.Exercises, portrait("Exercises"), uncivSound = UncivSound.Fortify, useFrequency = 60f),
     WorkOnProduction(UnitActionType.WorkOnProduction, portrait("WorkOnProduction"), uncivSound = UncivSound.Construction, useFrequency = 88f),

@@ -125,9 +125,11 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             // Unciv Online: the volley of a Katyusha - rockets, damage, distance
             if (unit.firesVolley()) {
                 val preview = unit.getVolleyPreview(unit.getTile())
-                if (preview != null)
+                if (preview != null) {
+                    descriptionTable.row()
                     descriptionTable.add("Volley: [${preview.rockets}]×[${preview.damage}] HP, [${preview.minDistance}]-[${preview.maxDistance}] tiles"
-                        .toLabel()).padRight(10f)
+                        .toLabel(fontSize = 14)).colspan(descriptionTable.columns).left()
+                }
             }
 
             // Unciv Online (pack 2): free pillages of the Diversant left this turn
