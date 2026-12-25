@@ -97,6 +97,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Rocket launchers default to standard scatter, including units from older saves. */
     var precisionVolley = false
 
+    /** Locked at turn start, even if the officer moves away. */
+    var officerMovementPercent = 0
+
     /** Unciv Online (stage 6): mines a sapper has laid and not yet got back - its stock is the capacity minus this, see [com.unciv.online.Mines] */
     var minesSpent: Int = 0
 
@@ -269,6 +272,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.abilityToTimesUsed = HashMap(abilityToTimesUsed)
         toReturn.loadedShells = HashMap(loadedShells)
         toReturn.precisionVolley = precisionVolley
+        toReturn.officerMovementPercent = officerMovementPercent
         toReturn.minesSpent = minesSpent
         toReturn.freePillagesUsed = freePillagesUsed
         toReturn.turnsInPosition = turnsInPosition
@@ -305,7 +309,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
             isGroupingUsed = false
         }
         // Note: This passes boxed numbers since only Double and Long exist directly. Negligible.
-        return format.format(currentMovement) + "/" + format.format(getMaxMovement())
+        return format.format(currentMovement) + "/" + format.format(getTurnMovement())
     }
 
 
@@ -478,8 +482,11 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     @Readonly
+    fun getTurnMovement(): Float = getMaxMovement() * (100 + officerMovementPercent) / 100f
+
+    @Readonly
     fun hasUnitMovedThisTurn(): Boolean {
-        val max = getMaxMovement().toFloat()
+        val max = getTurnMovement()
         return currentMovement < max - max.ulp
     }
 
@@ -628,6 +635,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
         if (maxAdjacentHealingBonus != null)
             healing += maxAdjacentHealingBonus
 
+        com.unciv.online.SovietUnits.officerBonus(this, tile)?.let {
+            healing += (healing * it.support + 50) / 100
+        }
         if (noTerrainDamage) return healing
         healing -= getDamageFromTerrain(tile)
 
@@ -952,7 +962,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         currentMovement -= amount
         if (currentMovement < 0) currentMovement = 0f
         if (amount < 0) {
-            val maxMovement = getMaxMovement().toFloat()
+            val maxMovement = getTurnMovement()
             if (currentMovement > maxMovement) currentMovement = maxMovement
         }
     }

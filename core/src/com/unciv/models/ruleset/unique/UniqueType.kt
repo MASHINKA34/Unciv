@@ -1000,6 +1000,7 @@ enum class UniqueType(
     InterceptsParadropsFarther("Intercepts paradrops up to [positiveAmount] tiles away with a [positiveAmount]% chance", UniqueTarget.Unit,
         docDescription = "Beyond its normal interception range (and up to the given distance) the unit may still intercept a paradrop of an enemy, " +
             "with this chance; within the normal range its normal interception chance counts. See \"Paradrops\" of Unciv Online."),
+    OfficerSupport("Allied units within [positiveAmount] tiles gain [positiveAmount]% attack damage and [positiveAmount]% defense, movement and healing per officer, up to [positiveAmount]% each", UniqueTarget.Unit),
     StrengthAuraForOwnUnits("[relativeAmount]% Strength for own [mapUnitFilter] units within [positiveAmount] tiles", UniqueTarget.Unit,
         docDescription = "Combat conditionals apply to the receiving unit, e.g. <when defending> <vs [Air] units>. Adds to the bonus of great generals; " +
             "several units of the same kind do not add up, the largest bonus counts."),

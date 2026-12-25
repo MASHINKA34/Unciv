@@ -28,14 +28,14 @@ object UnitActionModifiers {
     @Readonly
     private fun getMovementPointsToUse(unit: MapUnit, actionUnique: Unique, defaultAllMovement: Boolean = false): Int {
         if (actionUnique.hasModifier(UniqueType.UnitActionMovementCostAll))
-            return unit.getMaxMovement()
+            return ceil(unit.getTurnMovement()).toInt()
         val movementCost = actionUnique.modifiers
             .filter { it.type == UniqueType.UnitActionMovementCost || it.type == UniqueType.UnitActionMovementCostRequired }
             .maxOfOrNull { it.params[0].toInt() }
 
         if (movementCost != null)
             return movementCost
-        return if (defaultAllMovement) unit.getMaxMovement() else 1
+        return if (defaultAllMovement) ceil(unit.getTurnMovement()).toInt() else 1
     }
 
     @Readonly

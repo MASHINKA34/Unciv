@@ -8,6 +8,7 @@ import com.unciv.online.MissileDefense
 import com.unciv.online.OnlineLogTags
 import com.unciv.online.ProductionWorkers
 import com.unciv.online.RecoveryProtocol
+import com.unciv.online.SovietUnits
 import com.unciv.online.Swarms
 import com.unciv.online.UnitExercises
 import com.unciv.utils.Log
@@ -89,7 +90,12 @@ class UnitTurnManager(val unit: MapUnit) {
         val amountToHealBy = com.unciv.online.HealingBlocks.adjust(unit, unit.getHealAmountForCurrentTile(), "normal healing")
         if (amountToHealBy == 0) return 0
 
+        val before = unit.health
         unit.healBy(amountToHealBy)
+        SovietUnits.officerBonus(unit)?.let {
+            Log.info(OnlineLogTags.soviet, "Turn %d, %s: %s (id %d) at %s healed with officer bonus +%d%%, HP %d -> %d",
+                unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, it.support, before, unit.health)
+        }
         com.unciv.online.Blight.logOwnHealing(unit, amountToHealBy) // Unciv Online, stage 9
         return amountToHealBy
     }
@@ -169,7 +175,14 @@ class UnitTurnManager(val unit: MapUnit) {
 
     fun startTurn():Unit = timeThis("UnitTurnManager.startTurn") {
         unit.movement.clearPathfindingCache()
-        unit.currentMovement = unit.getMaxMovement().toFloat()
+        val previousBonus = unit.officerMovementPercent
+        val bonus = SovietUnits.officerBonus(unit)
+        unit.officerMovementPercent = bonus?.support ?: 0
+        unit.currentMovement = unit.getTurnMovement()
+        if (previousBonus != 0 || bonus != null)
+            Log.info(OnlineLogTags.soviet, "Turn %d, %s: %s (id %d) at %s officer bonus: damage +%d%%, defense/healing +%d%%, movement bonus %d%% -> %d%%, starts with %.1f",
+                unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, bonus?.damage ?: 0,
+                bonus?.support ?: 0, previousBonus, unit.officerMovementPercent, unit.currentMovement)
         if (unit.isEmbarked() && MissileDefense.isAbm(unit))
             Log.info(OnlineLogTags.nuclear, "Turn %d, %s: embarked %s (id %d) at %s starts with %.1f movement",
                 unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, unit.currentMovement)

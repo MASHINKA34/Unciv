@@ -6,6 +6,7 @@ import com.unciv.logic.civilization.diplomacy.DeclareWarReason
 import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.mapunit.UnitTurnManager
+import com.unciv.logic.map.pathingmap.PathingMap
 import com.unciv.logic.map.tile.Tile
 import com.unciv.online.AreaStrikes
 import com.unciv.online.HealingBlocks
@@ -87,7 +88,7 @@ class SovietInfantryTests {
     }
 
     @Test
-    fun `one guards unit per city, one political officer per civilization`() {
+    fun `one guards unit per city and no limit on political officers`() {
         soviets.tech.addTechnology("Plastics", showNotification = false)
         soviets.tech.addTechnology("Replaceable Parts", showNotification = false)
         val guards = game.ruleset.units["Guards Assault Infantry"]!!
@@ -97,10 +98,10 @@ class SovietInfantryTests {
         unit("Guards Assault Infantry", soviets, tile(-7, 0))
         unit("Politruk", soviets, tile(-7, 0))
         assertFalse("1 city: 1 guards", guards.isBuildable(sovietCity.cityConstructions))
-        assertFalse(politruk.isBuildable(sovietCity.cityConstructions))
+        assertTrue(politruk.isBuildable(sovietCity.cityConstructions))
         game.addCity(soviets, tile(-4, 4))
         assertTrue("2 cities: 2 guards", guards.isBuildable(sovietCity.cityConstructions))
-        assertFalse("still 1 political officer", politruk.isBuildable(sovietCity.cityConstructions))
+        assertTrue(politruk.isBuildable(sovietCity.cityConstructions))
     }
 
     //endregion
@@ -247,7 +248,7 @@ class SovietInfantryTests {
         assertEquals(1.15f, BattleDamage.getDamageDealtFactor(infantry, enemyUnit, CombatAction.Attack), 0.001f)
         assertEquals(1f, BattleDamage.getDamageDealtFactor(infantry, enemyUnit, CombatAction.Defend), 0.001f)
         assertEquals(1f, BattleDamage.getDamageDealtFactor(far, enemyUnit, CombatAction.Attack), 0.001f)
-        assertEquals(1f, BattleDamage.getDamageDealtFactor(tank, enemyUnit, CombatAction.Attack), 0.001f)
+        assertEquals(1.15f, BattleDamage.getDamageDealtFactor(tank, enemyUnit, CombatAction.Attack), 0.001f)
         assertEquals(10, BattleDamage.getDefenceModifiers(enemyUnit, infantry, enemyUnit.getTile())["Politruk"])
         assertEquals(0, BattleDamage.getAttackModifiers(infantry, enemyUnit, infantry.getTile())["Politruk"])
         assertEquals(0, BattleDamage.getDefenceModifiers(enemyUnit, far, enemyUnit.getTile())["Politruk"])
@@ -261,6 +262,59 @@ class SovietInfantryTests {
         // the targets of a ZiS-3 get none of it
         val zis3 = MapUnitCombatant(unit("ZiS-3", enemy, tile(0, 0).getTilesAtDistance(4).first()))
         assertEquals(0, BattleDamage.getDefenceModifiers(zis3, infantry, zis3.getTile())["Politruk"])
+    }
+
+    @Test
+    fun `each officer bonus caps separately and movement lasts until the next turn`() {
+        val tank = unit("Tank", soviets, tile(0, 0))
+        val target = MapUnitCombatant(unit("Warrior", enemy, tile(3, 0)))
+        val officers = ArrayList<MapUnit>()
+        val base = tank.getMaxMovement()
+        val routes = PathingMap.createUnitPathingMap(tank)
+        tank.health = 50
+        val baseHeal = tank.getHealAmountForCurrentTile()
+        for ((i, at) in tank.getTile().neighbors.take(4).withIndex()) {
+            officers += unit("Politruk", soviets, at)
+            UnitTurnManager(tank).startTurn()
+            val support = minOf(30, (i + 1) * 10)
+            assertEquals(1f + minOf(30, (i + 1) * 15) / 100f,
+                BattleDamage.getDamageDealtFactor(MapUnitCombatant(tank), target, CombatAction.Attack), 0.001f)
+            assertEquals(support, BattleDamage.getDefenceModifiers(target, MapUnitCombatant(tank), target.getTile())["Politruk"])
+            assertEquals(base * (100 + support) / 100f, tank.currentMovement, 0.001f)
+            assertEquals(baseHeal * (100 + support) / 100, tank.getHealAmountForCurrentTile())
+        }
+        assertTrue(tile(0, 6) in routes.getMovementToTilesAtPosition())
+        UnitTurnManager(tank).endTurn()
+        assertEquals(50 + baseHeal * 13 / 10, tank.health)
+        officers.forEach { it.destroy() }
+        assertNull(SovietUnits.officerBonus(tank))
+        assertEquals(30, tank.clone().officerMovementPercent)
+        tank.useMovementPoints(1f)
+        assertTrue(tank.hasUnitMovedThisTurn())
+        UnitTurnManager(tank).startTurn()
+        assertEquals(base.toFloat(), tank.currentMovement, 0.001f)
+    }
+
+    @Test
+    fun `officers support workers, city state allies and defensive partners but not neutral or hostile units`() {
+        val partner = game.addCiv()
+        val minor = game.addCiv(cityStateType = "Cultured")
+        val officer = unit("Politruk", soviets, tile(0, 0))
+        assertNull(SovietUnits.officerBonus(officer))
+        val worker = unit("Worker", partner, tile(1, 0))
+        val scout = unit("Scout", minor, tile(0, 1))
+        val hostile = unit("Warrior", enemy, tile(-1, 0))
+        assertNull(SovietUnits.officerBonus(worker))
+        assertNull(SovietUnits.officerBonus(scout))
+        assertNull(SovietUnits.officerBonus(hostile))
+        minor.allyCiv = soviets
+        soviets.getDiplomacyManagerOrMeet(partner).signDefensivePact(20)
+        assertEquals(15, SovietUnits.officerBonus(scout)!!.damage)
+        UnitTurnManager(worker).startTurn()
+        assertEquals(2.2f, worker.currentMovement, 0.001f)
+        assertNull(SovietUnits.officerBonus(worker, tile(3, 0)))
+        minor.allyCiv = null
+        assertNull(SovietUnits.officerBonus(scout))
     }
 
     @Test

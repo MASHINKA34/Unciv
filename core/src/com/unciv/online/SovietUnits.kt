@@ -9,6 +9,7 @@ import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.LocationAction
 import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.civilization.NotificationIcon
+import com.unciv.logic.civilization.diplomacy.DiplomacyFlags
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.Counter
@@ -31,7 +32,7 @@ import yairm210.purity.annotations.Readonly
  * - **Guards** (extra unit): `<vs units below [50] HP>` (finishing), [UniqueType.KillsCannotBeRevived] ([preventsRevival]),
  *   [UniqueType.ThrowsGrenade], [UniqueType.DamageForFallenComrades].
  * - **KV-2** (instead of the Landship): [UniqueType.HighExplosiveSplash].
- * - **Political officer** (extra civilian): [UniqueType.StrengthAuraForOwnUnits] and [UniqueType.DamageAuraForOwnUnits] ("For the Motherland!"),
+ * - **Political officer** (extra civilian): [UniqueType.OfficerSupport] ("For the Motherland!"),
  *   [UniqueType.PreventsWithdrawals] ("Not one step back"), [UniqueType.NegatesUnhappinessPenalty], [UniqueType.DiesWhenTileAttacked].
  *
  * Hooks: `Battle.attack` ([afterStrike], [preventsWithdrawal]), `BattleDamage` ([getAuraModifiers], [getExtraDamagePercent],
@@ -116,6 +117,32 @@ object SovietUnits {
     //endregion
     //region Combat modifiers (BattleDamage)
 
+    class OfficerBonus(val damage: Int, val support: Int)
+
+    /** Combat and healing use the current position. Movement is fixed at the start of the recipient's turn. */
+    @Readonly
+    fun officerBonus(unit: MapUnit, tile: Tile = unit.getTile()): OfficerBonus? {
+        var damage = 0
+        var support = 0
+        tile.forEachTileInDistance(AURA_SEARCH_RADIUS) { nearby ->
+            val officer = nearby.civilianUnit ?: return@forEachTileInDistance
+            if (officer == unit || !officer.hasUnique(UniqueType.OfficerSupport)) return@forEachTileInDistance
+            val owner = officer.civ
+            if (owner != unit.civ && !(unit.civ.isCityState && unit.civ.allyCiv == owner)
+                && !(owner.isCityState && owner.allyCiv == unit.civ)
+                && owner.getDiplomacyManager(unit.civ)?.hasFlag(DiplomacyFlags.DefensivePact) != true)
+                return@forEachTileInDistance
+            officer.forEachMatchingUnique(UniqueType.OfficerSupport) { unique ->
+                if (nearby.aerialDistanceTo(tile) <= unique.params[0].toInt()) {
+                    val cap = unique.params[3].toInt()
+                    damage = minOf(cap, damage + unique.params[1].toInt())
+                    support = minOf(cap, support + unique.params[2].toInt())
+                }
+            }
+        }
+        return if (damage == 0 && support == 0) null else OfficerBonus(damage, support)
+    }
+
     /** `true` if [enemy] attacks [CombatAction.Defend]ing units that get no support bonuses ([UniqueType.IgnoresTargetSupportBonuses]) */
     @Readonly
     fun ignoresSupport(enemy: ICombatant, combatAction: CombatAction): Boolean =
@@ -156,6 +183,8 @@ object SovietUnits {
         val context = getContext(combatant, enemy, combatAction)
         for ((source, bonus) in getAuraBonuses(unit, UniqueType.StrengthAuraForOwnUnits, context))
             modifiers.add(source, bonus)
+        if (combatAction == CombatAction.Defend)
+            officerBonus(unit)?.let { modifiers.add("Politruk", it.support) }
 
         val penalty = getUnhappinessPenalty(unit, context)
         if (penalty < 0 && hasMoraleSupport(unit)) modifiers.add(MORALE_MODIFIER, -penalty)
@@ -198,6 +227,8 @@ object SovietUnits {
         val unit = dealer.unit
         val context = getContext(dealer, receiver, combatAction)
         var percent = 0
+        if (combatAction == CombatAction.Attack)
+            percent += officerBonus(unit)?.damage ?: 0
         if (!ignoresSupport(receiver, combatAction))
             percent += getAuraBonuses(unit, UniqueType.DamageAuraForOwnUnits, context).values.sum()
         percent += getFallenComradesBonus(unit)
@@ -512,6 +543,8 @@ object SovietUnits {
     @Readonly
     fun getStatusLines(unit: MapUnit): List<String> {
         val lines = ArrayList<String>()
+        officerBonus(unit)?.let { lines += "Politruk: damage +[${it.damage}]%, defense and healing +[${it.support}]%" }
+        if (unit.officerMovementPercent > 0) lines += "Politruk: movement +[${unit.officerMovementPercent}]% this turn"
         getCrewNeeded(unit)?.let { (needed, filter) -> lines += "Crew: [${getCrewCount(unit, filter)}]/[$needed]" }
         if (attacksOnlyFromItsTile(unit)) lines += when {
             unit.turnsInPosition < 0 -> "Moved this turn: cannot attack"

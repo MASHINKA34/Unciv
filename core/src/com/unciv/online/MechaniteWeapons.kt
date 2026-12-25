@@ -42,7 +42,7 @@ object MechaniteWeapons {
     fun getCannotSwitchReason(unit: MapUnit): String? = when {
         !unit.hasUnique(UniqueType.SwitchesWeapons) -> "This unit cannot switch weapons"
         unit.attacksThisTurn > 0 -> "Already attacked this turn"
-        unit.currentMovement < unit.getMaxMovement().toFloat() -> "Already moved this turn"
+        unit.hasUnitMovedThisTurn() -> "Already moved this turn"
         unit.isEmbarked() -> "Not while embarked"
         unit.isTransported -> "Not while carried by another unit"
         else -> null
