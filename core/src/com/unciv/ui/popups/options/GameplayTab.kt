@@ -4,7 +4,7 @@ internal class GameplayTab(
     optionsPopup: OptionsPopup
 ) : OptionsPopupTab(optionsPopup) {
     override fun lateInitialize() {
-        addCheckbox("Check for idle units", settings::checkForDueUnits, updateWorld = true)
+        addCheckbox("Check for idle units before moving automated units", settings::checkForDueUnits, updateWorld = true)
         addCheckbox("'Next unit' button cycles idle units", settings::checkForDueUnitsCycles, updateWorld = true)
         addCheckbox("Show Small Skip/Cycle Unit Button", settings::smallUnitButton, updateWorld = true)
         addCheckbox("Auto Unit Cycle", settings::autoUnitCycle, updateWorld = true)

@@ -14,7 +14,8 @@ import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.widgets.ColorMarkupLabel
 import com.unciv.ui.objectdescriptions.BaseUnitDescriptions
 import com.unciv.logic.map.mapunit.actions.UnitActionsUpgrade
-import com.unciv.view.CivView
+import com.unciv.online.OnlineLogTags
+import com.unciv.utils.Log
 import com.unciv.view.MapUnitView
 
 /**
@@ -88,25 +89,19 @@ class UnitUpgradeMenu(
         val upgradeAllText = "Upgrade all [$allCount] [${unit.name}] ([$allCost] gold)"
         val upgradeAllButton = getButton(upgradeAllText, KeyboardBinding.UpgradeAll, ::doAllUpgrade)
         val insufficientGold = unit.civ().gold < allCost
-        val insufficientResources = getInsufficientResourcesMessage(allResources, unit.civ())
-        upgradeAllButton.isDisabled = insufficientGold || insufficientResources.isNotEmpty()
+        val shortfall = unit.civ().getUpgradeResourceShortfall(allResources)
+        upgradeAllButton.isDisabled = insufficientGold || shortfall.isNotEmpty()
+        Log.info(OnlineLogTags.resources,
+            "%s: upgrade %d %s to %s, gold=%d/%d, resources=%s, missing=%s, disabled=%s",
+            unit.civ().civID, allCount, unit.name, unitToUpgradeTo.name, unit.civ().gold,
+            allCost, allResources, shortfall, upgradeAllButton.isDisabled)
         add(upgradeAllButton).padTop(7f).growX().row()
-        if (insufficientResources.isEmpty()) return@apply
+        if (shortfall.isEmpty()) return@apply
+        val insufficientResources = shortfall.entries.joinToString("\n") { (name, amount) ->
+            "Need [$amount] more [$name]".tr()
+        }
         val label = ColorMarkupLabel(insufficientResources, Color.SCARLET)
         add(label).center()
-    }
-
-    private fun getInsufficientResourcesMessage(requiredResources: Counter<String>, civ: CivView): String {
-        if (requiredResources.isEmpty()) return ""
-        val available = civ.getCivResourcesByName()
-        val sb = StringBuilder()
-        for ((name, amount) in requiredResources) {
-            val difference = amount - (available[name] ?: 0)
-            if (difference <= 0) continue
-            if (sb.isEmpty()) sb.append('\n')
-            sb.append("Need [$difference] more [$name]".tr())
-        }
-        return sb.toString()
     }
 
     private fun doUpgrade() {

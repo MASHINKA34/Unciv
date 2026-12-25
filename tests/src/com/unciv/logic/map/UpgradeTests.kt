@@ -4,6 +4,7 @@ package com.unciv.logic.map
 
 import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
+import com.unciv.models.translations.tr
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.TestGame
 import org.junit.Assert
@@ -39,6 +40,8 @@ class UpgradeTests {
                 if (target.uniqueTo == null) {
                     Assert.assertEquals(base.name, result.name)
                     Assert.assertEquals(target.name, result.equipmentTier)
+                    Assert.assertEquals("${base.name} - Equipment: ${target.name}",
+                        result.displayName().tr("English", hideIcons = true))
                     Assert.assertEquals(base.uniques, result.baseUnit.uniques)
                     Assert.assertEquals(base.unitType, result.baseUnit.unitType)
                     Assert.assertTrue(result.baseUnit.strength > base.strength)

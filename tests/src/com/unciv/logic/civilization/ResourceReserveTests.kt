@@ -14,6 +14,7 @@ import com.unciv.models.stats.Stats
 import com.unciv.online.ResourceReserve
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.TestGame
+import com.unciv.view.GameView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -241,6 +242,23 @@ class ResourceReserveTests {
 
         val tank = game.addUnit("Tank", civ, game.getTile(HexCoord(2, 0)))
         assertEquals(Counter(mapOf("Aluminum" to 3)), ResourceReserve.getUpgradeCost(tank, game.ruleset.units["Modern Armor"]!!))
+    }
+
+    @Test
+    fun `upgrade all uses stored iron even when the per turn supply differs`() {
+        val view = GameView(game.gameInfo, civ).civView
+        val cost = Counter(mapOf("Iron" to 6))
+        civ.resourceReserve["Iron"] = 6
+        assertEquals(0, perTurn("Iron"))
+        assertTrue(view.getUpgradeResourceShortfall(cost).isEmpty())
+
+        supply("Iron", 9)
+        civ.resourceReserve["Iron"] = 5
+        assertEquals(Counter(mapOf("Iron" to 1)), view.getUpgradeResourceShortfall(cost))
+        assertEquals(5, civ.resourceReserve["Iron"])
+        supply("Hookahs", 1)
+        cost.add("Hookahs", 3)
+        assertEquals(Counter(mapOf("Iron" to 1, "Hookahs" to 2)), view.getUpgradeResourceShortfall(cost))
     }
 
     @Test

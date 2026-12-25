@@ -27,6 +27,7 @@ import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.components.widgets.ExpanderTab
 import com.unciv.ui.components.UncivTooltip.Companion.addTooltip
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.objectdescriptions.BuildingDescriptions
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.view.CityView
 import kotlin.math.ceil
@@ -327,10 +328,9 @@ class CityStatsTable(private val cityScreen: CityScreen) : Table() {
 
         info.add(displayName.toLabel(fontSize = Constants.defaultFontSize, hideIcons = true)).padBottom(5f).right().row()
 
-        val stats = (cityView.getBuildingStats(building) * copies.coerceAtLeast(1)).joinToString(separator = " ") {
-            "" + it.value.toInt() + it.key.character
-        }
-        statsAndSpecialists.add(stats.toLabel(fontSize = Constants.defaultFontSize)).right()
+        val stats = cityView.getBuildingStats(building) * copies.coerceAtLeast(1)
+        val yields = BuildingDescriptions.formatCityYields(stats, iconsOnly = true)
+        statsAndSpecialists.add(yields.toLabel(fontSize = Constants.defaultFontSize)).right()
 
         if (building.newSpecialists().any()) {
             val specialistIcons = Table()

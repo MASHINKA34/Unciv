@@ -19,6 +19,7 @@ import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.StatMap
+import com.unciv.online.ResourceReserve
 import yairm210.purity.annotations.Readonly
 
 /** View of a [Civilization] from the perspective of [viewer] via [gameView]. */
@@ -55,6 +56,18 @@ class CivView(civ: Civilization,
     @Readonly fun isCivConstructionDisabled(name: String): Boolean = name in civ.disabledCityConstructions
 
     @Readonly fun getCivResourcesByName(): HashMap<String, Int> = civ.getCivResourcesByName()
+    /** A batch pays strategic resources from the same reserve as each individual upgrade. */
+    @Readonly
+    fun getUpgradeResourceShortfall(cost: Counter<String>): Counter<String> {
+        val shortfall = Counter(ResourceReserve.getShortfall(civ, cost))
+        for ((name, required) in cost) {
+            if (ResourceReserve.isReserveResource(ruleset, name)) continue
+            val missing = required - getResourceAmount(name)
+            if (missing > 0) shortfall.add(name, missing)
+        }
+        return shortfall
+    }
+
     @Readonly fun isSpectator(): Boolean = civ.isSpectator
     /** `true` when this civ is a human player defeated in a singleplayer game - the map is fully revealed for them to watch the game play out. */
     @Readonly fun isMapRevealed(): Boolean = !civ.gameInfo.gameParameters.isOnlineMultiplayer && civ.isCurrentPlayer() && civ.isDefeated()

@@ -232,7 +232,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
                 if (instanceName == null) "[$name]"
                 else "$instanceName ([$name])"
 
-        if (equipmentTier != null) return "$baseName - {Equipment}: [$equipmentTier]"
+        if (equipmentTier != null) return "$baseName - [Equipment]: [$equipmentTier]"
         return if (religion == null) baseName
         else "$baseName ([${getReligionDisplayName()}])"
     }

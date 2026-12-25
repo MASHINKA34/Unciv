@@ -729,17 +729,18 @@ class WorldScreen(
     /** The unit [cycleThroughDueUnits] returned last - the next search starts after it */
     private var lastCycledUnit: MapUnitView? = null
 
-    /** Returns the next due unit, but preferably not [unitToSkip]: this is returned only if it is the only remaining due unit
-     *  (not with the alternate cycle order, which never returns it). */
+    /** Return [unitToSkip] only when it is the last unit still awaiting orders. */
     private fun cycleThroughDueUnits(unitToSkip: MapUnitView?): MapUnitView? {
         val civView = selectedGameView.getCivView(viewingCiv)
         val nextDueUnit = if (GUI.getSettings().alternateUnitCycleOrder) {
             val center = unitToSkip?.getTile()
                 ?: civView.getCapital()?.getCenterTile()
                 ?: selectedGameView.tileMapView.getTile(HexCoord.Zero)
-            val dueUnits = civView.getUnits().filter { it.due && it.isIdle() && it != unitToSkip }
-            if (center == null) dueUnits.firstOrNull()
-            else dueUnits.minByOrNull { it.getTile().aerialDistanceTo(center) }
+            val dueUnits = civView.getUnits().filter { it.due && it.isIdle() }
+            val others = dueUnits.filterNot { it == unitToSkip }
+            val nearest = if (center == null) others.firstOrNull()
+                else others.minByOrNull { it.getTile().aerialDistanceTo(center) }
+            nearest ?: dueUnits.firstOrNull()
         } else {
             // Search starts right after the unit we last cycled to
             val units = civView.getUnits()
@@ -763,6 +764,8 @@ class WorldScreen(
                 selectUnit = false
             )
             bottomUnitTable.selectUnit(nextDueUnit)
+            Log.info(OnlineLogTags.army, "Turn %d, %s: selected idle unit %s (id %d), resetDue=%s",
+                gameInfo.turns, gameInfo.gameId, nextDueUnit.name, nextDueUnit.id, resetDue)
         } else {
             mapHolder.removeAction(mapHolder.blinkAction)
             mapHolder.selectedTile = null

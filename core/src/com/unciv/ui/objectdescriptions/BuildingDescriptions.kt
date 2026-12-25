@@ -7,6 +7,7 @@ import com.unciv.models.ruleset.Ruleset
 import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
+import com.unciv.models.stats.Stats
 import com.unciv.models.translations.fillPlaceholders
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.getConsumesAmountString
@@ -46,6 +47,15 @@ object BuildingDescriptions {
         return infoList.joinToString(separator) { it.tr() } //TODO double translation of some substrings
     }
 
+    /** Keep fractional yields such as half a food per citizen in both city building views. */
+    @Readonly
+    fun formatCityYields(stats: Stats, iconsOnly: Boolean): String =
+        stats.joinToString(if (iconsOnly) " " else ", ") { (stat, value) ->
+            val amount = value.tr()
+            if (iconsOnly) amount + stat.character
+            else (if (value > 0) "+" else "") + amount + " " + stat.name.tr()
+        }
+
     /** used in CityScreen (ConstructionInfoTable) */
     @Readonly
     fun getDescription(building: Building, city: City, showAdditionalInfo: Boolean): String = building.run {
@@ -80,7 +90,7 @@ object BuildingDescriptions {
             }.map { it.tr() }
         }
         if (!stats.isEmpty())
-            translatedLines += stats.toString()
+            translatedLines += formatCityYields(stats, iconsOnly = false)
 
         for ((stat, value) in getStatPercentageBonuses(city))
             if (value != 0f) translatedLines += "${value.toInt().toStringSigned()}% {${stat.name}}".tr()

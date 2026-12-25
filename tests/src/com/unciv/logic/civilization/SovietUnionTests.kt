@@ -4,11 +4,14 @@ import com.unciv.logic.battle.BattleDamage
 import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.map.HexCoord
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.models.stats.Stat
+import com.unciv.models.translations.tr
 import com.unciv.online.RailwayGuns
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
 import com.unciv.testing.RedirectPolicy
 import com.unciv.testing.TestGame
+import com.unciv.ui.objectdescriptions.BuildingDescriptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -60,6 +63,11 @@ class SovietUnionTests {
         assertEquals("Granary", other.getEquivalentBuilding("Granary").name)
         assertEquals(2.5f, kolkhoz.getStats(capital).food)
         assertEquals(3f, kolkhoz.getStats(town).food)
+        assertEquals(2.5f.tr() + Stat.Food.character,
+            BuildingDescriptions.formatCityYields(kolkhoz.getStats(capital), iconsOnly = true))
+        assertTrue(kolkhoz.getDescription(capital, true).contains("+" + 2.5f.tr()))
+        assertEquals(3.tr() + Stat.Food.character,
+            BuildingDescriptions.formatCityYields(kolkhoz.getStats(town), iconsOnly = true))
         town.cityStats.update()
         baseline.cityStats.update()
         assertEquals(baseline.cityStats.happinessList.getValue("Population") / 2f,

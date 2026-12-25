@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Color
 import com.unciv.Constants
 import com.unciv.models.Counter
 import com.unciv.models.ruleset.BeliefType
+import com.unciv.online.OnlineLogTags
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.enable
 import com.unciv.ui.images.ImageGetter
@@ -21,6 +22,7 @@ import com.unciv.ui.screens.pickerscreens.ReligiousBeliefsPickerScreen
 import com.unciv.ui.screens.pickerscreens.TechPickerScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.utils.Concurrency
+import com.unciv.utils.Log
 import com.unciv.utils.launchOnGLThread
 import yairm210.purity.annotations.Readonly
 
@@ -128,8 +130,11 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             worldScreen.game.pushScreen { DiplomaticVotePickerScreen(worldScreen.selectedGameView.civView.getCiv()) }.let {  }
     },
     NextUnit("Next unit", Color.LIGHT_GRAY) {
-        override fun isChoice(worldScreen: WorldScreen) =
-            worldScreen.game.settings.checkForDueUnits && worldScreen.selectedGameView.civView.dueUnitsCount() > 0
+        override fun isChoice(worldScreen: WorldScreen): Boolean {
+            // The preference controls priority. Only a confirmed manual skip can bypass idle units.
+            if (worldScreen.selectedGameView.civView.dueUnitsCount() == 0) return false
+            return worldScreen.game.settings.checkForDueUnits || !worldScreen.canMoveAutomatedUnits()
+        }
         override fun action(worldScreen: WorldScreen) =
             worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
         override fun getSubText(worldScreen: WorldScreen): String? =
@@ -146,8 +151,6 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             true  // When none of the others is active..
         override fun action(worldScreen: WorldScreen) =
             worldScreen.confirmedNextTurn()
-        override fun getSubText(worldScreen: WorldScreen): String? =
-            getIdleUnitsText(worldScreen)
     },
 
     ;
@@ -158,6 +161,9 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     open fun action(worldScreen: WorldScreen) {}
 
     companion object {
+        /** Use the same priority order for the label, a tap and the final check after a popup. */
+        fun current(worldScreen: WorldScreen) = entries.first { it.isChoice(worldScreen) }
+
         // Readability helpers to allow concise enum instances
         @Readonly
         private fun getCityWithNoProductionSet(worldScreen: WorldScreen) =
@@ -210,11 +216,16 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             if (!isPlayersTurn || waitingForAutosave || isNextTurnUpdateRunning()) return
             fun action() {
                 if (!isPlayersTurn || waitingForAutosave || isNextTurnUpdateRunning()) return
-                if (!manualSkip && entries.first { it.isChoice(this) } != NextTurn) {
-                    shouldUpdate = true
-                    return
+                if (!manualSkip) {
+                    val pending = current(this)
+                    if (pending != NextTurn) {
+                        Log.info(OnlineLogTags.army, "Turn %d, %s: blocked end turn, pending=%s",
+                            gameInfo.turns, gameInfo.gameId, pending)
+                        shouldUpdate = true
+                        return
+                    }
                 }
-                com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.army,
+                Log.info(OnlineLogTags.army,
                     "Turn %d, %s: ending turn, manualSkip=%s", gameInfo.turns, gameInfo.gameId, manualSkip)
                 game.settings.addCompletedTutorialTask("Pass a turn")
                 nextTurn()
@@ -225,14 +236,6 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             } else action()
         }
 
-        /**
-        Show due units in next-unit and next-turn phase, encouraging the player to give order to
-        idle units.
-        It also serves to inform new players that the NextUnit-Button cycles units. That's easy
-        to grasp, because the number doesn't change when repeatedly clicking the button.
-        We also show due units on the NextTurn button, so players see due units in case the
-        the NextTurn phase is disabled.
-        */
         private fun getIdleUnitsText(worldScreen: WorldScreen): String? {
             val count = worldScreen.selectedGameView.civView.dueUnitsCount()
             if (count > 0) {

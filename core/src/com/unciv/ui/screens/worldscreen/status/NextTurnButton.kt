@@ -89,9 +89,7 @@ class NextTurnButton(
         pack()
     }
 
-    private fun getNextTurnAction(worldScreen: WorldScreen) =
-        // Guaranteed to return a non-null NextTurnAction because the last isChoice always returns true
-        NextTurnAction.entries.first { it.isChoice(worldScreen) }
+    private fun getNextTurnAction(worldScreen: WorldScreen) = NextTurnAction.current(worldScreen)
 
     @Readonly fun isNextUnitAction(): Boolean = nextTurnAction == NextTurnAction.NextUnit
 
