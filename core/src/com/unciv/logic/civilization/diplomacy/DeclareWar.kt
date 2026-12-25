@@ -10,6 +10,8 @@ import com.unciv.logic.civilization.PopupAlert
 import com.unciv.models.ruleset.nation.PersonalityValue
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.OnlineLogTags
+import com.unciv.utils.Log
 
 object DeclareWar {
 
@@ -40,6 +42,21 @@ object DeclareWar {
         changeOpinions(diplomacyManager, declareWarReason)
 
         breakTreaties(diplomacyManager)
+        diplomacyManager.removeFlag(DiplomacyFlags.IndependenceGuarantee)
+        otherCivDiplomacy.removeFlag(DiplomacyFlags.IndependenceGuarantee)
+
+        if (enteringWar && otherCiv.isMajorCiv && declareWarReason.warType in
+            listOf(WarType.DirectWar, WarType.JoinWar, WarType.TeamWar)) {
+            for (relation in otherCiv.diplomacy.values.toList()) {
+                if (!relation.canCallGuarantorAgainst(civInfo)) continue
+                val guarantor = relation.otherCiv
+                if (!civInfo.knows(guarantor)) civInfo.diplomacyFunctions.makeCivilizationsMeet(guarantor, true)
+                Log.info(OnlineLogTags.diplomacy, "Turn %d, %s attacked %s, guarantor %s joins the defense",
+                    civInfo.gameInfo.turns, civInfo.civID, otherCiv.civID, guarantor.civID)
+                // Same direction as defensive pacts. This is a response, not a new attack.
+                civInfo.getDiplomacyManager(guarantor)!!.declareWar(DeclareWarReason(WarType.DefensivePactWar, otherCiv))
+            }
+        }
 
         triggerUniques(otherCiv, civInfo)
         if (enteringWar) com.unciv.online.Inquisition.onWar(civInfo, otherCiv)

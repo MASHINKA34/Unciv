@@ -188,6 +188,14 @@ object DiplomacyTurnManager {
             if (flagsCountdown[flag] == 0) {
                 when (flag) {
                     DiplomacyFlags.MutualBenefit.name -> PaidAgreements.settle(this)
+                    DiplomacyFlags.IndependenceGuarantee.name -> {
+                        Log.info(OnlineLogTags.diplomacy, "Turn %d, guarantee by %s to %s expired",
+                            civInfo.gameInfo.turns, civInfo.civID, otherCiv.civID)
+                        civInfo.addNotification("Our guarantee to [${otherCiv.civName}] has expired",
+                            NotificationCategory.Diplomacy, otherCiv.civName, NotificationIcon.Diplomacy)
+                        otherCiv.addNotification("The guarantee of independence from [${civInfo.civName}] has expired",
+                            NotificationCategory.Diplomacy, civInfo.civName, NotificationIcon.Diplomacy)
+                    }
                     DiplomacyFlags.ResearchAgreement.name -> {
                         if (!otherCivDiplomacy().hasFlag(DiplomacyFlags.ResearchAgreement))
                             scienceFromResearchAgreement()

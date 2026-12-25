@@ -26,6 +26,48 @@ class DiplomacyOnlineTests {
     private val ab get() = a.getDiplomacyManager(b)!!
     private val ba get() = b.getDiplomacyManager(a)!!
 
+    private fun thirdNation() = game.addCiv().also {
+        game.addCity(it, game.getTile(-5, 0))
+        it.diplomacyFunctions.makeCivilizationsMeet(a)
+        it.diplomacyFunctions.makeCivilizationsMeet(b)
+    }
+
+    @Test
+    fun `guarantor answers a direct attack but not a war started by the protected nation`() {
+        val enemy = thirdNation()
+        assertTrue(ab.guaranteeIndependence())
+        assertFalse(ab.guaranteeIndependence())
+        assertTrue(b.getDiplomacyManager(a)!!.canCallGuarantorAgainst(enemy))
+        enemy.getDiplomacyManager(b)!!.declareWar()
+        assertTrue(a.isAtWarWith(enemy))
+        assertFalse(a.isAtWarWith(b))
+    }
+
+    @Test
+    fun `guarantee is one way and expires after 25 guarantor turns`() {
+        val third = thirdNation()
+        assertTrue(ab.guaranteeIndependence())
+        assertFalse(ab.canCallGuarantorAgainst(third))
+        b.getDiplomacyManager(third)!!.declareWar()
+        assertFalse(a.isAtWarWith(third))
+        repeat(24) { ab.nextTurn() }
+        assertEquals(1, ab.getFlag(DiplomacyFlags.IndependenceGuarantee))
+        ab.nextTurn()
+        assertFalse(ba.canCallGuarantorAgainst(third))
+    }
+
+    @Test
+    fun `guarantee never overrides a peace treaty`() {
+        val enemy = thirdNation()
+        assertTrue(ab.guaranteeIndependence())
+        val peace = offer(1, Constants.peaceTreaty).currentTrade
+        a.getDiplomacyManager(enemy)!!.trades.add(peace)
+        enemy.getDiplomacyManager(a)!!.trades.add(peace.reverse())
+        assertFalse(ba.canCallGuarantorAgainst(enemy))
+        enemy.getDiplomacyManager(b)!!.declareWar()
+        assertFalse(a.isAtWarWith(enemy))
+    }
+
     @Before
     fun setup() {
         game.makeHexagonalMap(8)

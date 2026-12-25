@@ -347,7 +347,8 @@ class DiplomacyScreen(
         // Tell the player who all will join the other side from defensive pacts
         val otherCivDefensivePactList = otherCiv.diplomacy.values.filter {
             otherCivDiploManager -> otherCivDiploManager.otherCiv != viewingCiv
-            && otherCivDiploManager.diplomaticStatus == DiplomaticStatus.DefensivePact
+            && (otherCivDiploManager.diplomaticStatus == DiplomaticStatus.DefensivePact
+                || otherCivDiploManager.canCallGuarantorAgainst(viewingCiv))
             && !otherCivDiploManager.otherCiv.isAtWarWith(viewingCiv) }
             .map { it.otherCiv }
 

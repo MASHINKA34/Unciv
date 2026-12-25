@@ -68,6 +68,26 @@ class MajorCivDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
         if (!viewingCiv.isAtWarWith(otherCiv)) {
             diplomacyTable.add(getTradeButton(otherCiv)).row()
 
+            if (diplomaticRelationshipsCanChange) {
+                val duration = DiplomacyManager.GUARANTEE_TURNS
+                val flag = DiplomacyFlags.IndependenceGuarantee
+                if (diplomacyManager.hasFlag(flag))
+                    diplomacyTable.add("We guarantee their independence for [${diplomacyManager.getFlag(flag)}] more turns".toLabel()).row()
+                else {
+                    val title = "Guarantee independence ([$duration] turns)"
+                    val guarantee = title.toTextButton()
+                    guarantee.onClick {
+                        ConfirmPopup(diplomacyScreen, "Defend [${otherCiv.civName}] against attacks for [$duration] turns if war is allowed?", title) {
+                            if (diplomacyManager.guaranteeIndependence()) diplomacyScreen.updateRightSide(otherCiv)
+                        }.open()
+                    }
+                    if (diplomacyScreen.isNotPlayersTurn()) guarantee.disable()
+                    diplomacyTable.add(guarantee).row()
+                }
+                if (otherCivDiplomacyManager.hasFlag(flag))
+                    diplomacyTable.add("They guarantee our independence for [${otherCivDiplomacyManager.getFlag(flag)}] more turns".toLabel()).row()
+            }
+
 
             if (!diplomacyManager.hasFlag(DiplomacyFlags.DeclarationOfFriendship))
                 diplomacyTable.add(getDeclareFriendshipButton(otherCiv)).row()

@@ -20,6 +20,7 @@ import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.fillPlaceholders
 import com.unciv.ui.components.extensions.toPercent
 import com.unciv.utils.Log
+import com.unciv.online.OnlineLogTags
 import yairm210.purity.annotations.Cache
 import org.jetbrains.annotations.VisibleForTesting
 import yairm210.purity.annotations.Immutable
@@ -64,6 +65,7 @@ enum class DiplomacyFlags {
     DeclinedJoinWarOffer,
     ResearchAgreement,
     MutualBenefit,
+    IndependenceGuarantee,
     BorderConflict,
     TilesStolen,
 
@@ -167,6 +169,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
     companion object {
         /** The value city-state influence can't go below */
         const val MINIMUM_INFLUENCE = -60f
+        const val GUARANTEE_TURNS = 25
         /**
          * Smoothing period used in denounce automation, before adjusting for game speed etc.
          * Higher values make denunciations more likely.
@@ -536,6 +539,29 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
     @Readonly
     fun canDeclareWar() = !civInfo.isDefeated() && !otherCiv.isDefeated()
             && turnsToPeaceTreaty() == 0 && diplomaticStatus != DiplomaticStatus.War
+
+    fun guaranteeIndependence(): Boolean {
+        if (!civInfo.isMajorCiv || !otherCiv.isMajorCiv || civInfo.isDefeated() || otherCiv.isDefeated() ||
+            civInfo.isAtWarWith(otherCiv) || hasFlag(DiplomacyFlags.IndependenceGuarantee) ||
+            civInfo.gameInfo.ruleset.modOptions.hasUnique(UniqueType.DiplomaticRelationshipsCannotChange)) return false
+        setFlag(DiplomacyFlags.IndependenceGuarantee, GUARANTEE_TURNS)
+        otherCiv.addNotification("[${civInfo.civName}] guarantees our independence for [$GUARANTEE_TURNS] turns",
+            NotificationCategory.Diplomacy, civInfo.civName, NotificationIcon.Diplomacy)
+        Log.info(OnlineLogTags.diplomacy, "Turn %d, %s guarantees %s for %d turns",
+            civInfo.gameInfo.turns, civInfo.civID, otherCiv.civID, GUARANTEE_TURNS)
+        return true
+    }
+
+    /** This manager belongs to the protected nation. Only the guarantor owes assistance. */
+    @Readonly
+    fun canCallGuarantorAgainst(attacker: Civilization): Boolean {
+        val guarantor = otherCiv
+        if (guarantor == attacker || guarantor.isDefeated() || attacker.isDefeated() ||
+            !otherCivDiplomacy().hasFlag(DiplomacyFlags.IndependenceGuarantee) ||
+            civInfo.gameInfo.ruleset.modOptions.hasUnique(UniqueType.DiplomaticRelationshipsCannotChange)) return false
+        return !guarantor.knows(attacker) || (guarantor.getDiplomacyManager(attacker)!!.canDeclareWar()
+            && attacker.getDiplomacyManager(guarantor)!!.canDeclareWar())
+    }
 
     fun declareWar(declareWarReason: DeclareWarReason = DeclareWarReason(WarType.DirectWar)) =
         DeclareWar.declareWar(this, declareWarReason)
