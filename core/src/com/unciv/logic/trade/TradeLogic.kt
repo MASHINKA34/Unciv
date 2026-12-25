@@ -12,6 +12,8 @@ import com.unciv.logic.civilization.diplomacy.DiplomaticModifiers
 import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.models.ruleset.tile.ResourceType
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.OnlineLogTags
+import com.unciv.utils.Log
 import yairm210.purity.annotations.Readonly
 
 class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civilization) {
@@ -50,9 +52,11 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
             offers.add(TradeOffer(Constants.openBorders, TradeOfferType.Agreement, speed = civInfo.gameInfo.speed))
         }
 
-        if (civInfo.diplomacyFunctions.canSignResearchAgreementNoCostWith(otherCiv))
+        if (PaidAgreements.available(Constants.researchAgreement, civInfo, otherCiv))
             offers.add(TradeOffer(Constants.researchAgreement, TradeOfferType.Treaty,
-                civInfo.diplomacyFunctions.getResearchAgreementCost(otherCiv), civInfo.gameInfo.speed))
+                civInfo.diplomacyFunctions.getResearchAgreementCost(otherCiv).coerceIn(1, PaidAgreements.MAX), civInfo.gameInfo.speed))
+        if (PaidAgreements.available(Constants.mutualBenefit, civInfo, otherCiv))
+            offers.add(TradeOffer(Constants.mutualBenefit, TradeOfferType.Treaty, 100, civInfo.gameInfo.speed))
 
         if (civInfo.diplomacyFunctions.canSignDefensivePactWith(otherCiv))
             offers.add(TradeOffer(Constants.defensivePact, TradeOfferType.Treaty, speed = civInfo.gameInfo.speed))
@@ -113,6 +117,11 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
     }
 
     fun acceptTrade(applyGifts: Boolean = true) {
+        if (!PaidAgreements.valid(currentTrade, ourCivilization, otherCivilization)) {
+            Log.warn(OnlineLogTags.diplomacy, "Turn %d, %s and %s: invalid agreement or insufficient funds (%d/%d), trade cancelled",
+                ourCivilization.gameInfo.turns, ourCivilization.civID, otherCivilization.civID, ourCivilization.gold, otherCivilization.gold)
+            return
+        }
         val ourDiploManager = ourCivilization.getDiplomacyManager(otherCivilization)!!
         val theirDiploManager = otherCivilization.getDiplomacyManager(ourCivilization)!!
 
@@ -172,14 +181,7 @@ class TradeLogic(val ourCivilization: Civilization, val otherCivilization: Civil
                 TradeOfferType.Treaty -> {
                     // Note: Treaties are not transfered from both sides due to notifications and double signing
                     if (offer.name == Constants.peaceTreaty) to.getDiplomacyManager(from)!!.makePeace()
-                    if (offer.name == Constants.researchAgreement) {
-                        to.addGold(-offer.amount)
-                        from.addGold(-offer.amount)
-                        to.getDiplomacyManager(from)!!
-                            .setFlag(DiplomacyFlags.ResearchAgreement, offer.duration)
-                        from.getDiplomacyManager(to)!!
-                            .setFlag(DiplomacyFlags.ResearchAgreement, offer.duration)
-                    }
+                    if (offer.isPaidAgreement()) PaidAgreements.sign(from, to, offer)
                     if (offer.name == Constants.defensivePact) to.getDiplomacyManager(from)!!.signDefensivePact(offer.duration)
                 }
                 TradeOfferType.Introduction -> to.diplomacyFunctions.makeCivilizationsMeet(to.gameInfo.getCivilization(offer.name))

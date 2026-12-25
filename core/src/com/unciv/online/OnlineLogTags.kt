@@ -47,4 +47,5 @@ object OnlineLogTags {
     val undead = Tag("UncivUndead")
     /** Stage 9 packs of the Undead ([Packs]): merges, splits, attacks member by member, defenders, area damage, deaths, upkeep */
     val pack = Tag("UncivPack")
+    val diplomacy = Tag("UncivDiplomacy")
 }

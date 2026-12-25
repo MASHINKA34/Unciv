@@ -2,6 +2,7 @@ package com.unciv.view
 
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.trade.Trade
+import com.unciv.logic.trade.PaidAgreements
 import com.unciv.logic.trade.TradeLogic
 import com.unciv.logic.trade.TradeOffersList
 import com.unciv.logic.trade.TradeRequest
@@ -36,7 +37,10 @@ class TradeView(private val civ: Civilization, private val otherCiv: Civilizatio
     }
 
     // Actions - proposing
+    @Readonly fun canFundAgreements() = PaidAgreements.valid(tradeLogic.currentTrade, civ, otherCiv)
+
     fun tryProposeStagedTrade(): Boolean {
+        if (!canFundAgreements()) return false
         if (tradeLogic.currentTrade.ourOffers.isEmpty() && tradeLogic.currentTrade.theirOffers.isEmpty()) return false
         otherCiv.tradeRequests.add(TradeRequest(civ.civID, tradeLogic.currentTrade.reverse()))
         civ.cache.updateCivResources()

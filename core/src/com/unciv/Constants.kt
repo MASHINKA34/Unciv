@@ -53,6 +53,7 @@ object Constants {
     // Treaties
     const val peaceTreaty = "Peace Treaty"
     const val researchAgreement = "Research Agreement"
+    const val mutualBenefit = "Mutual Benefit Agreement"
     const val defensivePact = "Defensive Pact"
 
     // Agreements

@@ -35,6 +35,8 @@ data class TradeOffer(val name: String, val type: TradeOfferType, var amount: In
     }
 
     @Readonly fun isTradable() = amount > 0
+    @Readonly fun isPaidAgreement() = type == TradeOfferType.Treaty &&
+        (name == Constants.researchAgreement || name == Constants.mutualBenefit)
 
     @Readonly
     fun getOfferText(untradable: Int = 0): String {
@@ -51,7 +53,8 @@ data class TradeOffer(val name: String, val type: TradeOfferType, var amount: In
         }.tr(hideIcons = true)
 
         if (type.numberType == TradeTypeNumberType.Simple || type.numberType == TradeTypeNumberType.Gold) offerText += " ($amount)"
-        else if (name == Constants.researchAgreement) offerText += " (-$amount${Fonts.gold})"
+        else if (isPaidAgreement()) offerText += if (amount > 0) " (-$amount${Fonts.gold})"
+            else "\n" + "Not enough gold for both contributions".tr()
 
         if (duration > 0) offerText += "\n" + duration + Fonts.turn
 

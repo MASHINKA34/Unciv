@@ -6,6 +6,9 @@ import com.unciv.logic.civilization.DiplomacyAction
 import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.civilization.NotificationIcon
 import com.unciv.logic.trade.Trade
+import com.unciv.logic.trade.PaidAgreements
+import com.unciv.online.OnlineLogTags
+import com.unciv.utils.Log
 import com.unciv.logic.trade.TradeOffer
 import com.unciv.logic.trade.TradeOfferType
 import com.unciv.models.ruleset.unique.UniqueType
@@ -184,6 +187,7 @@ object DiplomacyTurnManager {
             // Only when flag is expired
             if (flagsCountdown[flag] == 0) {
                 when (flag) {
+                    DiplomacyFlags.MutualBenefit.name -> PaidAgreements.settle(this)
                     DiplomacyFlags.ResearchAgreement.name -> {
                         if (!otherCivDiplomacy().hasFlag(DiplomacyFlags.ResearchAgreement))
                             scienceFromResearchAgreement()
@@ -235,7 +239,11 @@ object DiplomacyTurnManager {
 
     private fun DiplomacyManager.scienceFromResearchAgreement() {
         // https://forums.civfanatics.com/resources/research-agreements-bnw.25568/
-        val scienceFromResearchAgreement = min(totalOfScienceDuringRA, otherCivDiplomacy().totalOfScienceDuringRA)
+        val scienceFromResearchAgreement = (min(totalOfScienceDuringRA, otherCivDiplomacy().totalOfScienceDuringRA) * researchFactor).toInt()
+        Log.info(OnlineLogTags.diplomacy, "Turn %d, %s and %s: research completed, factor=%s, science before modifiers=%d",
+            civInfo.gameInfo.turns, civInfo.civID, otherCiv.civID, researchFactor, scienceFromResearchAgreement)
+        researchFactor = 1f
+        otherCivDiplomacy().researchFactor = 1f
         civInfo.tech.scienceFromResearchAgreements += scienceFromResearchAgreement
         otherCiv.tech.scienceFromResearchAgreements += scienceFromResearchAgreement
         totalOfScienceDuringRA = 0
@@ -244,8 +252,11 @@ object DiplomacyTurnManager {
 
     private fun DiplomacyManager.nextTurnTrades() {
         for (trade in trades.toList()) {
+            // Equal copies of a paid treaty share a term, including after loading a save.
             for (offer in trade.ourOffers.union(trade.theirOffers).filter { it.duration > 0 }) {
                 offer.duration--
+                if (offer.isPaidAgreement())
+                    trade.theirOffers.firstOrNull { it.name == offer.name }?.duration = offer.duration
             }
 
             if (trade.ourOffers.all { it.duration <= 0 } && trade.theirOffers.all { it.duration <= 0 }) {

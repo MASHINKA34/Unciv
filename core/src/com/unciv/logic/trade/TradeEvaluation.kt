@@ -52,23 +52,21 @@ class TradeEvaluation {
             || ourDiploManager.hasModifier(DiplomaticModifiers.SharedEmbassies)))
             return false
 
-        // One side can hand the other the gold for a research agreement in the same trade
-        val goldFromThem = trade.theirOffers.filter { it.type == TradeOfferType.Gold }.sumOf { it.amount }
-        val goldFromUs = trade.ourOffers.filter { it.type == TradeOfferType.Gold }.sumOf { it.amount }
+        if (!PaidAgreements.valid(trade, offerer, tradePartner)) return false
         for (offer in trade.ourOffers)
-            if (!isOfferValid(offer, offerer, tradePartner, goldFromThem - goldFromUs)) {
+            if (!isOfferValid(offer, offerer, tradePartner)) {
                 return false
             }            
 
         for (offer in trade.theirOffers)
-            if (!isOfferValid(offer, tradePartner, offerer, goldFromUs - goldFromThem)) {
+            if (!isOfferValid(offer, tradePartner, offerer)) {
                 return false
             }
         return true
     }
 
     @Readonly
-    private fun isOfferValid(tradeOffer: TradeOffer, offerer: Civilization, tradePartner: Civilization, netGoldReceived: Int): Boolean {
+    private fun isOfferValid(tradeOffer: TradeOffer, offerer: Civilization, tradePartner: Civilization): Boolean {
 
         @Readonly
         fun hasResource(tradeOffer: TradeOffer): Boolean {
@@ -86,7 +84,7 @@ class TradeEvaluation {
                 //   these are a safeguard against future automation changes 
                 when (tradeOffer.name) {
                     Constants.peaceTreaty -> offerer.isAtWarWith(tradePartner)
-                    Constants.researchAgreement -> !offerer.getDiplomacyManager(tradePartner)!!.hasFlag(DiplomacyFlags.ResearchAgreement) && offerer.gold + netGoldReceived >= tradeOffer.amount
+                    Constants.researchAgreement, Constants.mutualBenefit -> true // validated together above
                     Constants.defensivePact -> !offerer.getDiplomacyManager(tradePartner)!!.hasFlag(DiplomacyFlags.DefensivePact)
                     else -> true // potentional future treaties
                 }
@@ -176,7 +174,7 @@ class TradeEvaluation {
                     // Since it will be evaluated twice, once when they evaluate our offer and once when they evaluate theirs
                     Constants.peaceTreaty -> evaluatePeaceCostForThem(civInfo, tradePartner)
                     Constants.defensivePact -> 0
-                    Constants.researchAgreement -> -offer.amount
+                    Constants.researchAgreement, Constants.mutualBenefit -> -offer.amount
                     else -> 1000
                 }
             }
@@ -386,7 +384,9 @@ class TradeEvaluation {
                     Constants.peaceTreaty -> evaluatePeaceCostForThem(civInfo, tradePartner)
                     Constants.defensivePact -> if (DiplomacyAutomation.wantsToSignDefensivePact(GameView(civInfo.gameInfo, civInfo).civView, tradePartner)) 0
                         else 100000
-                    Constants.researchAgreement -> -offer.amount
+                    Constants.researchAgreement -> offer.amount - 2 * min(offer.amount, 2 * civInfo.diplomacyFunctions.getResearchAgreementCost(tradePartner))
+                    Constants.mutualBenefit -> offer.amount - PaidAgreements.payout(offer.amount,
+                        civInfo.stats.statsForNextTurn.gold, tradePartner.stats.statsForNextTurn.gold) * 4 / 5
                     else -> 1000
                     //Todo:AddDefensiveTreatyHere
                 }

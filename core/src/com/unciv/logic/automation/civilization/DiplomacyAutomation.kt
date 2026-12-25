@@ -265,7 +265,7 @@ object DiplomacyAutomation {
             // by a random roll. A mutual RA is a free, balanced deal that raises the other civ's opinion of
             // us (so we get attacked less), on top of the shared science, so there is no reason to decline.
             val tradeLogic = TradeLogic(civInfo, otherCiv)
-            val cost = civInfo.diplomacyFunctions.getResearchAgreementCost(otherCiv)
+            val cost = civInfo.diplomacyFunctions.getResearchAgreementCost(otherCiv).coerceIn(1, com.unciv.logic.trade.PaidAgreements.MAX)
             val tradeOffer = TradeOffer(Constants.researchAgreement, TradeOfferType.Treaty, cost, civInfo.gameInfo.speed)
 
             tradeLogic.currentTrade.ourOffers.add(tradeOffer)

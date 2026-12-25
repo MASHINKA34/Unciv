@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.unciv.ui.components.extensions.isEnabled
 import com.unciv.ui.components.widgets.UncivTextField
 import com.unciv.ui.components.input.onChange
@@ -14,6 +15,7 @@ import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toStringSigned
 import com.unciv.ui.components.widgets.IconCircleGroup
 import com.unciv.ui.images.ImageGetter
+import com.unciv.utils.Log
 
 /** Simple class for showing a prompt for a positive integer to the user
  * @param stageToShowOn The stage of the previous screen the user was on
@@ -45,6 +47,7 @@ class AskNumberPopup(
         add(wrapper).colspan(2).row()
 
         val valueField = UncivTextField.Integer(label, defaultValue)
+        lateinit var okButton: TextButton
 
         val centerTable = Table(skin)
 
@@ -57,6 +60,9 @@ class AskNumberPopup(
                     onClick {
                         val value = valueField.intValue ?: return@onClick
                         valueField.intValue = (value + delta).coerceIn(bounds)
+                        // Numeric.setText does not fire the keyboard change listener.
+                        okButton.isEnabled = valueField.intValue?.let { it in bounds } == true
+                        Log.debug("Number selector: step %d, bounds %s, valid=%s", delta, bounds, okButton.isEnabled)
                     }
                 }
             ).pad(5f)
@@ -78,7 +84,7 @@ class AskNumberPopup(
         errorLabel.color = Color.RED
 
         addCloseButton()
-        val okButton = addOKButton(
+        okButton = addOKButton(
             validate = {
                 val errorFound = valueField.intValue?.let { validate(it) } != true
                 if (errorFound) add(errorLabel).colspan(2).center()

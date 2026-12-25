@@ -63,6 +63,7 @@ enum class DiplomacyFlags {
     DeclinedDefensivePact,
     DeclinedJoinWarOffer,
     ResearchAgreement,
+    MutualBenefit,
     BorderConflict,
     TilesStolen,
 
@@ -227,6 +228,8 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
 
     /** Total of each turn Science during Research Agreement */
     internal var totalOfScienceDuringRA = 0
+    internal var researchFactor = 1f
+    internal var mutualContribution = 0
 
     /**
      * How quickly do we forget past relationships?
@@ -272,6 +275,8 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
         toReturn.flagsCountdown.putAll(flagsCountdown)
         toReturn.diplomaticModifiers.putAll(diplomaticModifiers)
         toReturn.totalOfScienceDuringRA = totalOfScienceDuringRA
+        toReturn.researchFactor = researchFactor
+        toReturn.mutualContribution = mutualContribution
         toReturn.smoothedOpinionOfOtherCiv = smoothedOpinionOfOtherCiv
         toReturn.cachedSmoothedOpinionOfOtherCiv = cachedSmoothedOpinionOfOtherCiv
         return toReturn

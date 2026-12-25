@@ -3,6 +3,7 @@ package com.unciv.ui.screens.diplomacyscreen
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.Constants
 import com.unciv.logic.trade.TradeOffer
+import com.unciv.logic.trade.PaidAgreements
 import com.unciv.logic.trade.TradeOffersList
 import com.unciv.logic.trade.TradeOfferType
 import com.unciv.models.translations.tr
@@ -36,6 +37,23 @@ class OfferColumnsTable(
         counterList: TradeOffersList,
         civ: ForeignCivView
     ) {
+        if (!invert && offer.isPaidAgreement()) {
+            val maximum = maxContribution()
+            if (maximum < 1) return
+            val details = if (offer.name == Constants.researchAgreement)
+                "Standard cost [${ourCiv.getResearchAgreementCost(theirCiv)}]. Science scales up to 200%.".tr()
+            else "Lower income pays out 4.5x, higher 3.5x, equal 4x. War cancels payouts.".tr()
+            AskNumberPopup(stage,
+                label = offer.name.tr() + "\n" + "Each side contributes 1 to [$maximum] Gold".tr() + "\n" + details,
+                icon = ImageGetter.getStatIcon("Gold").surroundWithCircle(80f),
+                defaultValue = offer.amount.coerceIn(1, maximum),
+                amountButtons = listOf(1, 50, 100),
+                bounds = 1..maximum,
+                validate = { it in 1..maxContribution() },
+                actionOnOk = { addOffer(offer.copy(amount = it), list, counterList) }
+            ).open()
+            return
+        }
         when (offer.type) {
             TradeOfferType.Gold -> openGoldSelectionPopup(offer, list, civ.gold)
             TradeOfferType.Gold_Per_Turn -> openGoldSelectionPopup(offer, list, civ.getGoldPerTurn())
@@ -99,9 +117,18 @@ class OfferColumnsTable(
         update()
     }
 
+    private fun maxContribution() = minOf(PaidAgreements.MAX,
+        PaidAgreements.remainingGold(ourCiv.gold, tradeView.ourStagedOffers()),
+        PaidAgreements.remainingGold(theirCiv.gold, tradeView.theirStagedOffers()))
+
     fun update() {
         val ourFilteredOffers = tradeView.ourAvailableOffers().without(tradeView.ourStagedOffers())
         val theirFilteredOffers = tradeView.theirAvailableOffers().without(tradeView.theirStagedOffers())
+        val maximum = maxContribution()
+        for (offers in listOf(ourFilteredOffers, theirFilteredOffers)) {
+            offers.removeAll { item -> item.isPaidAgreement() && tradeView.ourStagedOffers().any { it.name == item.name } }
+            for (item in offers.filter { it.isPaidAgreement() }) item.amount = minOf(item.amount, maximum.coerceAtLeast(0))
+        }
         val ourUntradables = ourCiv.getPerTurnResourcesWithOriginsForTrade()
             .removeAll(Constants.tradable)
         val theirUntradables = theirCiv.getPerTurnResourcesWithOriginsForTrade()

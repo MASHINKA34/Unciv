@@ -281,12 +281,7 @@ object DeclareWar {
             }
         }
 
-        if (diplomacyManager.hasFlag(DiplomacyFlags.ResearchAgreement)) {
-            diplomacyManager.removeFlag(DiplomacyFlags.ResearchAgreement)
-            diplomacyManager.totalOfScienceDuringRA = 0
-            otherCivDiplomacy.totalOfScienceDuringRA = 0
-        }
-        otherCivDiplomacy.removeFlag(DiplomacyFlags.ResearchAgreement)
+        com.unciv.logic.trade.PaidAgreements.cancel(diplomacyManager)
 
         // The other civ should keep any gifts we gave them
         // But we should not nesessarily take away their gifts
