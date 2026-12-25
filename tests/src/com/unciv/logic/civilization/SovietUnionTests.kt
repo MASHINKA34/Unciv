@@ -15,6 +15,7 @@ import com.unciv.ui.objectdescriptions.BuildingDescriptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -49,7 +50,7 @@ class SovietUnionTests {
         assertEquals(listOf(240, 200, 60), nation.innerColor)
         assertNotNull(game.ruleset.personalities[nation.personality])
         assertTrue(nation.isMajorCiv)
-        for (name in listOf("Red Army Soldier", "Super-Heavy Tank", "Railway Battery", "TM Railway Gun"))
+        for (name in listOf("Red Army Soldier", "Super-Heavy Tank"))
             assertEquals(name, "Soviet Union", game.ruleset.units[name]!!.uniqueTo)
     }
 
@@ -183,13 +184,25 @@ class SovietUnionTests {
     }
 
     @Test
-    fun `shells are soviet civilian units the AI does not build`() {
+    fun `all nations can build the railway guns and both civilian shells after their technologies`() {
+        val equipment = listOf("Railway Battery", "TM Railway Gun", "High-Explosive Shell", "Cluster Shell")
+        for (name in equipment) assertNull(name, game.ruleset.units.getValue(name).uniqueTo)
+        for ((index, civ) in listOf(soviets, other).withIndex()) {
+            val city = game.addCity(civ, game.getTile(index * 5, 0))
+            for (name in equipment)
+                assertFalse(name, game.ruleset.units.getValue(name).isBuildable(city.cityConstructions))
+            civ.tech.addTechnology("Dynamite", showNotification = false)
+            civ.tech.addTechnology("Railroads", showNotification = false)
+            for (name in equipment)
+                assertTrue(name, game.ruleset.units.getValue(name).isBuildable(city.cityConstructions))
+        }
+        assertEquals(5, game.ruleset.units.getValue("Railway Battery").range)
+        assertEquals(7, game.ruleset.units.getValue("TM Railway Gun").range)
         assertEquals(setOf("High-Explosive Shell", "Cluster Shell"), RailwayGuns.getShellUnitNames(game.ruleset))
         assertTrue(RailwayGuns.firesShells(game.ruleset.units["TM Railway Gun"]!!))
         assertFalse(RailwayGuns.firesShells(game.ruleset.units["Railway Battery"]!!))
         for ((name, cost) in listOf("High-Explosive Shell" to 60, "Cluster Shell" to 75)) {
             val shell = game.ruleset.units[name]!!
-            assertEquals(name, "Soviet Union", shell.uniqueTo)
             assertTrue(name, shell.isCivilian())
             assertEquals(name, cost, shell.cost)
             assertEquals(name, "Dynamite", shell.requiredTech)

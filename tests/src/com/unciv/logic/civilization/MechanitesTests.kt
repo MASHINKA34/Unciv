@@ -116,7 +116,7 @@ class MechanitesTests {
         val construct = game.ruleset.units["Destroyer Construct"]!!
         assertEquals(24, construct.strength)
         assertEquals(30, construct.rangedStrength)
-        assertEquals(3, construct.range)
+        assertEquals(4, construct.range)
         assertEquals(330, construct.cost)
         assertEquals("Siege", construct.unitType)
     }

@@ -1569,6 +1569,7 @@
 		"uniques": ["Only available <if [Dome] is constructed>", "Cannot attack",
 			"Missile defense: [90]% chance to shoot down missiles or cut the damage of other air attacks by [90]%",
 			"[5] extra interceptions may be made per turn", "Limited to [1] per [2] Cities", "Never appears as a Barbarian unit",
+			"Moves at [75]% of normal speed when embarked",
 			"Comment [With the same chance it intercepts enemy paradrops in its range: -40 HP, then no movement and no pillage until the end of the turn]"],
 		"attackSound": "missile"
 	},
@@ -1903,7 +1904,6 @@
 	{
 		"name": "Railway Battery",
 		"unitType": "Siege",
-		"uniqueTo": "Soviet Union",
 		"movement": 4,
 		"strength": 20,
 		"rangedStrength": 45,
@@ -1918,11 +1918,10 @@
 	{
 		"name": "TM Railway Gun",
 		"unitType": "Siege",
-		"uniqueTo": "Soviet Union",
 		"movement": 4,
 		"strength": 15,
 		"rangedStrength": 60,
-		"range": 5,
+		"range": 7,
 		"cost": 450,
 		"requiredTech": "Railroads",
 		"uniques": ["Can only move along Railroads", "Unable to pillage tiles", "No defensive terrain bonus",
@@ -1936,7 +1935,6 @@
 	{
 		"name": "High-Explosive Shell",
 		"unitType": "Civilian",
-		"uniqueTo": "Soviet Union",
 		"movement": 2,
 		"cost": 60,
 		"requiredTech": "Dynamite",
@@ -1946,7 +1944,6 @@
 	{
 		"name": "Cluster Shell",
 		"unitType": "Civilian",
-		"uniqueTo": "Soviet Union",
 		"movement": 2,
 		"cost": 75,
 		"requiredTech": "Dynamite",
@@ -2359,7 +2356,7 @@
 		"movement": 2,
 		"strength": 24,
 		"rangedStrength": 30,
-		"range": 3,
+		"range": 4,
 		"cost": 330,
 		"requiredTech": "Dynamite",
 		"upgradesTo": "Rocket Artillery",
@@ -2476,9 +2473,8 @@
 		"requiredTech": "Dynamite",
 		"upgradesTo": "Rocket Artillery",
 		"uniques": ["[+200]% Strength <vs cities> <when attacking>", "No defensive terrain bonus", "Must set up to ranged attack", "[-1] Sight",
-			"Never appears as a Barbarian unit", "Each attack also strikes every other enemy unit in the 4-tile zone with the same Strength",
-			"Units it hits cannot heal for [2] turns", "Units it hits lose [10] HP at the start of each of their next [2] turns, not below 1 HP",
-			"Comment [The zone strike does not hit cities and units in them.]"],
+			"Never appears as a Barbarian unit", "Units it hits cannot heal for [2] turns",
+			"Units it hits lose [10] HP at the start of each of their next [2] turns, not below 1 HP"],
 		"promotions": ["Indirect Fire"],
 		"attackSound": "artillery"
 	},

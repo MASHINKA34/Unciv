@@ -35,6 +35,7 @@ class ReconDroneTests {
     private lateinit var city: City
     private lateinit var drone: MapUnit
     private lateinit var target: Tile
+    private val alert = "A foreign drone scouted our territory or units"
 
     @Before
     fun setUp() {
@@ -79,6 +80,27 @@ class ReconDroneTests {
     }
 
     @Test
+    fun `one alert per scouted player covers territory and visible units even in peace`() {
+        val third = game.addCiv(isPlayer = true)
+        game.addUnit("Warrior", enemy, target)
+        game.addUnit("Worker", enemy, game.getTile(3, 0))
+        game.addUnit("Worker", third, game.getTile(1, 0))
+        ReconDrones.scout(drone, target, Random(1))
+        for (owner in listOf(enemy, third))
+            assertEquals(1, owner.notifications.count { it.text == alert })
+        assertFalse(civ.notifications.any { it.text == alert })
+    }
+
+    @Test
+    fun `unoccupied land in the radius alerts its owner but distant players get no alert`() {
+        val distant = game.addCiv(isPlayer = true)
+        game.addCity(distant, game.getTile(-6, -6))
+        ReconDrones.scout(drone, target, Random(1))
+        assertEquals(1, enemy.notifications.count { it.text == alert })
+        assertFalse(distant.notifications.any { it.text == alert })
+    }
+
+    @Test
     fun `once per turn and only within range`() {
         assertThrows(ReconDrones.ReconException::class.java) { ReconDrones.scout(drone, game.getTile(3, 0), Random(1)) }
         ReconDrones.scout(drone, target, Random(1))
@@ -112,6 +134,7 @@ class ReconDroneTests {
         assertTrue(drone.isDestroyed)
         assertTrue(target in civ.viewableTiles)
         assertTrue(enemy.notifications.any { it.text.startsWith("Interception by") })
+        assertFalse(enemy.notifications.any { it.text == alert })
     }
 
     @Test

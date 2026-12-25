@@ -4,10 +4,13 @@ import com.unciv.logic.automation.Timers.Companion.timeThis
 import com.unciv.logic.civilization.*
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.online.MissileDefense
+import com.unciv.online.OnlineLogTags
 import com.unciv.online.ProductionWorkers
 import com.unciv.online.RecoveryProtocol
 import com.unciv.online.Swarms
 import com.unciv.online.UnitExercises
+import com.unciv.utils.Log
 
 class UnitTurnManager(val unit: MapUnit) {
 
@@ -167,6 +170,9 @@ class UnitTurnManager(val unit: MapUnit) {
     fun startTurn():Unit = timeThis("UnitTurnManager.startTurn") {
         unit.movement.clearPathfindingCache()
         unit.currentMovement = unit.getMaxMovement().toFloat()
+        if (unit.isEmbarked() && MissileDefense.isAbm(unit))
+            Log.info(OnlineLogTags.nuclear, "Turn %d, %s: embarked %s (id %d) at %s starts with %.1f movement",
+                unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, unit.currentMovement)
         unit.attacksThisTurn = 0
         unit.freePillagesUsed = 0 // Unciv Online, pack 2: free pillages of the Diversant
         com.unciv.online.Packs.startTurn(unit) // Unciv Online, stage 9: every member of a pack may attack again

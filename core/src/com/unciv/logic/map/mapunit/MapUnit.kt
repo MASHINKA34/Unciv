@@ -445,13 +445,16 @@ class MapUnit : IsPartOfGameInfoSerialization {
 
     @Readonly
     fun getMaxMovement(ignoreOtherUnit: Boolean = false): Int {
-        var movement =
-                if (isEmbarked()) 2
-                else baseUnit.movement
+        val embarked = isEmbarked()
+        var movement = if (embarked) 2 else baseUnit.movement
 
         movement += getMatchingUniques(UniqueType.Movement, checkCivInfoUniques = true)
                 .sumOf { it.params[0].toInt() }
 
+        // Apply the percentage after navigation technologies, in whole movement points.
+        if (embarked) forEachMatchingUnique(UniqueType.EmbarkedMovementPercent) { speed ->
+            movement = movement * speed.params[0].toInt() / 100
+        }
         if (movement < 1) movement = 1
 
         // Hakkapeliitta movement boost

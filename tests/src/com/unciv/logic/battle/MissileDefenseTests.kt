@@ -5,6 +5,7 @@ import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.DeclareWarReason
 import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.mapunit.UnitTurnManager
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.online.MissileDefense
@@ -102,6 +103,25 @@ class MissileDefenseTests {
         val ultimaLimit = game.ruleset.units["ABM Ultima"]!!.getMatchingUniques(UniqueType.MaxNumberPerCities).single()
         assertEquals(listOf("1", "2"), ultimaLimit.params)
         assertTrue("no flat limit any more", game.ruleset.units["ABM Ultima"]!!.getMatchingUniques(UniqueType.MaxNumberBuildable).none())
+    }
+
+    @Test
+    fun `embarked missile defense uses worker movement except for the slower Ultima`() {
+        for (tech in listOf("Optics", "Astronomy", "Steam Power"))
+            civ.tech.addTechnology(tech, showNotification = false)
+        val units = listOf("Worker", "ABM Edge", "ABM Center", "ABM Ultima").mapIndexed { x, name ->
+            val water = game.setTileTerrain(tile(x, -3).position, "Coast")
+            game.addUnit(name, civ, water).also { unit ->
+                unit.currentMovement = 0f
+                UnitTurnManager(unit).startTurn()
+                assertTrue(unit.isEmbarked())
+            }
+        }
+        assertEquals(listOf(4f, 4f, 4f, 3f), units.map { it.currentMovement })
+        for ((x, name) in listOf("ABM Edge", "ABM Center", "ABM Ultima").withIndex()) {
+            val onLand = game.addUnit(name, civ, tile(x, 2))
+            assertEquals(onLand.baseUnit.movement, onLand.getMaxMovement())
+        }
     }
 
     @Test

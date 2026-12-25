@@ -20,7 +20,7 @@ import com.unciv.utils.Log
 import yairm210.purity.annotations.Readonly
 
 /**
- * Unciv Online: railway guns of the Soviet Union (stage 3).
+ * Unciv Online: railway guns and shells available to all nations.
  *
  * - [UniqueType.RailroadOnlyMovement] is handled in the movement code.
  * - [UniqueType.FiresShells]: the gun makes no normal attacks, it fires loaded shells at any explored tile in range

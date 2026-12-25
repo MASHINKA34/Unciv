@@ -24,8 +24,7 @@ import kotlin.random.Random
  * - **Stench** ([UniqueType.Stench], the Abomination): enemy units ending their turn next to it lose HP, not below 1 ([stench]).
  * - **Aura of the Death Knight** ([UniqueType.MovementForAdjacentUnits]): own units starting their turn next to it get extra movement.
  *
- * [afterStrike] runs after every strike in `Battle.attack` - also every zone strike of the Plague Mortar (a [com.unciv.logic.battle.ShellCombatant]
- * of the mortar, see [SovietUnits.afterStrike]), so the plague and the poison reach every unit of the zone.
+ * The Plague Mortar makes one direct attack. [afterStrike] applies both effects only to the surviving defender.
  * Statuses count down at the end of `UnitTurnManager.startTurn`, after [startTurn]: a status for the next N turns is set to N
  * (poison - applied at each of N starts) or N + 1 (frost and plague - must last through the N-th turn).
  *

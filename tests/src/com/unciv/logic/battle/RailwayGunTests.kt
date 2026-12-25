@@ -295,7 +295,8 @@ class RailwayGunTests {
     @Test
     fun `range, exploration, own tile and one shot per turn are checked`() {
         load(heShell, 3)
-        assertEquals("The target is out of range", RailwayGuns.getCannotFireReason(gun, shell(heShell), game.getTile(6, 0)))
+        assertNull(RailwayGuns.getCannotFireReason(gun, shell(heShell), game.getTile(7, 0)))
+        assertEquals("The target is out of range", RailwayGuns.getCannotFireReason(gun, shell(heShell), game.getTile(8, 0)))
         assertEquals("Cannot fire at its own tile", RailwayGuns.getCannotFireReason(gun, shell(heShell), gun.getTile()))
         game.getTile(5, 0).setExplored(soviets, false)
         assertEquals("The target tile is not explored", RailwayGuns.getCannotFireReason(gun, shell(heShell), game.getTile(5, 0)))
@@ -306,10 +307,10 @@ class RailwayGunTests {
     }
 
     @Test
-    fun `fire range lists explored tiles within 5 tiles`() {
+    fun `fire range lists explored tiles within 7 tiles`() {
         val tiles = RailwayGuns.getTilesInFireRange(gun)
-        assertTrue(tiles.all { it.aerialDistanceTo(gun.getTile()) in 1..5 })
-        assertEquals(90, tiles.size) // a full hexagon of radius 5 without its center
+        assertTrue(tiles.all { it.aerialDistanceTo(gun.getTile()) in 1..7 })
+        assertEquals(168, tiles.size) // a full hexagon of radius 7 without its center
     }
 
     //endregion

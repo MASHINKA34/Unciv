@@ -22,7 +22,7 @@ import kotlin.random.Random
  *   a [ReconSpot] in [Civilization.reconSpots], added to the viewable tiles by [getTilesVisibleViaRecon], dropped by [startTurn].
  * - Every civ at war with the owner may intercept it over the target: its interceptor with the best chance whose interception range
  *   covers the target takes the shot; any success destroys the drone, but the scouting has happened. Over foreign territory
- *   without a war nobody can intercept, and the scouted civ learns nothing.
+ *   without a war nobody can intercept. Each player whose territory or visible units were scouted gets one alert.
  * - It has no strength (a civilian air unit), bases like an aircraft (city, fort, carrier), the AI does not build it.
  *
  * Decisions of the user 2026-11-29. Logged with the tag `UncivArmy`.
@@ -108,10 +108,32 @@ object ReconDrones {
             civ.gameInfo.turns, civ.civID, drone.name, drone.id, drone.getTile().position, target.position, spot, area.size, enemyUnitsSeen)
 
         val interceptor = tryIntercept(drone, target, random ?: Random(hashCode(civ.gameInfo.turns, drone.id, target.position)))
+        notifyScoutedPlayers(drone, area, interceptor)
         if (interceptor == null)
             civ.addNotification("Recon by [${drone.name}]: [${area.size}] tiles revealed, [$enemyUnitsSeen] foreign military units seen",
                 LocationAction(target.position), NotificationCategory.Units, drone.name)
         return ReconResult(target, area.size, enemyUnitsSeen, interceptor)
+    }
+
+    /** Link to a player's own tile or unit, never to the drone's base. Interception already has its own alert. */
+    private fun notifyScoutedPlayers(drone: MapUnit, area: List<Tile>, interceptor: MapUnit?) {
+        val scout = drone.civ
+        val locations = linkedMapOf<Civilization, Tile>()
+        fun record(owner: Civilization, tile: Tile) {
+            if (owner != scout && owner != interceptor?.civ && owner.isHuman())
+                locations.getOrPut(owner) { tile }
+        }
+        for (tile in area) {
+            tile.getOwner()?.let { record(it, tile) }
+            for (unit in tile.getUnits())
+                if (unit.isVisibleTo(scout)) record(unit.civ, tile)
+        }
+        for ((owner, tile) in locations) {
+            owner.addNotification("A foreign drone scouted our territory or units",
+                LocationAction(tile.position), NotificationCategory.Units, drone.name)
+            Log.info(OnlineLogTags.army, "Turn %d, %s: %s (id %d) recon alert for %s at %s",
+                scout.gameInfo.turns, scout.civID, drone.name, drone.id, owner.civID, tile.position)
+        }
     }
 
     @Readonly

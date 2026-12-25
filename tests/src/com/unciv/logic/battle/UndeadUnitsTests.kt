@@ -130,37 +130,34 @@ class UndeadUnitsTests {
     }
 
     @Test
-    fun `the Plague Mortar strikes its zone and poisons every unit hit for 2 turns, not below 1 HP`() {
+    fun `the Plague Mortar damages and poisons only its target for 2 turns`() {
         val mortar = unit("Plague Mortar", undead, 0, 0)
-        val target = tile(0, 0).getTilesAtDistance(3).first()
+        val target = tile(4, 0)
         val zone = AreaStrikes.getZone(mortar.getTile(), target)
         val defender = unit("Rifleman", enemy, zone[0])
-        val second = unit("Rifleman", enemy, zone[1])
-        val own = unit("Ghoul", undead, zone[2])
+        val neighbors = zone.drop(1).map { unit("Rifleman", enemy, it) } + unit("Ghoul", undead, 4, 2)
 
         Battle.attack(MapUnitCombatant(mortar), MapUnitCombatant(defender))
 
         assertTrue(defender.health < 100)
-        assertTrue("the zone strike hits the second unit", second.health < 100)
-        assertEquals("own units are not hit", 100, own.health)
-        assertFalse(own.hasStatus(UndeadUnits.POISONED))
-        for (victim in listOf(defender, second)) {
-            assertTrue(victim.hasStatus(UndeadUnits.POISONED))
-            assertEquals(10, victim.poisonPerTurn)
-            assertEquals(0f, HealingBlocks.healingFactor(victim))
+        assertTrue(defender.hasStatus(UndeadUnits.POISONED))
+        assertEquals(10, defender.poisonPerTurn)
+        assertEquals(0f, HealingBlocks.healingFactor(defender))
+        for (neighbor in neighbors) {
+            assertEquals(100, neighbor.health)
+            assertFalse(neighbor.hasStatus(UndeadUnits.POISONED))
+            assertFalse(neighbor.hasStatus(HealingBlocks.NO_HEALING))
+            assertEquals(0, neighbor.poisonPerTurn)
         }
 
-        second.health = 15
         val before = defender.health
-        startTurn(defender); startTurn(second)
+        startTurn(defender)
         assertEquals("poison on the first turn", before - 10, defender.health)
-        assertEquals(5, second.health)
-        endTurn(defender); endTurn(second)
+        endTurn(defender)
         assertEquals("no healing on the first turn", before - 10, defender.health)
 
-        startTurn(defender); startTurn(second)
+        startTurn(defender)
         assertEquals("poison on the second turn", before - 20, defender.health)
-        assertEquals("not below 1 HP", 1, second.health)
         assertFalse(defender.hasStatus(UndeadUnits.POISONED))
         endTurn(defender)
         assertEquals("no healing on the second turn", before - 20, defender.health)
@@ -168,6 +165,19 @@ class UndeadUnitsTests {
         startTurn(defender)
         assertEquals("the poison is over", before - 20, defender.health)
         assertEquals(0, defender.poisonPerTurn)
+    }
+
+    @Test
+    fun `mortar poison cannot kill a weakened target`() {
+        val mortar = unit("Plague Mortar", undead, 0, 0)
+        val victim = unit("Rifleman", enemy, 3, 0)
+        Battle.attack(MapUnitCombatant(mortar), MapUnitCombatant(victim))
+        victim.health = 15
+        startTurn(victim)
+        assertEquals(5, victim.health)
+        endTurn(victim)
+        startTurn(victim)
+        assertEquals("not below 1 HP", 1, victim.health)
     }
 
     @Test
