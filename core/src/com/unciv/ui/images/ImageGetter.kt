@@ -299,7 +299,10 @@ object ImageGetter {
         if (ruleset.units.containsKey(construction)) {
             return PortraitUnit(construction, size)
         }
-        if (PerpetualConstruction.perpetualConstructionsMap.containsKey(construction))
+        val project = PerpetualConstruction.perpetualConstructionsMap[construction]
+        if (project is PerpetualConstruction.ResourceProject)
+            return getResourcePortrait(project.resource, size)
+        if (project != null)
             return getImage("OtherIcons/Convert$construction").toGroup(size)
         return getStatIcon(construction).surroundWithCircle(size).surroundWithThinCircle()
     }

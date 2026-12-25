@@ -329,7 +329,9 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
             constructionButtonDTOList.add(
                 ConstructionButtonDTO(
                     specialConstruction,
-                    "Produce [${specialConstruction.name}]".tr() + " " + cityView.getProductionTooltip(specialConstruction).trim()
+                    if (specialConstruction is PerpetualConstruction.ResourceProject)
+                        cityView.getProductionTooltip(specialConstruction).trim()
+                    else "Produce [${specialConstruction.name}]".tr() + " " + cityView.getProductionTooltip(specialConstruction).trim()
                 )
             )
         }
@@ -429,7 +431,8 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
         val isFirstConstructionOfItsKind = cityConstructions.isFirstConstructionOfItsKind(queue, constructionQueueIndex, constructionName)
 
         var text = constructionName.tr(true) +
-                if (constructionName in PerpetualConstruction.perpetualConstructionsMap) "\n" + Fonts.infinity
+                if (construction is PerpetualConstruction.ResourceProject) cityView.getProductionTooltip(construction)
+                else if (constructionName in PerpetualConstruction.perpetualConstructionsMap) "\n" + Fonts.infinity
                 else cityConstructions.getTurnsToConstructionString(construction, isFirstConstructionOfItsKind)
 
         val constructionResource = cityView.getResourceRequirementsPerTurn(construction)

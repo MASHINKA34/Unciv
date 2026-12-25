@@ -8,6 +8,7 @@ import com.unciv.logic.civilization.managers.TurnManager
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.UpgradeAvailability
 import com.unciv.models.Counter
+import com.unciv.models.ruleset.PerpetualConstruction
 import com.unciv.models.ruleset.RejectionReasonType
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.Stats
@@ -58,6 +59,71 @@ class ResourceReserveTests {
         .filter { it.type == RejectionReasonType.ConsumesResources }.toList()
 
     //region Rules
+
+    private val projects get() = PerpetualConstruction.perpetualConstructionsMap.values
+        .filterIsInstance<PerpetualConstruction.ResourceProject>().associateBy { it.resource }
+
+    @Test
+    fun `only revealed strategic resources can be produced starting at five residents`() {
+        val orders = city.cityConstructions
+        val iron = projects.getValue("Iron")
+        val oil = projects.getValue("Oil")
+        city.population.setPopulation(4)
+        assertFalse(orders.canAddToQueue(iron))
+        city.population.setPopulation(5)
+        assertTrue(orders.canAddToQueue(iron))
+        assertFalse(orders.canAddToQueue(oil))
+        civ.tech.techsResearched.add("Biology")
+        assertTrue(orders.canAddToQueue(oil))
+        orders.addToQueue(iron)
+        city.population.setPopulation(4)
+        orders.endTurn(Stats(production = 30f))
+        assertFalse(iron.name in orders.constructionQueue)
+        assertEquals(0, civ.resourceReserve["Iron"])
+    }
+
+    @Test
+    fun `resource projects have fixed costs and carry over fractional progress per resource`() {
+        val costs = mapOf("Horses" to 20, "Iron" to 30, "Coal" to 40, "Oil" to 50, "Aluminum" to 60, "Uranium" to 80)
+        assertEquals(costs, projects.mapValues { it.value.cost })
+        val orders = city.cityConstructions
+        city.population.setPopulation(5)
+        for ((resource, cost) in costs) {
+            val project = projects.getValue(resource)
+            civ.tech.techsResearched.add(game.ruleset.tileResources.getValue(resource).revealedBy!!)
+            orders.addToQueue(project)
+            orders.endTurn(Stats(production = (cost - 1).toFloat()))
+            assertEquals(0, civ.resourceReserve[resource])
+            assertEquals(cost - 1, orders.clone().getWorkDone(project.name))
+            orders.endTurn(Stats(production = (cost + 4).toFloat()))
+            assertEquals(2, civ.resourceReserve[resource])
+            assertEquals(3, orders.getWorkDone(project.name))
+        }
+        orders.addToQueue(projects.getValue("Iron"))
+        orders.endTurn(Stats(production = 27f))
+        assertEquals(3, civ.resourceReserve["Iron"])
+        assertEquals(3, orders.getWorkDone(projects.getValue("Horses").name))
+    }
+
+    @Test
+    fun `reaching capacity stops each city once including a city waiting on the same stockpile`() {
+        val iron = projects.getValue("Iron")
+        city.population.setPopulation(5)
+        val other = game.addCity(civ, game.getTile(4, 0), initialPopulation = 5)
+        civ.resourceReserve["Iron"] = 29
+        val orders = listOf(city.cityConstructions, other.cityConstructions)
+        for (queue in orders) queue.addToQueue(iron)
+        for (queue in orders) {
+            queue.endTurn(Stats(production = 95f))
+            queue.constructIfEnough()
+            assertFalse(iron.name in queue.constructionQueue)
+            assertFalse(queue.canAddToQueue(iron))
+        }
+        assertEquals(30, civ.resourceReserve["Iron"])
+        assertEquals(2, civ.notifications.count { "stopped producing [Iron]" in it.text })
+        ResourceReserve.add(civ, "Iron", -1)
+        assertTrue(city.cityConstructions.canAddToQueue(iron))
+    }
 
     @Test
     fun `strategic resources go to the reserve, others do not`() {

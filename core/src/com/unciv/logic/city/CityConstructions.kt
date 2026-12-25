@@ -31,6 +31,7 @@ import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.Stats
 import com.unciv.online.OnlineLogTags
+import com.unciv.online.ResourceReserve
 import com.unciv.ui.components.extensions.toPercent
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.screens.civilopediascreen.CivilopediaCategories
@@ -421,7 +422,12 @@ class CityConstructions : IsPartOfGameInfoSerialization {
         validateInProgressConstructions()
 
         val currentName = currentConstructionName() // Once, this is one step
-        if (getConstruction(currentName) !is PerpetualConstruction) {
+        val current = getConstruction(currentName)
+        if (current is PerpetualConstruction.ResourceProject) {
+            current.advance(this, cityStats.production.roundToInt() + productionOverflow)
+            productionOverflow = 0
+            if (city.civ.resourceReserve[current.resource] >= ResourceReserve.CAP) validateConstructionQueue()
+        } else if (current !is PerpetualConstruction) {
             if (getWorkDone(currentName) == 0) {
                 constructionBegun(getConstruction(currentName))
             }
@@ -444,6 +450,18 @@ class CityConstructions : IsPartOfGameInfoSerialization {
             if (published) {
                 // Unciv Online, pack 7: units dropped because the reserve lacks their strategic resources are reported
                 com.unciv.online.ResourceReserve.reportDroppedUnits(city, queueSnapshot, validatedQueue)
+                // Another city or the regular stockpile income can also fill the reserve.
+                if (queueSnapshot.size != validatedQueue.size) {
+                    for (name in queueSnapshot - validatedQueue.toSet()) {
+                        val project = PerpetualConstruction.perpetualConstructionsMap[name] as? PerpetualConstruction.ResourceProject ?: continue
+                        val stock = city.civ.resourceReserve[project.resource]
+                        Log.info(OnlineLogTags.resources, "Turn %d, %s: %s stopped producing %s, stock=%d, population=%d",
+                            city.civ.gameInfo.turns, city.civ.civID, city.name, project.resource, stock, city.population.population)
+                        if (stock >= ResourceReserve.CAP)
+                            city.civ.addNotification("[${city.name}] stopped producing [${project.resource}] because the stockpile reached [$stock]",
+                                city.location, NotificationCategory.Production, NotificationIcon.Construction)
+                    }
+                }
                 break
             }
         }
@@ -1090,6 +1108,10 @@ class CityConstructions : IsPartOfGameInfoSerialization {
         if (!canAddToQueue(construction)) return
         markTileForCreatesOneImprovement(construction, tile)
         val constructionName = construction.name
+        if (construction is PerpetualConstruction.ResourceProject)
+            Log.info(OnlineLogTags.resources, "Turn %d, %s: queued %s in %s, work=%d/%d, stock=%d",
+                city.civ.gameInfo.turns, city.civ.civID, construction.resource, city.name,
+                getWorkDone(constructionName), construction.cost, city.civ.resourceReserve[construction.resource])
         if (construction is BaseUnit && city.civ.tech.isObsolete(construction)) {
             manualObsoleteUnits = HashSet(manualObsoleteUnits).apply { add(constructionName) }
             Log.info(OnlineLogTags.army, "Turn %d, %s: queued obsolete %s in %s, priority=%s",
