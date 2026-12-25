@@ -13,6 +13,8 @@ import com.unciv.logic.files.UncivFiles
 import com.unciv.logic.multiplayer.ServerFeatureSet
 import com.unciv.online.MultiplayerServerOfflineException
 import com.unciv.online.OnlineServer
+import com.unciv.online.HomeRoute
+import kotlinx.coroutines.CancellationException
 import com.unciv.utils.Log
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -67,8 +69,20 @@ class MultiplayerServer(
         val url = "$server$isAliveSuffix"
         val start = System.currentTimeMillis()
         Log.info(OnlineServer.tag, "Server check: GET %s (keyPresent=%s)", url, OnlineServer.hasSharedKey)
+        val home = HomeRoute.address(url)
         val resp = try {
-            OnlineServer.httpClient.get(url) {
+            val direct = if (home == null) null else try {
+                HomeRoute.statusClient.get(home) {
+                    for ((name, value) in OnlineServer.keyHeader()) header(name, value)
+                }
+            } catch (e: CancellationException) {
+                Log.debug(OnlineServer.tag, "Server check cancelled", e)
+                throw e
+            } catch (e: Exception) {
+                HomeRoute.failed("GET /isalive", e)
+                null
+            }
+            direct ?: OnlineServer.httpClient.get(url) {
                 for ((name, value) in OnlineServer.keyHeader()) header(name, value)
             }
         } catch (ex: Exception) {
@@ -102,7 +116,7 @@ class MultiplayerServer(
              * ensures that we are not following redirects every time
              */
             val multiplayer = UncivGame.Current.settings.multiplayer
-            if (server == multiplayer.getServer()) {
+            if (home == null && server == multiplayer.getServer()) {
                 multiplayer.setServer(
                     resp.request.url.toString().removeSuffix(isAliveSuffix)
                 )

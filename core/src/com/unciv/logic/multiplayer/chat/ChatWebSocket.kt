@@ -4,7 +4,9 @@ import com.unciv.UncivGame
 import com.unciv.logic.multiplayer.chat.ChatWebSocket.job
 import com.unciv.logic.multiplayer.chat.ChatWebSocket.start
 import com.unciv.utils.Concurrency
+import com.unciv.online.HomeRoute
 import io.ktor.client.*
+import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.http.*
@@ -94,7 +96,17 @@ object ChatWebSocket {
     private var session: DefaultClientWebSocketSession? = null
 
     @OptIn(ExperimentalSerializationApi::class)
-    private val client = HttpClient {
+    private val client = HttpClient { configureChat() }
+    private val pinnedClient by lazy {
+        HttpClient(CIO) {
+            followRedirects = false
+            engine { https { trustManager = HomeRoute.trust } }
+            configureChat()
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun HttpClientConfig<*>.configureChat() {
         install(WebSockets) {
             pingInterval = 30.seconds
             contentConverter = KotlinxWebsocketSerializationConverter(Json {
@@ -114,9 +126,7 @@ object ChatWebSocket {
         reconnectTime = INITIAL_RECONNECT_TIME
     }
 
-    private fun getChatUrl(): Url = URLBuilder(
-        UncivGame.Current.onlineMultiplayer.multiplayerServer.getServerUrl()
-    ).apply {
+    private fun getChatUrl(server: String): Url = URLBuilder(server).apply {
         appendPathSegments("chat")
         protocol = if (protocol.isSecure()) URLProtocol.WSS else URLProtocol.WS
     }.build()
@@ -167,15 +177,24 @@ object ChatWebSocket {
     private suspend fun startSession() {
         try {
             session?.close()
-            session = client.webSocketSession {
-                url(getChatUrl())
-                userAgent(UncivGame.getUserAgent("Chat"))
-                header(
-                    HttpHeaders.Authorization,
-                    UncivGame.Current.settings.multiplayer.getAuthHeader()
-                )
-                // Unciv Online: the server rejects every request without the shared key
-                for ((name, value) in com.unciv.online.OnlineServer.keyHeader()) header(name, value)
+            val original = UncivGame.Current.onlineMultiplayer.multiplayerServer.getServerUrl()
+            val home = HomeRoute.address(original)
+            val chosen = if (home == null) client else pinnedClient
+            session = try {
+                chosen.webSocketSession {
+                    url(getChatUrl(home ?: original))
+                    userAgent(UncivGame.getUserAgent("Chat"))
+                    header(
+                        HttpHeaders.Authorization,
+                        UncivGame.Current.settings.multiplayer.getAuthHeader()
+                    )
+                    // Unciv Online: the server rejects every request without the shared key
+                    for ((name, value) in com.unciv.online.OnlineServer.keyHeader()) header(name, value)
+                }
+            } catch (e: Exception) {
+                if (home != null && e !is CancellationException) HomeRoute.failed("WSS /chat", e)
+                else com.unciv.utils.Log.debug(com.unciv.online.OnlineServer.tag, "Chat handshake ended", e)
+                throw e
             }
 
             session!!.runCatching {

@@ -3,6 +3,8 @@ package com.unciv.logic.multiplayer.storage
 import com.badlogic.gdx.Net
 import com.unciv.UncivGame
 import com.unciv.utils.Log
+import com.unciv.online.HomeRoute
+import com.unciv.online.OnlineServer
 import com.unciv.utils.debug
 import io.ktor.http.*
 import java.io.BufferedReader
@@ -69,13 +71,16 @@ object SimpleHttp {
             throw HttpStatusException(null, "Bad URL")
         }
 
-        with(urlObj.openConnection() as HttpURLConnection) {
+        val useGateway = header?.containsKey(OnlineServer.KEY_HEADER) == true
+        val connection = HomeRoute.open(urlObj, useGateway)
+        val viaHome = connection.url.host != urlObj.host
+        fun execute(connection: HttpURLConnection, viaHome: Boolean): HttpResponse = with(connection) {
             requestMethod = method  // default is GET
-            this.connectTimeout = connectTimeout
+            this.connectTimeout = if (viaHome) minOf(6000, connectTimeout) else connectTimeout
             // Unciv Online: without a read timeout a half-open connection (e.g. a relay that accepted TCP
             // but cannot reach the host PC) would hang forever instead of reporting "server is off"
             readTimeout = timeout
-            instanceFollowRedirects = true
+            instanceFollowRedirects = !viaHome
             setRequestProperty(HttpHeaders.UserAgent, UncivGame.getUserAgent("Turn-Checker"))
             setRequestProperty(HttpHeaders.ContentType, "text/plain")
 
@@ -97,15 +102,24 @@ object SimpleHttp {
                         try { super.close() } finally { disconnect() }
                     }
                 }
-                return HttpResponse(responseCode, body)
+                HttpResponse(responseCode, body)
             } catch (t: Throwable) {
                 debug("Error during HTTP request", t)
                 val errorMessage = errorStream?.use { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText() }
                     ?: t.message ?: "Unknown error"
-                val code = try { responseCode } catch (_: IOException) { null }
+                val code = try { responseCode.takeIf { it > 0 } } catch (e: IOException) {
+                    Log.debug(OnlineServer.tag, "No HTTP response for $method", e)
+                    null
+                }
                 disconnect()
+                if (viaHome && t is IOException && (code == null || OnlineServer.isOfflineStatus(code)))
+                    HomeRoute.failed(method, t)
                 throw HttpStatusException(code, errorMessage, t)
             }
+        }
+        return HomeRoute.withUpdateFallback(method, urlObj.path, viaHome) { useHome ->
+            if (viaHome && !useHome) execute(urlObj.openConnection() as HttpURLConnection, false)
+            else execute(connection, viaHome)
         }
     }
 

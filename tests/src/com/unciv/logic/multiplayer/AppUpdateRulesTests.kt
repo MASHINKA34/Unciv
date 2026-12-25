@@ -4,7 +4,9 @@ import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.translations.Translations
 import com.unciv.models.translations.tr
+import com.unciv.logic.multiplayer.storage.SimpleHttp
 import com.unciv.online.AppUpdater
+import com.unciv.online.HomeRoute
 import com.unciv.online.OnlineKeyRejectedException
 import com.unciv.online.OnlineServer
 import com.unciv.online.UpdateRequiredException
@@ -18,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /**
@@ -26,6 +29,44 @@ import java.nio.file.Files
  */
 @RunWith(BaseTestRunner::class)
 class AppUpdateRulesTests {
+
+    @Test
+    fun `a failed gateway check tries the original server once and offers the newer build`() {
+        for (code in listOf(null, 502, 503, 504)) {
+            val routes = mutableListOf<Boolean>()
+            val available = HomeRoute.withUpdateFallback("GET", OnlineUpdateRules.UPDATE_INFO_PATH, true) { home ->
+                routes.add(home)
+                if (home) throw SimpleHttp.HttpStatusException(code, "gateway unavailable", IOException())
+                21
+            }
+            assertEquals(listOf(true, false), routes)
+            assertTrue(OnlineUpdateRules.isNewer(available, 20))
+            assertFalse(OnlineUpdateRules.isNewer(available, 21))
+        }
+    }
+
+    @Test
+    fun `never retry writes, ordinary requests, auth failures or the fallback itself`() {
+        fun check(method: String, path: String, viaHome: Boolean, code: Int?, expected: List<Boolean>) {
+            val routes = mutableListOf<Boolean>()
+            val failure = SimpleHttp.HttpStatusException(code, "request failed", IOException())
+            val result = runCatching {
+                HomeRoute.withUpdateFallback(method, path, viaHome) { home ->
+                    routes.add(home)
+                    throw failure
+                }
+            }
+            assertEquals(failure, result.exceptionOrNull())
+            assertEquals(expected, routes)
+        }
+        val path = OnlineUpdateRules.UPDATE_INFO_PATH
+        check("GET", path, true, 401, listOf(true))
+        check("GET", path, true, null, listOf(true, false))
+        check("GET", path, false, null, listOf(false))
+        check("GET", "/lobbies", true, null, listOf(true))
+        check("PUT", "/files/game", true, null, listOf(true))
+        check("POST", path, true, null, listOf(true))
+    }
 
     private fun judge(method: String, path: String, platform: String?, build: String?, published: Int?) =
         OnlineUpdateRules.judge(method, path, platform, build, published)
