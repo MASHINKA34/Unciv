@@ -27,11 +27,6 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
     private val resourcesWrapper = Table()
     val worldScreen = topbar.worldScreen
 
-    // Note: For a proper functioning of the "shift floating buttons down when cramped" feature, it is
-    // important that this entire Widget has only the bare minimum padding to its left and right.
-    // #7193 did let the resources and turn label swap places, with the side effect of the "first resource getting extra left padding"
-    // now being on the outside - the buttons moved out of the way despite there being visually ample space.
-
     private companion object {
         const val defaultPad = 5f
         const val extraPadBetweenLabelAndResources = 20f
@@ -117,7 +112,5 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
             }
             resourcesWrapper.add(label).padTop(resourceAmountDescentTweak)  // digits don't have descenders, so push them down a little
         }
-
-        scaleToWidth(worldScreen.stage.width)
     }
 }
