@@ -4091,3 +4091,30 @@ TileSets/AbsoluteUnits/Units/Work Boats-Industrial era-2
   orig: 64, 56
   offset: 0, 0
   index: -1
+
+AbsoluteUnits3.png
+size: 512, 128
+format: RGBA8888
+filter: MipMapLinearLinear, MipMapLinearLinear
+repeat: none
+TileSets/AbsoluteUnits/Units/Gravedigger
+  rotate: false
+  xy: 4, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Gravedigger-1
+  rotate: false
+  xy: 107, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Gravedigger-2
+  rotate: false
+  xy: 210, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1

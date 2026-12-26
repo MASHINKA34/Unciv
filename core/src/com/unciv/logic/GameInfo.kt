@@ -770,6 +770,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         // combinedGlobalUniques needs to be set before tileMap.setTransients!
         setGlobalTransients()
 
+        com.unciv.online.UndeadMigration.apply(this)
         tileMap.setTransients(ruleset)
 
         // Temporary - All games saved in 4.12.15 turned into 'hexagonal non world wrapped'

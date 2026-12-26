@@ -113,6 +113,7 @@ object BattleUnitCapture {
         val defenderCiv = defender.getCivInfo()
 
         val capturedUnit = defender.unit
+        val previousName = defender.getName()
         // Stop current action
         capturedUnit.action = null
         capturedUnit.automated = false
@@ -122,6 +123,7 @@ object BattleUnitCapture {
 
         var wasDestroyedInstead = false
         when {
+            com.unciv.online.Gravediggers.capture(capturedUnit, attacker.getCivInfo()) -> Unit
             // Uncapturable units are destroyed
             defender.unit.hasUnique(UniqueType.Uncapturable) -> {
                 com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.army,
@@ -170,15 +172,15 @@ object BattleUnitCapture {
 
         if (!wasDestroyedInstead)
             defenderCiv.addNotification(
-                "An enemy [${attacker.getName()}] has captured our [${defender.getName()}]",
+                "An enemy [${attacker.getName()}] has captured our [${previousName}]",
                 defender.getTile().position, NotificationCategory.War, attacker.getName(),
-                NotificationIcon.War, defender.getName()
+                NotificationIcon.War, previousName
             )
         else {
             defenderCiv.addNotification(
-                "An enemy [${attacker.getName()}] has destroyed our [${defender.getName()}]",
+                "An enemy [${attacker.getName()}] has destroyed our [${previousName}]",
                 defender.getTile().position, NotificationCategory.War, attacker.getName(),
-                NotificationIcon.War, defender.getName()
+                NotificationIcon.War, previousName
             )
             Battle.triggerDefeatUniques(defender, attacker, capturedUnitTile)
         }

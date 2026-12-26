@@ -1,6 +1,10 @@
 package com.unciv.logic.city
 
+import com.unciv.logic.battle.BattleUnitCapture
+import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.diplomacy.DeclareWarReason
+import com.unciv.logic.civilization.diplomacy.WarType
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.mapunit.UnitTurnManager
@@ -98,6 +102,32 @@ class ProductionWorkerTests {
             assertEquals(religion.name, loaded.religion)
             purchased.destroy()
             swarm.destroy()
+        }
+    }
+
+    @Test
+    fun `undead capture the same wounded worker and return it without duplicating it`() {
+        val undead = game.addCiv(game.ruleset.nations.getValue("Undead"))
+        val digger = undead.getEquivalentUnit("Worker")
+        assertEquals("Gravedigger", digger.name)
+        assertEquals(worker.baseUnit.cost, digger.cost)
+        assertEquals(worker.baseUnit.movement, digger.movement)
+        undead.getDiplomacyManagerOrMeet(civ).declareWar(DeclareWarReason(WarType.DirectWar))
+        val raider = game.addUnit("Ghoul", undead, game.getTile(1, 0))
+        val rescuer = game.addUnit("Warrior", civ, game.getTile(-1, 0))
+        val id = worker.id
+        worker.health = 43
+        assertTrue(ProductionWorkers.startWorking(worker))
+        for (attacker in listOf(raider, rescuer)) {
+            BattleUnitCapture.captureCivilianUnit(MapUnitCombatant(attacker), MapUnitCombatant(worker), false)
+            assertEquals(if (attacker == raider) "Gravedigger" else "Worker", worker.baseUnit.name)
+            assertEquals(attacker.civ, worker.civ)
+            assertEquals(43, worker.health)
+            assertEquals(id, worker.id)
+            assertEquals(0f, worker.currentMovement, 0f)
+            assertFalse(worker.isDestroyed)
+            assertNull(worker.action)
+            assertEquals(1, listOf(civ, undead).sumOf { c -> c.units.getCivUnits().count { it === worker } })
         }
     }
 

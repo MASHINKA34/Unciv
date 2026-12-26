@@ -111,6 +111,20 @@ class CityConstructions : IsPartOfGameInfoSerialization {
                 manualObsoleteUnits = manualObsoleteUnits.filterTo(HashSet()) { it in value }
             field = value
         }
+    /** Restore legacy orders without re-enqueueing, charging or changing their manual status. */
+    fun restoreUnitNames(replacements: Map<String, String>) {
+        if (constructionQueue.any { it in replacements }) {
+            manualObsoleteUnits = manualObsoleteUnits.mapTo(HashSet()) { replacements[it] ?: it }
+            constructionQueue = constructionQueue.map { replacements[it] ?: it }
+            com.unciv.utils.Log.debug(com.unciv.online.OnlineLogTags.undead,
+                "Restored national orders in queue of %d entries", constructionQueue.size)
+        }
+        for ((old, target) in replacements) {
+            val progress = inProgressConstructions.remove(old) ?: continue
+            inProgressConstructions[target] = (inProgressConstructions[target] ?: 0) + progress
+        }
+    }
+
     var productionOverflow = 0
 
     /** Maps cities by id to a set of the buildings they received (by nation equivalent name)

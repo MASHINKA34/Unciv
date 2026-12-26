@@ -2367,6 +2367,17 @@
 
 	// Unciv Online, stage 9: the Undead (com.unciv.online.UndeadUnits; packs - com.unciv.online.Packs)
 	{
+		"name": "Gravedigger",
+		"uniqueTo": "Undead",
+		"replaces": "Worker",
+		"unitType": "Civilian",
+		"movement": 2,
+		"requiredTech": "Agriculture",
+		"uniques": ["Can build [Land] improvements on tiles", "Automation is a primary action",
+			"Can work on the production of a city for [+10]% Production", "Uncapturable"],
+		"cost": 70
+	},
+	{
 		"name": "Ghoul",
 		"unitType": "Sword",
 		"uniqueTo": "Undead",
