@@ -412,6 +412,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             add()
             val defeatedText = when {
                 !defenderIsCivilian -> "Occupied!"
+                com.unciv.online.Gravediggers.canConvert(target?.name, defender.getCivInfo().getNation().name,
+                    attacker.getCivInfo().getNation().name) -> "Captured!"
                 defender.hasUnique(UniqueType.Uncapturable) -> ""
                 else -> "Captured!"
             }

@@ -67,10 +67,13 @@ object Gravediggers {
         }
     }
 
+    @Readonly
+    fun canConvert(name: String?, owner: String, captor: String) =
+        (name == "Worker" || name == NAME) && (owner == "Undead" || captor == "Undead")
+
     /** Only this pair of workers can change hands, including recapture. Swarms are never converted. */
     fun capture(worker: MapUnit, captor: Civilization): Boolean {
-        if (worker.name != "Worker" && worker.name != NAME) return false
-        if (worker.civ.nation.name != "Undead" && captor.nation.name != "Undead") return false
+        if (!canConvert(worker.name, worker.civ.nation.name, captor.nation.name)) return false
         val rules = captor.gameInfo.ruleset
         if (rules.units[NAME]?.uniqueTo != "Undead") return false
         release(worker)

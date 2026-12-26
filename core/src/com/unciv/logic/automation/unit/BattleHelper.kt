@@ -167,7 +167,9 @@ object BattleHelper {
                     attackValue += 150
                 }
                 if (civilianUnit.hasUnique(UniqueType.FoundCity, ignoreConditionals = true)) attackValue += 60
-            } else if (attacker.getBaseUnit().isRanged() && !civilianUnit.hasUnique(UniqueType.Uncapturable)) {
+            } else if (attacker.getBaseUnit().isRanged() && (!civilianUnit.hasUnique(UniqueType.Uncapturable) ||
+                    com.unciv.online.Gravediggers.canConvert(civilianUnit.name, civilianUnit.civ().getNation().name,
+                        attacker.civ().getNation().name))) {
                 return 10 // Don't shoot civilians that we can capture!
             }
         }
