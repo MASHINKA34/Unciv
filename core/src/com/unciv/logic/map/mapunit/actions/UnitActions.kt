@@ -108,7 +108,6 @@ object UnitActions {
         UnitActionType.SwitchVolley to RocketVolleys::getSwitchVolleyAction,
         // Unciv Online, stage 4
         UnitActionType.Exercises to UnitExercises::getExercisesAction,
-        UnitActionType.WorkOnProduction to ProductionWorkers::getWorkOnProductionAction,
         UnitActionType.AssembleArmy to ArmyAssembly::getAssembleArmyAction,
         // Unciv Online, stage 8
         UnitActionType.MergeSwarm to Swarms::getMergeAction,
@@ -121,6 +120,7 @@ object UnitActions {
 
     /** Action types that can yield several actions, e.g. one per matching unique */
     private val actionTypeToMultiFunctions = linkedMapOf<UnitActionType, (unit: MapUnit, tile: Tile) -> Sequence<UnitAction>>(
+        UnitActionType.WorkOnProduction to ProductionWorkers::actions,
         UnitActionType.Transform to UnitActionsFromUniques::getTransformActions,
         UnitActionType.CreateImprovement to UnitActionsFromUniques::getImprovementCreationActions,
         UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions,

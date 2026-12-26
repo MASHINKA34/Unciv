@@ -323,6 +323,7 @@ class CityConquestFunctions(val city: City) {
 
 
     fun moveToCiv(newCiv: Civilization) {
+        com.unciv.online.ProductionWorkers.onCityLost(city)
         val oldCiv = city.civ
 
         // Remove/relocate palace for old Civ - need to do this BEFORE we move the cities between

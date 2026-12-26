@@ -71,7 +71,14 @@ class MapUnit : IsPartOfGameInfoSerialization {
 
     // work, automation, fortifying, ...
     // Connect roads implies automated is true. It is specified by the action type.
+    var productionCityId: String? = null
     var action: String? = null
+        set(value) {
+            val stop = field == UnitActionType.WorkOnProduction.value && value != field
+            field = value
+            if (stop && productionCityId != null && ::civ.isInitialized)
+                com.unciv.online.ProductionWorkers.release(this)
+        }
     var automated: Boolean = false
 
     // We can infer who we are escorting based on our tile
@@ -261,6 +268,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.instanceName = instanceName
         toReturn.currentMovement = currentMovement
         toReturn.health = health
+        toReturn.productionCityId = productionCityId
         toReturn.action = action
         toReturn.automated = automated
         toReturn.escorting = escorting
@@ -1039,6 +1047,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     fun destroy(destroyTransportedUnit: Boolean = true) {
+        if (productionCityId != null) action = null
         com.unciv.online.Gravediggers.release(this)
         stopEscorting()
         currentMovement = 0f
@@ -1060,6 +1069,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     fun gift(recipient: Civilization) {
+        if (productionCityId != null) action = null
         com.unciv.online.Gravediggers.release(this)
         stopEscorting()
         civ.units.removeUnit(this)
@@ -1080,7 +1090,10 @@ class MapUnit : IsPartOfGameInfoSerialization {
         destroy()
     }
 
-    fun removeFromTile() = currentTile.removeUnit(this)
+    fun removeFromTile() {
+        if (productionCityId != null) action = null
+        currentTile.removeUnit(this)
+    }
 
 
     /** Return null if military on tile, or no civilian */

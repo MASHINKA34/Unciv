@@ -20,8 +20,14 @@ object UndeadMigration {
             unit.name = target
             changed++
         }
-        for (owner in owners) for (city in owner.cities)
+        for (owner in owners) for (city in owner.cities) {
             city.cityConstructions.restoreUnitNames(replacements)
+            val center = game.tileMap.tileList.firstOrNull { it.position == city.location.toHexCoord() }
+            val worker = center?.civilianUnit ?: continue
+            if (worker.owner == owner.civID && worker.name == Gravediggers.NAME &&
+                worker.productionCityId == null && ProductionWorkers.isWorkingOnProduction(worker))
+                worker.productionCityId = city.id
+        }
         if (changed > 0) Log.info(OnlineLogTags.undead, "Turn %d: restored %d national units", game.turns, changed)
     }
 }

@@ -918,6 +918,8 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
             roadOwner = ""
             roadOwnerObject = null
         }
+        if (owningCity != null && owningCity?.civ != city?.civ && civilianUnit?.productionCityId != null)
+            civilianUnit?.action = null
         owningCity = city
         stateThisTile = GameContext(tile = this, city = city, gameInfo = tileMap.gameInfo)
         isCityCenterInternal = getCity()?.location?.toHexCoord() == position

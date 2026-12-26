@@ -167,6 +167,31 @@ class ProductionWorkerTests {
         assertEquals(turns - 1, ring[0].turnsToImprovement)
     }
 
+    @Test
+    fun `seven diggers give seventy points and stop immediately`() {
+        val undead = game.addCiv(game.ruleset.nations.getValue("Undead"))
+        val town = game.addCity(undead, game.getTile(-4, 0))
+        val center = town.getCenterTile()
+        town.cityStats.update()
+        val before = town.cityStats.currentCityStats.production
+        val base = town.cityStats.baseStatTree.totalStats.production
+        val workers = (listOf(center) + center.neighbors).mapIndexed { index, tile ->
+            game.addUnit("Gravedigger", undead, tile).also {
+                assertTrue(ProductionWorkers.startWorking(it, town))
+                assertEquals(10f * (index + 1), productionBonus(town), 0.01f)
+            }
+        }
+        assertEquals(before + base * 0.7f, town.cityStats.currentCityStats.production, 0.01f)
+        assertFalse(town.canPlaceNewUnit(workers.first().baseUnit))
+        assertEquals(town.id, workers.last().clone().productionCityId)
+        workers.first().action = null
+        assertEquals(60f, productionBonus(town), 0.01f)
+        workers.last().destroy()
+        assertEquals(50f, productionBonus(town), 0.01f)
+        workers[1].action = UnitActionType.Sleep.value
+        assertEquals(40f, productionBonus(town), 0.01f)
+    }
+
     private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())
 
     private fun productionBonus(c: City = city): Float =
