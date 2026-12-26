@@ -238,6 +238,7 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
     val roadStatus: RoadStatus get() = tile.roadStatus
     val roadIsPillaged: Boolean get() = tile.roadIsPillaged
     val improvementIsPillaged: Boolean get() = tile.improvementIsPillaged
+    val hasRemoteBuilder: Boolean get() = com.unciv.online.Gravediggers.active(tile)
     val improvementInProgress: String? get() = tile.improvementInProgress
     val improvement: String? get() = tile.improvement
     val turnsToImprovement: Int get() = tile.turnsToImprovement

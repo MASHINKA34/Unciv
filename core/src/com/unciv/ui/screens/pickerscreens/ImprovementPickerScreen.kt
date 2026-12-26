@@ -61,8 +61,8 @@ class ImprovementPickerScreen(
             unit.tryStopWorkingOnImprovement()
             // no onAccept() - Worker can stay selected
         } else {
-            if (improvement.name != tile.improvementInProgress) {
-                unit.tryStartWorkingOnImprovement(improvement, secondImprovement)
+            if (improvement.name != tile.improvementInProgress || unit.name == com.unciv.online.Gravediggers.NAME) {
+                if (!unit.tryStartWorkingOnImprovement(improvement, secondImprovement)) return
             }
             unit.tryResetAction() // this is to "wake up" the worker if it's sleeping
             onAccept()
@@ -90,6 +90,7 @@ class ImprovementPickerScreen(
         for (improvement in ruleset.tileImprovements.values) {
             // canBuildImprovement() would allow e.g. great improvements thus we need to exclude them - except cancel
             if (improvement.turnsToBuild == -1 && improvement.name != Constants.cancelImprovementOrder) continue
+            if (improvement.name != Constants.cancelImprovementOrder && !unit.canStartSite()) continue
             if (improvement.name == tile.improvement) continue // also checked by canImprovementBeBuiltHere, but after more expensive tests
             if (!unit.canBuildImprovement(improvement)) continue
             val problemReport = getProblemReport(improvement) ?: continue
@@ -117,6 +118,11 @@ class ImprovementPickerScreen(
             ownerTable.add(label).pad(10f)
         }
 
+        if (unit.name == com.unciv.online.Gravediggers.NAME) {
+            val jobs = unit.activeSites()
+            val summary = jobs.joinToString("   ") { (name, turns) -> name.tr() + " " + turns + Fonts.turn }
+            topTable.add(("Active sites".tr() + " " + jobs.size + "/3   " + summary).toLabel()).row()
+        }
         topTable.add(ownerTable)
         topTable.row()
         topTable.add(regularImprovements)
@@ -334,7 +340,7 @@ class ImprovementPickerScreen(
         }
 
         if (report.isEmpty()) return when {
-            tile.improvementInProgress == improvement.name -> "Current construction".toLabel()
+            tile.improvementInProgress == improvement.name && unit.name != com.unciv.online.Gravediggers.NAME -> "Current construction".toLabel()
             tileMarkedForCreatesOneImprovement -> null
             else -> getPickNowButton { accept(improvement) }
         }

@@ -87,7 +87,9 @@ class WorkerAutomation(
      */
     fun automateWorkerAction(unitView: MapUnitView, dangerousTiles: HashSet<TileView>, cache: AutomationCache): Unit = timeThis("automateWorkerAction") {
         val currentTile = unitView.getTile()
-        val currentTileIsCreatesOneImprovementMarker = currentTile.isMarkedForCreatesOneImprovement()
+        val isDigger = unitView.name == com.unciv.online.Gravediggers.NAME
+        if (isDigger && unitView.activeSites().size >= com.unciv.online.Gravediggers.LIMIT) return
+        val currentTileIsCreatesOneImprovementMarker = currentTile.isMarkedForCreatesOneImprovement() || isDigger
         // Must be called before any getPriority checks to guarantee the local road cache is processed
         val citiesToConnect = roadBetweenCitiesAutomation.getNearbyCitiesToConnect(unitView, cache)
         // Shortcut, we are working a suitable tile, and we're better off minimizing worker-turns by finishing everything on this tile
@@ -410,6 +412,7 @@ class WorkerAutomation(
      */
     @Readonly
     private fun tileHasWorkToDo(tile: TileView, unitView: MapUnitView): Boolean = timeThis("tileHasWorkToDo") {
+        if (tile.hasRemoteBuilder) return false
         if (getImprovementPriority(tile, unitView) <= 0) return false
         val tileRanking = tileRankings[tile]!!
         if (!(tileRanking.bestImprovement != null || tileRanking.repairImprovment!!))

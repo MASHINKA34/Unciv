@@ -9,6 +9,7 @@ import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.mapunit.UnitTurnManager
 import com.unciv.models.UnitActionType
+import com.unciv.online.Gravediggers
 import com.unciv.online.ProductionWorkers
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
@@ -129,6 +130,41 @@ class ProductionWorkerTests {
             assertNull(worker.action)
             assertEquals(1, listOf(civ, undead).sumOf { c -> c.units.getCivUnits().count { it === worker } })
         }
+    }
+
+    @Test
+    fun `three sites follow their builder tick once and pause on loss`() {
+        val undead = game.addCiv(game.ruleset.nations.getValue("Undead"))
+        val town = game.addCity(undead, game.getTile(-4, 0))
+        val ring = town.getCenterTile().neighbors.toList()
+        val digger = game.addUnit("Gravedigger", undead, ring[0])
+        val second = game.addUnit("Gravedigger", undead, ring[5])
+        val farm = game.ruleset.tileImprovements.getValue("Farm")
+        for (i in 0..3) {
+            if (i != 0) {
+                digger.removeFromTile()
+                digger.putInTile(ring[i])
+            }
+            digger.currentMovement = 2f
+            ring[i].startWorkingOnImprovement(farm, undead, digger)
+            assertEquals(if (i == 3) 2f else 0f, digger.currentMovement, 0f)
+        }
+        assertFalse(ring[3].hasImprovementInProgress())
+        assertEquals(3, Gravediggers.sites(digger).size)
+        assertTrue(Gravediggers.sites(second).isEmpty())
+        val turns = ring[0].turnsToImprovement
+        repeat(2) { Gravediggers.endTurn(digger) }
+        for (tile in ring.take(3)) assertEquals(turns - 1, tile.turnsToImprovement)
+        ring[1].stopWorkingOnImprovement()
+        assertTrue(Gravediggers.canStart(digger, ring[3]))
+        ring[2].setOwningCity(foreignCity)
+        assertFalse(Gravediggers.active(ring[2]))
+        assertEquals(1, Gravediggers.sites(digger).size)
+        digger.destroy()
+        game.gameInfo.turns++
+        Gravediggers.endTurn(digger)
+        assertFalse(Gravediggers.active(ring[0]))
+        assertEquals(turns - 1, ring[0].turnsToImprovement)
     }
 
     private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())

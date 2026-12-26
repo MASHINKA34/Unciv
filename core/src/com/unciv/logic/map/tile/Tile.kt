@@ -62,7 +62,8 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
     var improvementIsPillaged = false
 
     internal class ImprovementQueueEntry(
-        val improvement: String, turnsToImprovement: Int
+        val improvement: String, turnsToImprovement: Int,
+        var builderOwner: String? = null, var builderId: Int = -1, var lastWorkedTurn: Int = -1
     ) : IsPartOfGameInfoSerialization {
         @Suppress("unused") // Gdx Json will find this constructor and use it
         private constructor() : this("", 0)
@@ -79,7 +80,7 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
             return turnsToImprovement > 0
         }
         @Readonly
-        fun clone() = ImprovementQueueEntry(improvement, turnsToImprovement)
+        fun clone() = ImprovementQueueEntry(improvement, turnsToImprovement, builderOwner, builderId, lastWorkedTurn)
     }
     internal val improvementQueue = ArrayList<ImprovementQueueEntry>(1)
 
@@ -901,6 +902,8 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
     }
 
     fun setOwningCity(city: City?) {
+        if (improvementQueue.firstOrNull()?.builderOwner?.let { it != city?.civ?.civID } == true)
+            com.unciv.online.Gravediggers.pause(this, "tile changed hands")
         if (roadOwner != "" && roadOwnerObject == null)
             roadOwnerObject = tileMap.gameInfo.getCivilization(roadOwner)
         if (city != null) {
@@ -1105,6 +1108,16 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
 
     fun startWorkingOnImprovement(improvement: TileImprovement, civInfo: Civilization, unit: MapUnit) {
         if (isMarkedForCreatesOneImprovement()) return
+        if (!com.unciv.online.Gravediggers.canStart(unit, this)) {
+            com.unciv.utils.Log.warn(com.unciv.online.OnlineLogTags.undead,
+                "Turn %d, %s id=%d cannot start %s at %s: ownership or site limit",
+                civInfo.gameInfo.turns, unit.owner, unit.id, improvement.name, position)
+            return
+        }
+        if (unit.name == com.unciv.online.Gravediggers.NAME && improvementInProgress == improvement.name) {
+            com.unciv.online.Gravediggers.assign(unit, this)
+            return
+        }
 
         val gameContext = GameContext(civInfo, unit = unit, tile = this)
         val stockpiledResourceRequirements = improvement.getStockpiledResourceRequirements(gameContext)
@@ -1117,6 +1130,7 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
 
         improvementQueue.clear()
         queueImprovement(improvement, civInfo, unit)
+        com.unciv.online.Gravediggers.assign(unit, this)
     }
 
     /** Clears [improvementQueue] */
@@ -1130,6 +1144,10 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
         val turns = if (civInfo.gameInfo.gameParameters.godMode) 1
             else improvement.getTurnsToBuild(civInfo, unit)
         queueImprovement(improvement.name, turns)
+        if (unit.name == com.unciv.online.Gravediggers.NAME && improvementQueue.size > 1) {
+            improvementQueue.last().builderOwner = improvementQueue.first().builderOwner
+            improvementQueue.last().builderId = improvementQueue.first().builderId
+        }
     }
 
     /** Unciv Online (stage 8): sets the turns left of the improvement in progress (nothing if none), see [com.unciv.online.Swarms] */
@@ -1147,6 +1165,13 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
     fun doWorkerTurn(worker: MapUnit): Boolean {
         if (isMarkedForCreatesOneImprovement()) return false
         if (improvementQueue.isEmpty()) return false
+        val order = improvementQueue.first()
+        if (order.builderOwner != null) {
+            if (worker.owner != order.builderOwner || worker.id != order.builderId ||
+                worker.civ != getOwner() || worker.isDestroyed || order.lastWorkedTurn == worker.civ.gameInfo.turns)
+                return false
+            for (step in improvementQueue) step.lastWorkedTurn = worker.civ.gameInfo.turns
+        }
 
         if (improvementQueue.first().countDown()) return false
         val queueEntry = improvementQueue.removeAt(0)

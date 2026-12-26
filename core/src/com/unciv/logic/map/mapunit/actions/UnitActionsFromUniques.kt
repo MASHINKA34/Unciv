@@ -453,6 +453,7 @@ object UnitActionsFromUniques {
         }) return null
 
         val couldConstruct = unit.hasMovement()
+            && com.unciv.online.Gravediggers.canStart(unit, tile)
             && !tile.isCityCenter() && tile.improvementInProgress != Constants.repair
             && !tile.isEnemyTerritory(unit.civ)
                 // Are there any other improvement building problems that should block repair?
@@ -466,6 +467,7 @@ object UnitActionsFromUniques {
             associatedUnique = uniques.first(),
             action = {
                 tile.queueImprovement(Constants.repair, turnsToBuild)
+                com.unciv.online.Gravediggers.assign(unit, tile)
                 unit.action = null
             }.takeIf { couldConstruct }
         )

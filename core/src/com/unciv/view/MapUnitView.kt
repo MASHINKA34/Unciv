@@ -172,6 +172,12 @@ class MapUnitView internal constructor(
         unit.movement.swapMoveToTile(tileView.unwrap(), keepEscorting)
         return true
     }
+    @Readonly fun activeSites() = com.unciv.online.Gravediggers.sites(unit).map {
+        it.improvementInProgress!! to it.turnsToImprovement
+    }
+
+    @Readonly fun canStartSite() = com.unciv.online.Gravediggers.canStart(unit, unit.getTile())
+
     /** Clears the improvement queue of the tile this unit stands on. */
     fun tryStopWorkingOnImprovement(): Boolean {
         unit.getTile().stopWorkingOnImprovement()
@@ -180,8 +186,11 @@ class MapUnitView internal constructor(
     /** Starts working on [improvement] on the tile this unit stands on, and queues [queuedImprovement] after it if given. */
     fun tryStartWorkingOnImprovement(improvement: TileImprovement, queuedImprovement: TileImprovement? = null): Boolean {
         val tile = unit.getTile()
+        if (!canStartSite()) return false
+        val resume = unit.name == com.unciv.online.Gravediggers.NAME && tile.improvementInProgress == improvement.name
         tile.startWorkingOnImprovement(improvement, unit.civ, unit)
-        if (queuedImprovement != null)
+        if (tile.improvementInProgress != improvement.name) return false
+        if (queuedImprovement != null && !resume)
             tile.queueImprovement(queuedImprovement, unit.civ, unit)
         return true
     }

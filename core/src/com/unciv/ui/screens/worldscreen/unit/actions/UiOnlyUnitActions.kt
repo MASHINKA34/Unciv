@@ -8,6 +8,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.mapunit.actions.UnitActionModifiers
 import com.unciv.logic.map.mapunit.actions.UnitActionModifiers.getUseFrequency
 import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.models.translations.tr
 import com.unciv.models.UnitActionConfirmation
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.ruleset.unique.UniqueType
@@ -141,7 +142,16 @@ object UiOnlyUnitActions {
         }
         val useFrequency = getUseFrequency(unit, unique, UiUnitActionType.ConstructImprovement.defaultUseFrequency)
 
+        val digger = unit.name == com.unciv.online.Gravediggers.NAME
+        val jobs = com.unciv.online.Gravediggers.sites(unit)
+        val label = when {
+            !digger -> UiUnitActionType.ConstructImprovement.value
+            tile.getOwner() != unit.civ -> "Only on your own land"
+            jobs.size >= com.unciv.online.Gravediggers.LIMIT -> "All 3 sites are busy"
+            else -> "Construct improvement"
+        }
         return UiUnitAction(UiUnitActionType.ConstructImprovement, useFrequency,
+            title = if (digger) label.tr() + " (" + jobs.size + "/3)" else label,
             isCurrentAction = tile.hasImprovementInProgress(),
             action = {
                 val gameView = GUI.getWorldScreen().selectedGameView
@@ -149,7 +159,7 @@ object UiOnlyUnitActions {
                     if (GUI.getSettings().autoUnitCycle)
                         GUI.getWorldScreen().switchToNextUnit()
                 } }
-            }.takeIf { couldConstruct }
+            }.takeIf { couldConstruct && (tile.hasImprovementInProgress() || com.unciv.online.Gravediggers.canStart(unit, tile)) }
         )
     }
 

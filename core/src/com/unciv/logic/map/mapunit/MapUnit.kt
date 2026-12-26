@@ -365,7 +365,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     fun isIdle(includeOtherEscortUnit: Boolean = true): Boolean {
         if (!hasMovement()) return false
         val tile = getTile()
-        if (tile.improvementInProgress != null &&
+        if (name != com.unciv.online.Gravediggers.NAME && tile.improvementInProgress != null &&
                 canBuildImprovement(tile.getTileImprovementInProgress()!!) &&
                 !tile.isMarkedForCreatesOneImprovement()
         ) return false
@@ -1039,6 +1039,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     fun destroy(destroyTransportedUnit: Boolean = true) {
+        com.unciv.online.Gravediggers.release(this)
         stopEscorting()
         currentMovement = 0f
         civ.units.removeUnit(this)
@@ -1059,6 +1060,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     fun gift(recipient: Civilization) {
+        com.unciv.online.Gravediggers.release(this)
         stopEscorting()
         civ.units.removeUnit(this)
         civ.cache.updateViewableTiles()
