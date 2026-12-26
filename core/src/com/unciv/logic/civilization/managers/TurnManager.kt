@@ -388,12 +388,11 @@ class TurnManager(val civInfo: Civilization) {
         if (civInfo.isDefeated())
             return
         timeThis("automateTurn") {
-            // Do stuff
-        NextTurnAutomation.automateCivMoves(civInfo)
-
-        // Update barbarian camps
-        if (civInfo.isBarbarian && !civInfo.gameInfo.gameParameters.noBarbarians)
-            civInfo.gameInfo.barbarians.updateEncampments()
+            civInfo.withAutomatedTurn {
+                NextTurnAutomation.automateCivMoves(civInfo)
+                if (civInfo.isBarbarian && !civInfo.gameInfo.gameParameters.noBarbarians)
+                    civInfo.gameInfo.barbarians.updateEncampments()
+            }
         }
     }
 

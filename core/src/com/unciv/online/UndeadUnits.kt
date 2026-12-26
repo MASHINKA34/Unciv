@@ -71,7 +71,12 @@ object UndeadUnits {
         if (attacker !is MapUnitCombatant || defender !is MapUnitCombatant ||
             !defender.isDefeated() || !defender.unit.isMilitary() || defender.unit.reanimated) return
         val unit = attacker.unit
-        if (unit.name != "Bone Golem" || unit.isDestroyed || unit.health <= 0 || !unit.civ.isCurrentPlayer()) return
+        if (unit.name != "Bone Golem" || unit.isDestroyed || unit.health <= 0) return
+        if (!unit.civ.takingAutomatedTurn && !unit.civ.isCurrentPlayer()) {
+            Log.debug(tag, "Turn %d, %s: Golem id=%d defeated id=%d outside its turn, no extra attack",
+                unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id)
+            return
+        }
         unit.attacksThisTurn = 0
         unit.currentMovement = unit.getTurnMovement()
         unit.due = true

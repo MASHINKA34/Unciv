@@ -393,6 +393,26 @@ class UndeadUnitsTests {
     }
 
     @Test
+    fun `a golem gets the extra attack during automation but never outside its turn`() {
+        val golem = unit("Bone Golem", undead, 0, 0)
+        val victim = unit("Warrior", enemy, 1, 0)
+        victim.health = 1
+        Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
+        assertTrue(victim.isDestroyed)
+        assertFalse(golem.canAttack())
+        undead.withAutomatedTurn {
+            startTurn(golem)
+            val next = unit("Warrior", enemy, 2, 0)
+            next.health = 1
+            Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(next))
+            assertTrue(next.isDestroyed)
+            assertTrue(golem.canAttack())
+            assertEquals(golem.getTurnMovement(), golem.currentMovement)
+        }
+        assertFalse(undead.takingAutomatedTurn)
+    }
+
+    @Test
     fun `infantry and heavy lines have independent personal abilities`() {
         val expected = listOf("Ghoul", "Grave Blade", "Abomination", "Plague Gunner", "Bone Golem",
             "Crypt Assault Infantry", "Grave Guard", "Armored Legionary")

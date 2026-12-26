@@ -61,6 +61,7 @@ class MapUnitView internal constructor(
     gameView: GameView,
 ) : ForeignMapUnitView(unit, viewer, spectatorMode, gameView) {
     val due: Boolean get() = unit.due
+    val recordedAttacks: Int get() = unit.attacksSinceTurnStart.size
 
     val xp: Int get() = unit.promotions.XP
     @Readonly fun isDestroyed(): Boolean = unit.isDestroyed

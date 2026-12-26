@@ -295,10 +295,19 @@ object UnitAutomation {
 
     /** @return true only if the unit has 0 movement left */
     private fun tryAttacking(unitView: MapUnitView, cache: AutomationCache): Boolean {
-        repeat(unitView.maxAttacksPerTurn() - unitView.attacksThisTurn) {
-            if (BattleHelper.tryAttackNearbyEnemy(unitView)) return true
-            // Calvary style tctic, attack and then retreat
+        val extraAttacks = unitView.name == "Bone Golem" || unitView.name in com.unciv.online.UndeadUnits.archers
+        var remaining = unitView.maxAttacksPerTurn() - unitView.attacksThisTurn
+        while (remaining-- > 0) {
+            val before = unitView.recordedAttacks
+            if (BattleHelper.tryAttackNearbyEnemy(unitView) || unitView.isDestroyed()) return true
             if (unitView.unitHealth < 50 && tryRetreat(unitView, cache)) return true
+            // Only a committed strike may grant another action. No target must terminate the loop.
+            if (extraAttacks && unitView.recordedAttacks > before && unitView.canAttack()) {
+                remaining = unitView.maxAttacksPerTurn() - unitView.attacksThisTurn
+                com.unciv.utils.Log.debug(com.unciv.online.OnlineLogTags.undead,
+                    "%s: %s id=%d after %d strikes, %d attacks available", unitView.civName,
+                    unitView.name, unitView.id, unitView.recordedAttacks, remaining)
+            }
         }
         return false
     }

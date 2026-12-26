@@ -75,6 +75,25 @@ class Civilization : IsPartOfGameInfoSerialization {
         return workerAutomationCache!!
     }
 
+    /** The human remains currentPlayerCiv while the other nations take their turns. */
+    @Transient
+    var takingAutomatedTurn = false
+        private set
+
+    fun withAutomatedTurn(actions: () -> Unit) {
+        val previous = takingAutomatedTurn
+        takingAutomatedTurn = true
+        try {
+            com.unciv.utils.Log.debug(com.unciv.online.OnlineLogTags.army,
+                "Turn %d, %s: starting automated moves", gameInfo.turns, civID)
+            actions()
+        } finally {
+            takingAutomatedTurn = previous
+            com.unciv.utils.Log.debug(com.unciv.online.OnlineLogTags.army,
+                "Turn %d, %s: leaving automated moves", gameInfo.turns, civID)
+        }
+    }
+
     @Transient
     lateinit var gameInfo: GameInfo
 
