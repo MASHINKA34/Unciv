@@ -902,8 +902,16 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
     }
 
     fun setOwningCity(city: City?) {
-        if (owningCity != null && owningCity?.civ != city?.civ)
-            getWorkingCity()?.spiritTiles?.remove(position)
+        // A cloned tile still references the source city until its new city is initialized.
+        val previousOwner = owningCity?.civ?.civID
+        val ownerChanged = previousOwner != null && previousOwner != city?.civ?.civID
+        if (ownerChanged) {
+            val removed = getWorkingCity()?.spiritTiles?.remove(position) == true
+            if (removed || civilianUnit?.productionCityId != null)
+                com.unciv.utils.Log.debug(com.unciv.online.OnlineLogTags.army,
+                    "Tile %s transferred %s -> %s, spirit removed=%s, production worker=%s",
+                    position, previousOwner, city?.civ?.civID, removed, civilianUnit?.id)
+        }
         if (improvementQueue.firstOrNull()?.builderOwner?.let { it != city?.civ?.civID } == true)
             com.unciv.online.Gravediggers.pause(this, "tile changed hands")
         if (roadOwner != "" && roadOwnerObject == null)
@@ -920,7 +928,7 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
             roadOwner = ""
             roadOwnerObject = null
         }
-        if (owningCity != null && owningCity?.civ != city?.civ && civilianUnit?.productionCityId != null)
+        if (ownerChanged && civilianUnit?.productionCityId != null)
             civilianUnit?.action = null
         owningCity = city
         stateThisTile = GameContext(tile = this, city = city, gameInfo = tileMap.gameInfo)

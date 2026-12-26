@@ -174,6 +174,32 @@ class ProductionWorkerTests {
     }
 
     @Test
+    fun `restoring a copied city preserves worker orders and original spirit tiles until an actual transfer`() {
+        val undead = game.addCiv(game.ruleset.nations.getValue("Undead"))
+        val town = game.addCity(undead, game.getTile(-4, 0))
+        val tile = town.getCenterTile().neighbors.first { !town.isWorked(it) }
+        val digger = game.addUnit("Gravedigger", undead, tile)
+        assertTrue(ProductionWorkers.startWorking(digger, town))
+        town.spiritSlots = 1
+        town.spiritTiles.add(tile.position)
+
+        val copy = tile.clone()
+        val restored = town.clone().also { it.civ = undead.clone() }
+        copy.setOwningCity(restored)
+        assertEquals(town.id, copy.civilianUnit!!.productionCityId)
+        assertTrue(ProductionWorkers.isWorkingOnProduction(copy.civilianUnit!!))
+        assertTrue(tile.position in town.spiritTiles)
+        assertTrue(tile.position in restored.spiritTiles)
+
+        tile.setOwningCity(foreignCity)
+        assertTrue(town.spiritTiles.isEmpty())
+        assertNull(digger.action)
+        assertNull(digger.productionCityId)
+        assertTrue(tile.position in restored.spiritTiles)
+        assertEquals(town.id, copy.civilianUnit!!.productionCityId)
+    }
+
+    @Test
     fun `seven diggers give seventy points and stop immediately`() {
         val undead = game.addCiv(game.ruleset.nations.getValue("Undead"))
         val town = game.addCity(undead, game.getTile(-4, 0))
