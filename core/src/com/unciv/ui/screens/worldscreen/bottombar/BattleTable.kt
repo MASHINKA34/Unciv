@@ -345,6 +345,26 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             else Fonts.strength // use strength icon if attacker is melee, defender is melee, defender is a city, or defender is embarked
         add(attacker.getAttackingStrength(defender).tr() + attackIcon)
         add(defender.getDefendingStrength(attacker).tr() + defenceIcon).row()
+        val fighter = (attacker as? MapUnitCombatantView)?.getUnitView()
+        val target = (defender as? MapUnitCombatantView)?.getUnitView()
+        val effect = when {
+            fighter?.name in com.unciv.online.UndeadUnits.archers && fighter?.attacksThisTurn == 0 -> "Second shot: 50%"
+            target == null -> if (fighter?.name == "Great Ice Serpent") "One citizen: 20%" else null
+            fighter?.name == "Crypt Spider" -> "Web: 50% for one turn"
+            fighter?.name == "Plague Cart" -> "No healing for one turn"
+            fighter?.name in setOf("Plague Trebuchet", "Plague Cannon") -> "Poison 10 HP and no healing for [1] turns"
+            fighter?.name == "Plague Mortar" -> "Poison 10 HP and no healing for [2] turns"
+            fighter?.name == "Plague Gunner" -> "Poison 10 HP for two turns"
+            fighter?.name == "Ice Serpent" -> "Freeze: [50]% for one turn"
+            fighter?.name == "Great Ice Serpent" -> "Freeze: [100]% for one turn"
+            target.getBaseUnit().isCivilian() -> null
+            fighter?.name == "Bone Golem" -> "Kill: +25 HP and full actions"
+            fighter?.name in com.unciv.online.UndeadUnits.infantry -> "Kill: +25 HP"
+            fighter?.name == "Reaper" -> "Execution: 40% against one fighter"
+            else -> null
+        }
+        if (effect != null) add(effect.toLabel(fontSize = 14)).colspan(2).row()
+        if (target?.name == "Bone Colossus") add("Summon a Skeleton: 30%".toLabel(fontSize = 14)).colspan(2).row()
 
         val attackerModifiers =
                 attacker.getAttackModifiers(defender, tileToAttackFromView).map {
@@ -668,6 +688,10 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         add(createCombatantHeader(attacker)).row()
         add("Volley: [${preview.rockets}] rockets of [${preview.damage}] damage on random tiles of the zone".toLabel(fontSize = 14)).row()
+        if (attackerView.name == "Plague Rocket Artillery") {
+            add("Units take 33 damage, cities take 30".toLabel(fontSize = 14)).row()
+            add("Poison 10 HP and no healing for [2] turns".toLabel(fontSize = 14)).row()
+        }
         add("Distance: [${preview.distance}] (from [${preview.minDistance}] to [${preview.maxDistance}])".toLabel(fontSize = 14)).row()
         if (preview.zone.isNotEmpty()) {
             add("Scatter zone: [${preview.shapeDescription}], [${preview.zone.size}] tiles".toLabel(fontSize = 14)).row()

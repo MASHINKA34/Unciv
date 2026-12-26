@@ -52,7 +52,7 @@ class NecromancyTests {
     private fun tile(x: Int, y: Int): Tile = game.getTile(x, y)
     private fun unit(name: String, civ: Civilization, x: Int, y: Int): MapUnit = game.addUnit(name, civ, tile(x, y))
     private fun kill(unit: MapUnit) = unit.takeDamage(unit.health)
-    private fun skeletons(): List<MapUnit> = undead.units.getCivUnits().filter { it.name == "Skeleton" }.toList()
+    private fun skeletons(): List<MapUnit> = undead.units.getCivUnits().filter { it.name == "Skeleton" || it.name == Necromancy.ARCHER }.toList()
 
     // region The Necromancer
 
@@ -72,7 +72,7 @@ class NecromancyTests {
         assertEquals(tile(2, 0), skeleton.getTile())
         assertEquals("risen without movement", 0f, skeleton.currentMovement)
         assertTrue(undead.graves.isEmpty())
-        assertTrue(undead.notifications.any { it.text == "Our [Necromancer] raised [1] [Skeleton] from the dead" })
+        assertTrue(undead.notifications.any { it.text == "Our [Necromancer] raised [1] [${skeleton.name}] from the dead" })
     }
 
     @Test
@@ -151,7 +151,7 @@ class NecromancyTests {
         assertEquals("risen without movement", 0f, skeleton.currentMovement)
         assertTrue("on or next to the tile of the kill", skeleton.getTile().aerialDistanceTo(tile(1, 0)) <= 1)
         assertTrue("no grave as well", undead.graves.isEmpty())
-        assertTrue(undead.notifications.any { it.text == "An enemy killed by our [Reaper] rose as our [Skeleton]" })
+        assertTrue(undead.notifications.any { it.text == "An enemy killed by our [Reaper] rose as our [${skeleton.name}]" })
     }
 
     @Test

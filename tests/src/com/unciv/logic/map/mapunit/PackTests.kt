@@ -469,15 +469,33 @@ class PackTests {
     }
 
     @Test
-    fun `a modernized ghoul pack keeps its equipment on split without lending it to untrained units`() {
+    fun `a ruins ghoul pack keeps its equipment on split without lending it to untrained units`() {
         val front = pack("Ghoul", 2, 0, 0)
         val member = front.packMembers.first().id
-        front.upgrade.performUpgrade(front.upgrade.getUpgradesOfKind(isSpecial = false).single(), isFree = true)
-        assertEquals("Swordsman", front.equipmentTier)
+        front.upgrade.performUpgrade(front.upgrade.getUpgradesOfKind(isSpecial = true).single(), isFree = true)
+        assertEquals("Spearman", front.equipmentTier)
         assertEquals("Ghoul", front.name)
         front.currentMovement = 2f
         val split = Packs.split(front, member)!!
         assertEquals(front.equipmentTier, split.equipmentTier)
+        assertEquals(front.baseUnit.strength, split.baseUnit.strength)
+        val tile = front.getTile().neighbors.first { it.militaryUnit == null }
+        val fresh = game.addUnit("Ghoul", undead, tile)
+        assertFalse(Packs.merge(front, fresh))
+    }
+
+    @Test
+    fun `a ghoul pack becomes grave blades and splits into the same upgraded units`() {
+        val old = pack("Ghoul", 2, 0, 0)
+        val member = old.packMembers.first().id
+        old.upgrade.performUpgrade(old.upgrade.getUpgradesOfKind(isSpecial = false).single(), isFree = true)
+        val front = undead.units.getUnitById(old.id)!!
+        assertNull(front.equipmentTier)
+        assertEquals("Grave Blade", front.name)
+        front.currentMovement = 2f
+        val split = Packs.split(front, member)!!
+        assertEquals(front.equipmentTier, split.equipmentTier)
+        assertEquals("Grave Blade", split.name)
         assertEquals(front.baseUnit.strength, split.baseUnit.strength)
         val tile = front.getTile().neighbors.first { it.militaryUnit == null }
         val fresh = game.addUnit("Ghoul", undead, tile)
@@ -490,12 +508,12 @@ class PackTests {
         game.addCity(undead, game.getTile(0, 0))
         for (tech in listOf("Bronze Working", "Iron Working")) undead.tech.addTechnology(tech)
         undead.addGold(1000)
-        val swordsman = game.ruleset.units["Swordsman"]!!
+        val swordsman = game.ruleset.units["Grave Blade"]!!
         val lone = unit("Warrior", 4, 0)
         val warriors = pack("Warrior", 3, 0, 0)
-        undead.resourceReserve["Iron"] = 3 // one Swordsman costs 3 Iron from the reserve, three would cost 9
+        undead.resourceReserve["Iron"] = 3 // one Grave Blade costs 3 Iron from the reserve, three would cost 9
 
-        val upgrade = warriors.upgrade.getUpgrades().single { it.upgradedUnit.name == "Swordsman" }
+        val upgrade = warriors.upgrade.getUpgrades().single { it.upgradedUnit.name == "Grave Blade" }
         assertEquals(UpgradeAvailability.Available, upgrade.availability)
         assertEquals(Counter(mapOf("Iron" to 3)), upgrade.newResourceRequirements)
         assertEquals(lone.upgrade.getCostOfUpgrade(swordsman) * 3, upgrade.goldCostOfUpgrade)
@@ -505,28 +523,28 @@ class PackTests {
         warriors.upgrade.performUpgrade(upgrade, isFree = false)
 
         val upgraded = game.getTile(0, 0).militaryUnit!!
-        assertEquals("Swordsman", upgraded.name)
+        assertEquals("Grave Blade", upgraded.name)
         assertEquals(memberIds, upgraded.packMembers.map { it.id })
         assertEquals("the reserve as for one unit", 0, undead.resourceReserve["Iron"])
         assertEquals("the gold for every member", goldBefore - upgrade.goldCostOfUpgrade, undead.gold)
 
         // With less than one unit's cost the pack cannot upgrade, like a lone unit
-        val lacking = lone.upgrade.getUpgrades().single { it.upgradedUnit.name == "Swordsman" }
+        val lacking = lone.upgrade.getUpgrades().single { it.upgradedUnit.name == "Grave Blade" }
         assertEquals(UpgradeAvailability.AvailableExceptResources, lacking.availability)
     }
 
     @Test
     fun `a pack pays the upgrade for every member and keeps them`() {
-        val swordsman = game.ruleset.units["Swordsman"]!!
+        val swordsman = game.ruleset.units["Grave Blade"]!!
         val lone = unit("Warrior", 4, 0)
         val warriors = pack("Warrior", 3, 0, 0)
         val single = lone.upgrade.getCostOfUpgrade(swordsman)
         assertEquals(single * 3, warriors.upgrade.getCostOfUpgrade(swordsman))
 
         val memberIds = warriors.packMembers.map { it.id }
-        warriors.upgrade.performUpgrade(warriors.upgrade.getUpgrades().first { it.upgradedUnit.name == "Swordsman" }, isFree = true)
+        warriors.upgrade.performUpgrade(warriors.upgrade.getUpgrades().first { it.upgradedUnit.name == "Grave Blade" }, isFree = true)
         val upgraded = game.getTile(0, 0).militaryUnit!!
-        assertEquals("Swordsman", upgraded.name)
+        assertEquals("Grave Blade", upgraded.name)
         assertEquals(memberIds, upgraded.packMembers.map { it.id })
     }
 

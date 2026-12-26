@@ -526,6 +526,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
 
     @Readonly
     fun maxAttacksPerTurn(shot: Int = secondShot): Int {
+        if (name == com.unciv.online.Necromancy.ARCHER) return 1
         val normal = 1 + getMatchingUniques(UniqueType.AdditionalAttacks, checkCivInfoUniques = true)
                 .sumOf { it.params[0].toInt() }
         return if (shot == 1) maxOf(2, normal) else normal
@@ -542,6 +543,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
 
     @Readonly
     fun getRange(): Int {
+        if (name == com.unciv.online.Necromancy.ARCHER) return 2
         if (baseUnit.isMelee()) return 1
         if (precisionVolley) com.unciv.online.RocketVolleys.getVolley(this)?.let { return it.maxDistance }
         var range = baseUnit.range

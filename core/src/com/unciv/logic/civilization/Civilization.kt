@@ -234,6 +234,7 @@ class Civilization : IsPartOfGameInfoSerialization {
 
     /** Unciv Online, stage 9: units that died since the last turn where the necromancers of this civ may raise them - see [com.unciv.online.Necromancy] */
     var graves = ArrayList<com.unciv.online.Grave>()
+    var summonCount = 0
 
     /** Arraylist instead of HashMap as the same unique might appear multiple times
      * We don't use pairs, as these cannot be serialized due to having no no-arg constructor
@@ -400,6 +401,7 @@ class Civilization : IsPartOfGameInfoSerialization {
         toReturn.developerShowsAllMines = developerShowsAllMines
         toReturn.revivals = revivals.clone()
         toReturn.graves = ArrayList(graves.map { it.clone() })
+        toReturn.summonCount = summonCount
         return toReturn
     }
 

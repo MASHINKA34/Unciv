@@ -11,7 +11,10 @@ object UndeadMigration {
         if (owners.isEmpty()) return
         val replacements = game.ruleset.units.values.filter { it.uniqueTo == "Undead" && it.replaces in
             setOf("Worker", "Archer", "Composite Bowman", "Crossbowman", "Gatling Gun", "Machine Gun",
-                "Catapult", "Trebuchet", "Cannon", "Artillery", "Rocket Artillery")
+                "Catapult", "Trebuchet", "Cannon", "Artillery", "Rocket Artillery",
+                "Warrior", "Swordsman", "Longswordsman", "Musketman", "Rifleman", "Great War Infantry",
+                "Infantry", "Mechanized Infantry", "Knight", "Cavalry", "Landship", "Tank", "Modern Armor",
+                "Giant Death Robot", "Bomber", "Stealth Bomber")
         }.associate { it.replaces!! to it.name }
         val ownerIds = owners.mapTo(hashSetOf()) { it.civID }
         var changed = 0
@@ -28,6 +31,12 @@ object UndeadMigration {
                 archer && tier == "Mechanized Infantry" -> "Bone Battery"
                 archer && tier in setOf("Composite Bowman", "Crossbowman", "Gatling Gun", "Machine Gun") -> replacements[tier]
                 original.unitType == "Siege" && tier in setOf("Trebuchet", "Cannon", "Artillery", "Rocket Artillery") -> replacements[tier]
+                original.unitType in setOf("Sword", "Gunpowder") &&
+                    tier in setOf("Swordsman", "Longswordsman", "Musketman", "Rifleman",
+                        "Great War Infantry", "Infantry", "Mechanized Infantry") -> replacements[tier]
+                original.unitType in setOf("Mounted", "Armored") &&
+                    tier in setOf("Cavalry", "Landship", "Tank", "Modern Armor", "Giant Death Robot") -> replacements[tier]
+                original.unitType == "Bomber" && tier == "Stealth Bomber" -> replacements[tier]
                 else -> null
             } ?: continue
             if (game.ruleset.units[target]?.uniqueTo != "Undead") continue

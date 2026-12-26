@@ -9,6 +9,7 @@ import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.online.AreaStrikes
 import com.unciv.online.HealingBlocks
+import com.unciv.online.Necromancy
 import com.unciv.online.Packs
 import com.unciv.online.Plastuns
 import com.unciv.online.UndeadUnits
@@ -75,13 +76,13 @@ class UndeadUnitsTests {
             Expected("Crypt Spider", "Archer", 5, 7, 2, 40, null),
             Expected("Plague Cart", "Catapult", 7, 8, 2, 75, null),
             Expected("Abomination", "Longswordsman", 22, 0, 2, 120, "Iron"),
-            Expected("Gargoyle", "Knight", 21, 0, 2, 120, "Horses"),
-            Expected("Bone Golem", "Rifleman", 36, 0, 2, 225, null),
+            Expected("Gargoyle", "Knight", 35, 0, 2, 120, "Horses"),
+            Expected("Bone Golem", "Rifleman", 45, 0, 2, 225, null),
             Expected("Plague Mortar", "Artillery", 21, 31, 4, 320, null),
             Expected("Ghost Ship", "Destroyer", 55, 0, 2, 375, null),
             Expected("Ice Serpent", "Bomber", 65, 65, 10, 375, "Oil"),
-            Expected("Bone Colossus", "Modern Armor", 108, 0, 2, 425, "Aluminum"),
-            Expected("Reaper", "Giant Death Robot", 160, 0, 2, 425, "Uranium"),
+            Expected("Bone Colossus", "Modern Armor", 110, 0, 2, 425, "Aluminum"),
+            Expected("Reaper", "Giant Death Robot", 210, 0, 2, 425, "Uranium"),
             Expected("Death Knight", "Great General", 0, 0, 2, -1, null),
         )
         for (e in expected) {
@@ -365,4 +366,117 @@ class UndeadUnitsTests {
     }
 
     // endregion
+
+    @Test
+    fun `a golem heals only on a kill and can chain kills during its turn`() {
+        game.gameInfo.currentPlayerCiv = undead
+        game.gameInfo.currentPlayer = undead.civID
+        val golem = unit("Bone Golem", undead, 0, 0)
+        golem.health = 42
+        for (i in 1..3) {
+            val victim = unit("Warrior", enemy, i, 0)
+            victim.health = 1
+            val before = golem.health
+            val damage = Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
+            assertTrue(victim.isDestroyed)
+            assertEquals(minOf(100, before - damage.defenderDealt + 25), golem.health)
+            assertEquals(golem.getTurnMovement(), golem.currentMovement)
+            assertTrue(golem.canAttack())
+        }
+        HealingBlocks.blockHealing(golem, 1)
+        golem.health = 50
+        val victim = unit("Warrior", enemy, 4, 0)
+        victim.health = 1
+        Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
+        assertTrue(golem.health <= 50)
+        assertTrue(golem.canAttack())
+    }
+
+    @Test
+    fun `infantry and heavy lines have independent personal abilities`() {
+        val expected = listOf("Ghoul", "Grave Blade", "Abomination", "Plague Gunner", "Bone Golem",
+            "Crypt Assault Infantry", "Grave Guard", "Armored Legionary")
+        for ((i, name) in expected.withIndex()) {
+            val base = game.ruleset.units.getValue(name)
+            assertEquals(expected.getOrNull(i+1), base.upgradesTo?.let { undead.getEquivalentUnit(it).name })
+            assertEquals(1, base.getMatchingUniques(UniqueType.HealsAfterKilling).count())
+            assertEquals(name == "Abomination", base.hasUnique(UniqueType.Stench))
+            assertEquals(name == "Plague Gunner", base.hasUnique(UniqueType.PoisonsOnHit))
+            assertFalse(base.hasUnique(UniqueType.BlocksHealingOnHit))
+        }
+        val line = listOf("Gargoyle", "Wasteland Rider", "Bone Tankette", "Crypt Tank", "Bone Colossus", "Reaper")
+        for ((i, name) in line.withIndex()) {
+            val base = game.ruleset.units.getValue(name)
+            assertEquals(line.getOrNull(i+1), base.upgradesTo?.let { undead.getEquivalentUnit(it).name })
+            assertEquals(listOf(35,36,60,70,110,210)[i], base.strength)
+            assertEquals(i == 0, base.hasUnique(UniqueType.IgnoresTerrainCost))
+        }
+    }
+
+    @Test
+    fun `great serpent freezes and never kills the last citizen`() {
+        val base = game.addCity(undead, tile(0,0))
+        val serpent = MapUnitCombatant(unit("Great Ice Serpent", undead, base.getCenterTile()))
+        val victim = unit("Warrior", enemy, 3, 0)
+        UndeadUnits.afterStrike(serpent, MapUnitCombatant(victim), fixedRoll(99))
+        startTurn(victim)
+        assertFalse(victim.canAttack())
+        startTurn(victim)
+        assertTrue(victim.canAttack())
+        val city = game.addCity(enemy, tile(6,0), initialPopulation = 2)
+        for ((roll, population) in listOf(20 to 2, 19 to 1, 0 to 1)) {
+            UndeadUnits.afterStrike(serpent, CityCombatant(city), fixedRoll(roll))
+            assertEquals(population, city.population.population)
+        }
+    }
+
+    @Test
+    fun `only the defending colossus summons melee and the reaper never executes a city`() {
+        val colossus = MapUnitCombatant(unit("Bone Colossus", undead, 0, 0))
+        val attacker = MapUnitCombatant(unit("Reaper", enemy, 1, 0))
+        UndeadUnits.onDefense(attacker, colossus, fixedRoll(30))
+        UndeadUnits.onDefense(colossus, attacker, fixedRoll(0))
+        assertEquals(1, undead.units.getCivUnits().count())
+        UndeadUnits.onDefense(attacker, colossus, fixedRoll(29))
+        assertEquals(1, undead.units.getCivUnits().count { it.name == "Skeleton" && !it.hasMovement() })
+        assertTrue(UndeadUnits.execute(attacker, colossus, fixedRoll(39)))
+        assertFalse(UndeadUnits.execute(attacker, colossus, fixedRoll(40)))
+        val city = game.addCity(undead, tile(-5,0))
+        assertFalse(UndeadUnits.execute(attacker, CityCombatant(city), fixedRoll(0)))
+    }
+
+    @Test
+    fun `lich aura includes the reaper, respects blocks, radius and does not stack`() {
+        val reaper = unit("Reaper", undead, 0, 0)
+        unit("Reaper", undead, 0, 1)
+        val near = unit("Infantry", undead, 3, 0)
+        val far = unit("Warrior", undead, 4, 0)
+        val blocked = unit("Warrior", undead, -1, 0)
+        HealingBlocks.blockHealing(blocked, 1)
+        val foe = unit("Warrior", enemy, 1, 0)
+        for (u in listOf(reaper, near, far, blocked, foe)) {
+            u.health = 60
+            UndeadUnits.startTurn(u)
+        }
+        assertEquals(listOf(70, 70, 60, 60, 60), listOf(reaper, near, far, blocked, foe).map { it.health })
+    }
+
+    @Test
+    fun `both summoned types are temporary troops and the archer only shoots once`() {
+        unit("Necromancer", undead, 2, 0)
+        val melee = game.ruleset.units.getValue("Skeleton")
+        for ((roll, name) in listOf(49 to "Skeleton", 50 to "Summoned Archer")) {
+            val risen = Necromancy.raise(undead, tile(0,0).position, melee, fixedRoll(roll))!!
+            assertEquals(name, risen.name)
+            assertFalse(Packs.canFormPacks(risen))
+            assertTrue(risen.baseUnit.hasUnique(UniqueType.Unbuildable))
+            assertTrue(risen.hasUnique(UniqueType.NoUnitSupply))
+            assertNull(risen.baseUnit.upgradesTo)
+            assertEquals(if (roll == 49) 1 else 2, risen.getRange())
+            UndeadUnits.rollSecondShot(risen, fixedRoll(0))
+            assertEquals(1, risen.maxAttacksPerTurn())
+            risen.takeDamage(100)
+            assertTrue(undead.graves.isEmpty())
+        }
+    }
 }

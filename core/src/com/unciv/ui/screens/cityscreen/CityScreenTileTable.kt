@@ -42,7 +42,7 @@ class CityScreenTileTable(
         addClickableCityReference(tileView.owningCity(), "Owned")
         addClickableCityReference(tileView.getWorkingCity(), "Worked")
 
-        if (cityView.isWorked(tileView)) {
+        if (cityView.isWorked(tileView) && !cityView.isSpiritTile(tileView)) {
             if (tileView.isLocked())
                 addLockOrUnlockButton(tileView, "Unlock", CityView::tryUnlockTile)
             else

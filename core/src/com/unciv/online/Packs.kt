@@ -415,7 +415,8 @@ object Packs {
         }
         val anyCanStillAttack = !unit.isDestroyed && (unit.attacksThisTurn < unit.maxAttacksPerTurn() || anyMemberCanAttack(unit))
         if (!unit.isDestroyed && unit.getTile() == tile && anyCanStillAttack)
-            unit.currentMovement = (movementBefore - 1f).coerceAtLeast(
+            unit.currentMovement = if (unit.name == "Bone Golem" && unit.attacksThisTurn == 0 && unit.id in struck)
+                unit.getTurnMovement() else (movementBefore - 1f).coerceAtLeast(
                 if (unit.secondShot == 1 && unit.attacksThisTurn == 1 ||
                     unit.packMembers.any { it.secondShot == 1 && it.attacksThisTurn == 1 }) 1f else 0f)
         Log.info(tag, "Turn %d, %s: pack of %s at %s struck %d times at %s: %s; pack now %s, movement %s",
@@ -460,6 +461,7 @@ object Packs {
             strikeInProgress.set(false)
             units.removeAll(added.toSet())
             for (unit in added) resolveFallenFront(unit, "battle", if (unit == attackerUnit) defender else attacker)
+            if (units.isEmpty()) Necromancy.afterBattle()
         }
     }
 

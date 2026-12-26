@@ -72,7 +72,59 @@ class UpgradeTests {
                 checked++
             }
         }
-        Assert.assertEquals(26, checked)
+        Assert.assertEquals(33, checked)
+    }
+
+    @Test
+    fun `legacy equipment and queues migrate once without replacing the soldiers`() {
+        val civ = testGame.addCiv(testGame.ruleset.nations.getValue("Undead"))
+        val city = testGame.addCity(civ, testGame.getTile(0, 0))
+        val orders = city.cityConstructions
+        orders.editQueue {
+            clear()
+            addAll(listOf("Worker", "Crossbowman", "Worker"))
+        }
+        orders.inProgressConstructions["Worker"] = 39
+        val gold = civ.gold
+        val worker = testGame.addUnit("Worker", civ, testGame.getTile(0, 0))
+        val pack = testGame.addUnit("Crypt Spider", civ, testGame.getTile(0, 1))
+        pack.equipmentTier = "Mechanized Infantry"
+        pack.promotions.XP = 13
+        pack.health = 65
+        pack.poisonPerTurn = 10
+        pack.attacksThisTurn = 1
+        pack.currentMovement = 0.5f
+        pack.packMembers.add(com.unciv.online.PackMember().apply { id = 80; health = 38 })
+        val infantry = testGame.addUnit("Mechanized Infantry", civ, testGame.getTile(0, 2))
+        val mortar = testGame.addUnit("Plague Mortar", civ, testGame.getTile(1, 1))
+        val rockets = testGame.addUnit("Plague Mortar", civ, testGame.getTile(1, 2))
+        rockets.equipmentTier = "Rocket Artillery"
+        val ghoul = testGame.addUnit("Ghoul", civ, testGame.getTile(1, 3))
+        ghoul.equipmentTier = "Spearman"
+        val other = testGame.addUnit("Worker", testGame.addCiv(), testGame.getTile(1, 4))
+        repeat(2) {
+            com.unciv.online.UndeadMigration.apply(testGame.gameInfo)
+            Assert.assertEquals("Gravedigger", worker.name)
+            Assert.assertEquals("Worker", other.name)
+            Assert.assertEquals("Bone Battery", pack.name)
+            Assert.assertNull(pack.equipmentTier)
+            Assert.assertEquals(13, pack.promotions.XP)
+            Assert.assertEquals(65, pack.health)
+            Assert.assertEquals(10, pack.poisonPerTurn)
+            Assert.assertEquals(1, pack.attacksThisTurn)
+            Assert.assertEquals(0.5f, pack.currentMovement, 0f)
+            Assert.assertEquals(80, pack.packMembers.single().id)
+            Assert.assertEquals(38, pack.packMembers.single().health)
+            Assert.assertEquals("Armored Legionary", infantry.name)
+            Assert.assertEquals("Plague Mortar", mortar.name)
+            Assert.assertEquals("Plague Rocket Artillery", rockets.name)
+            Assert.assertNull(rockets.equipmentTier)
+            Assert.assertEquals("Ghoul", ghoul.name)
+            Assert.assertEquals("Spearman", ghoul.equipmentTier)
+            Assert.assertEquals(listOf("Gravedigger", "Undead Crossbowman", "Gravedigger"), orders.constructionQueue)
+            Assert.assertEquals(39, orders.inProgressConstructions["Gravedigger"])
+            Assert.assertEquals(gold, civ.gold)
+        }
     }
 
     @Test

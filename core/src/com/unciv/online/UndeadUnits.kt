@@ -1,6 +1,8 @@
 package com.unciv.online
 
+import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.battle.ICombatant
+import com.unciv.logic.civilization.diplomacy.DiplomacyFlags
 import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.civilization.LocationAction
 import com.unciv.logic.civilization.MapUnitAction
@@ -51,6 +53,82 @@ object UndeadUnits {
 
     private val tag = OnlineLogTags.undead
 
+    val infantry = setOf("Ghoul", "Grave Blade", "Abomination", "Plague Gunner", "Bone Golem",
+        "Crypt Assault Infantry", "Grave Guard", "Armored Legionary")
+
+    fun execute(attacker: ICombatant, defender: ICombatant, random: Random? = null): Boolean {
+        if (attacker !is MapUnitCombatant || attacker.unit.name != "Reaper" ||
+            defender !is MapUnitCombatant || !defender.unit.isMilitary() || defender.isDefeated() ||
+            attacker.getCivInfo() == defender.getCivInfo()) return false
+        val unit = attacker.unit
+        val roll = (random ?: createRandom(unit, defender.unit, "execution")).nextInt(100)
+        Log.info(tag, "Turn %d, %s: Reaper id=%d -> id=%d execution roll %d/40, lethal=%s",
+            unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id, roll, roll < 40)
+        return roll < 40
+    }
+
+    fun golemKill(attacker: ICombatant, defender: ICombatant) {
+        if (attacker !is MapUnitCombatant || defender !is MapUnitCombatant ||
+            !defender.isDefeated() || !defender.unit.isMilitary() || defender.unit.reanimated) return
+        val unit = attacker.unit
+        if (unit.name != "Bone Golem" || unit.isDestroyed || unit.health <= 0 || !unit.civ.isCurrentPlayer()) return
+        unit.attacksThisTurn = 0
+        unit.currentMovement = unit.getTurnMovement()
+        unit.due = true
+        Log.info(tag, "Turn %d, %s: Golem id=%d defeated id=%d, restored movement %.1f and attack",
+            unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id, unit.currentMovement)
+    }
+
+    fun onDefense(attacker: ICombatant, defender: ICombatant, random: Random? = null) {
+        if (defender !is MapUnitCombatant || defender.unit.name != "Bone Colossus" ||
+            attacker.getCivInfo() == defender.getCivInfo()) return
+        val unit = defender.unit
+        val civ = unit.civ
+        val source = (attacker as? MapUnitCombatant)?.unit
+        val roll = (random ?: createRandom(source ?: unit, unit, "colossus" + attacker.getTile().position)).nextInt(100)
+        val skeleton = if (roll < 30) civ.units.placeUnitNearTile(unit.getTile().position, "Skeleton") else null
+        skeleton?.currentMovement = 0f
+        Log.info(tag, "Turn %d, %s: Colossus id=%d attacked by %s roll %d/30, result %s",
+            civ.gameInfo.turns, unit.owner, unit.id, source?.id, roll,
+            skeleton?.let { "Skeleton id=${it.id} at ${it.getTile().position}" } ?: if (roll < 30) "no tile" else "miss")
+    }
+
+    private fun strikeCity(unit: MapUnit, defender: CityCombatant, random: Random?) {
+        val city = defender.city
+        val roll = (random ?: createRandom(unit, unit, "ice" + city.id)).nextInt(100)
+        val before = city.population.population
+        if (roll < 20 && before > 1) {
+            city.population.addPopulation(-1)
+            val action = LocationAction(city.getCenterTile().position)
+            for (civ in listOf(city.civ, unit.civ))
+                civ.addNotification("One citizen died in the attack on [${city.name}]", action, NotificationCategory.War, unit.name)
+        }
+        Log.info(tag, "Turn %d, %s: Great Ice Serpent id=%d city=%s roll %d/20 population %d -> %d",
+            unit.civ.gameInfo.turns, unit.owner, unit.id, city.id, roll, before, city.population.population)
+    }
+
+    private fun lichAura(unit: MapUnit) {
+        if (unit.health >= 100 && unit.packMembers.none { it.health < 100 }) return
+        val recipient = unit.civ
+        val reaper = unit.getTile().getTilesInDistance(3).mapNotNull { it.militaryUnit }.firstOrNull {
+            if (it.name != "Reaper") return@firstOrNull false
+            val owner = it.civ
+            owner == recipient || recipient.isCityState && recipient.allyCiv == owner ||
+                owner.isCityState && owner.allyCiv == recipient ||
+                owner.getDiplomacyManager(recipient)?.hasFlag(DiplomacyFlags.DefensivePact) == true
+        } ?: return
+        fun heal() {
+            if (unit.health >= 100) return
+            val before = unit.health
+            val amount = HealingBlocks.adjust(unit, 10, "lich aura")
+            if (amount > 0) unit.healBy(amount)
+            Log.info(tag, "Turn %d, %s: lich aura id=%d -> id=%d HP %d -> %d",
+                recipient.gameInfo.turns, unit.owner, reaper.id, unit.id, before, unit.health)
+        }
+        heal()
+        Packs.forEachMemberInFront(unit) { heal() }
+    }
+
     // region Hits
 
     /**
@@ -58,8 +136,10 @@ object UndeadUnits {
      * of an attacker with such uniques hit a [defender] unit that is still alive (a pack lives while it has members).
      */
     fun afterStrike(attacker: ICombatant, defender: ICombatant, random: Random? = null) {
-        if (attacker !is MapUnitCombatant || defender !is MapUnitCombatant) return
+        if (attacker !is MapUnitCombatant) return
         val unit = attacker.unit
+        if (defender is CityCombatant && unit.name == "Great Ice Serpent") strikeCity(unit, defender, random)
+        if (defender !is MapUnitCombatant) return
         val blockTurns = unit.getMatchingUniques(UniqueType.BlocksHealingOnHit).maxOfOrNull { it.params[0].toInt() }
         val poison = unit.getMatchingUniques(UniqueType.PoisonsOnHit).maxByOrNull { it.params[0].toInt() }
         val freezeChance = unit.getMatchingUniques(UniqueType.FreezesOnHit).maxOfOrNull { it.params[0].toInt() }
@@ -151,6 +231,7 @@ object UndeadUnits {
         if (unit.hasStatus(POISONED)) applyPoison(unit)
         if (unit.isDestroyed) return
 
+        lichAura(unit)
         if (isFrozenForStartingTurn(unit) || (unit.getStatus(WEBBED)?.turnsLeft ?: 0) >= 2) {
             unit.currentMovement = 0f
             Log.info(tag, "Turn %d, %s: %s (id %d) at %s is immobilized - no movement and no attacks this turn",

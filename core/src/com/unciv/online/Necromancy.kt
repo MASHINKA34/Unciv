@@ -60,6 +60,22 @@ object Necromancy {
     /** Units killed by a Reaper in the battle being resolved now - they rise at its end ([afterBattle]) */
     private val pendingRaises = ThreadLocal<ArrayList<PendingRaise>>()
 
+    const val ARCHER = "Summoned Archer"
+
+    fun raise(civ: Civilization, position: HexCoord, base: BaseUnit, random: kotlin.random.Random? = null): MapUnit? {
+        val game = civ.gameInfo
+        if (base.name != "Skeleton" || ARCHER !in game.ruleset.units)
+            return civ.units.placeUnitNearTile(position, base)
+        val seed = (game.gameId.hashCode().toLong() * 31 + civ.civID.hashCode()) * 31 + civ.summonCount
+        val roll = (random ?: kotlin.random.Random(seed)).nextInt(100)
+        val chosen = if (roll < 50) base else game.ruleset.units.getValue(ARCHER)
+        val risen = civ.units.placeUnitNearTile(position, chosen)
+        if (risen != null) civ.summonCount++
+        Log.info(tag, "Turn %d, %s: raise at %s roll %d/50 %s result id=%s count=%d",
+            game.turns, civ.civID, position, roll, chosen.name, risen?.id, civ.summonCount)
+        return risen
+    }
+
     // region Rules
 
     @Readonly
@@ -94,7 +110,7 @@ object Necromancy {
     }
 
     private fun onDeath(name: String, baseUnit: BaseUnit, civ: Civilization, tile: Tile, killer: ICombatant?, cause: String, who: String) {
-        if (!baseUnit.isMilitary || !baseUnit.isLandUnit) return
+        if (!baseUnit.isMilitary || !baseUnit.isLandUnit || name == ARCHER || name == "Skeleton") return
         val gameInfo = civ.gameInfo
         val turn = gameInfo.turns
         val where = tile.position.toPrettyString()
@@ -144,7 +160,7 @@ object Necromancy {
         for (raise in raises) {
             val civ = raise.civ
             if (!civ.isAlive()) continue
-            val risen = civ.units.placeUnitNearTile(raise.position, raise.baseUnit)
+            val risen = raise(civ, raise.position, raise.baseUnit)
             if (risen == null) {
                 Log.warn(tag, "Turn %d, %s: %s killed by %s (id %d) at %s cannot rise as %s - no free tile around",
                     civ.gameInfo.turns, civ.civID, raise.victim, raise.raiserName, raise.raiserId, raise.position.toPrettyString(), raise.baseUnit.name)
@@ -192,27 +208,27 @@ object Necromancy {
                 .filter { civ.gameInfo.tileMap[it.position].aerialDistanceTo(center) <= radius }
                 .sortedWith(compareBy({ civ.gameInfo.tileMap[it.position].aerialDistanceTo(center) }, { it.turn }))
                 .take(perTurn)
-            var raised = 0
+            val raised = linkedMapOf<String, Int>()
             for (grave in near) {
                 graves.remove(grave)
-                val risen = civ.units.placeUnitNearTile(grave.position, baseUnit)
+                val risen = raise(civ, grave.position, baseUnit)
                 if (risen == null) {
                     Log.warn(tag, "Turn %d, %s: %s (id %d) cannot raise %s of %s at %s - no free tile around",
                         turn, civ.civID, necromancer.name, necromancer.id, grave.unitName, grave.ownerCivID, grave.position.toPrettyString())
                     continue
                 }
                 risen.currentMovement = 0f
-                raised++
+                raised[risen.name] = (raised[risen.name] ?: 0) + 1
                 Log.info(tag, "Turn %d, %s: %s (id %d) at %s raised %s of %s (died on turn %d at %s) as %s (id %d) at %s, no movement",
                     turn, civ.civID, necromancer.name, necromancer.id, center.position.toPrettyString(), grave.unitName, grave.ownerCivID,
                     grave.turn, grave.position.toPrettyString(), risen.name, risen.id, risen.getTile().position.toPrettyString())
             }
-            if (raised > 0)
-                civ.addNotification("Our [${necromancer.name}] raised [$raised] [${baseUnit.name}] from the dead",
-                    LocationAction(center.position), NotificationCategory.Units, necromancer.name, baseUnit.name)
+            for ((type, count) in raised)
+                civ.addNotification("Our [${necromancer.name}] raised [$count] [$type] from the dead",
+                    LocationAction(center.position), NotificationCategory.Units, necromancer.name, type)
         }
         if (graves.isNotEmpty())
-            Log.info(tag, "Turn %d, %s: %d graves were not near a necromancer and are gone: %s", turn, civ.civID, graves.size,
+            Log.info(tag, "Turn %d, %s: %d graves expired outside raising range or beyond the per-turn limit: %s", turn, civ.civID, graves.size,
                 graves.joinToString(", ") { "${it.ownerCivID} ${it.unitName} at ${it.position.toPrettyString()}" })
     }
 

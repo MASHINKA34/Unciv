@@ -4292,3 +4292,219 @@ TileSets/AbsoluteUnits/Units/Undead Crossbowman
   orig: 95, 81
   offset: 0, 0
   index: -1
+
+AbsoluteUnits5.png
+size: 2048, 256
+format: RGBA8888
+filter: MipMapLinearLinear, MipMapLinearLinear
+repeat: none
+TileSets/AbsoluteUnits/Units/Armored Legionary
+  rotate: false
+  xy: 4, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Armored Legionary-1
+  rotate: false
+  xy: 4, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Armored Legionary-2
+  rotate: false
+  xy: 107, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Bone Tankette
+  rotate: false
+  xy: 107, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Bone Tankette-1
+  rotate: false
+  xy: 210, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Bone Tankette-2
+  rotate: false
+  xy: 210, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Crypt Tank-2
+  rotate: false
+  xy: 210, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Crypt Assault Infantry
+  rotate: false
+  xy: 313, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Crypt Assault Infantry-1
+  rotate: false
+  xy: 313, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Crypt Assault Infantry-2
+  rotate: false
+  xy: 416, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Grave Guard-2
+  rotate: false
+  xy: 416, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Plague Gunner-2
+  rotate: false
+  xy: 416, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Crypt Tank
+  rotate: false
+  xy: 416, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Crypt Tank-1
+  rotate: false
+  xy: 519, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Grave Blade
+  rotate: false
+  xy: 519, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Grave Blade-1
+  rotate: false
+  xy: 622, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Grave Blade-2
+  rotate: false
+  xy: 622, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Grave Guard
+  rotate: false
+  xy: 725, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Grave Guard-1
+  rotate: false
+  xy: 725, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Plague Gunner-1
+  rotate: false
+  xy: 725, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Great Ice Serpent
+  rotate: false
+  xy: 828, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Great Ice Serpent-1
+  rotate: false
+  xy: 828, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Great Ice Serpent-2
+  rotate: false
+  xy: 931, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Plague Gunner
+  rotate: false
+  xy: 931, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Summoned Archer
+  rotate: false
+  xy: 1034, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Summoned Archer-1
+  rotate: false
+  xy: 1034, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Summoned Archer-2
+  rotate: false
+  xy: 1137, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Wasteland Rider
+  rotate: false
+  xy: 1137, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Wasteland Rider-1
+  rotate: false
+  xy: 1240, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Wasteland Rider-2
+  rotate: false
+  xy: 1240, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1

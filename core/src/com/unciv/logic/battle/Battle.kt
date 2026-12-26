@@ -138,9 +138,13 @@ object Battle {
 
         triggerCombatUniques(attacker, defender, attackedTile)
 
-        val damageDealt = takeDamage(attacker, defender, missileDefenseDamageFactor) + extraRangedAttackDamage
+        com.unciv.online.UndeadUnits.onDefense(attacker, defender)
+        val execution = com.unciv.online.UndeadUnits.execute(attacker, defender)
+        val damageDealt = takeDamage(attacker, defender, missileDefenseDamageFactor, execution) + extraRangedAttackDamage
         com.unciv.online.SovietUnits.afterStrike(attacker, defender, attackedTile) // Unciv Online, pack 5: zone strikes, grenade, deaths
-        com.unciv.online.UndeadUnits.afterStrike(attacker, defender) // Unciv Online, stage 9: plague, poison and frost of the Undead
+        // An air strike can still hit a city already at its one-HP floor.
+        if (defender is CityCombatant || damageDealt.attackerDealt > 0)
+            com.unciv.online.UndeadUnits.afterStrike(attacker, defender)
         com.unciv.online.Plastuns.afterAttack(attacker, defender) // Unciv Online, pack 4: an attack reveals the Plastuns
 
         // check if unit is captured by the attacker (prize ships unique)
@@ -188,6 +192,7 @@ object Battle {
             postBattleMoveToAttackedTile(attacker, defender, attackedTile)
 
         reduceAttackerMovementPointsAndAttacks(attacker, defender, attackedTile)
+        if (!captureMilitaryUnitSuccess) com.unciv.online.UndeadUnits.golemKill(attacker, defender)
 
         if (!isAlreadyDefeatedCity) postBattleAddXp(attacker, defender)
 
@@ -208,14 +213,16 @@ object Battle {
     ) {
         if (defender.isDefeated() && defender is MapUnitCombatant && !defender.unit.isCivilian()) {
             tryEarnFromKilling(attacker, defender)
-            tryHealAfterKilling(attacker)
+            if (!defender.unit.reanimated || attacker.getName() !in com.unciv.online.UndeadUnits.infantry)
+                tryHealAfterKilling(attacker)
 
             if (attacker is MapUnitCombatant) triggerVictoryUniques(attacker, defender, attackedTile)
             triggerDefeatUniques(defender, attacker, attackedTile)
 
         } else if (attacker.isDefeated() && attacker is MapUnitCombatant && !attacker.unit.isCivilian()) {
             tryEarnFromKilling(defender, attacker)
-            tryHealAfterKilling(defender)
+            if (!attacker.unit.reanimated || defender.getName() !in com.unciv.online.UndeadUnits.infantry)
+                tryHealAfterKilling(defender)
 
             if (defender is MapUnitCombatant) triggerVictoryUniques(defender, attacker, attackedTile)
             triggerDefeatUniques(attacker, defender, attackedTile)
@@ -392,7 +399,7 @@ object Battle {
     }
 
     /** @param defenderDamageFactor Unciv Online (stage 7): what is left of the damage to the defender after missile defense */
-    internal fun takeDamage(attacker: ICombatant, defender: ICombatant, defenderDamageFactor: Float = 1f): DamageDealt {
+    internal fun takeDamage(attacker: ICombatant, defender: ICombatant, defenderDamageFactor: Float = 1f, execution: Boolean = false): DamageDealt {
         val attackerContext = GameContext(attacker, defender, defender.getTile(), CombatAction.Attack)
         val defenderContext = GameContext(defender, attacker, defender.getTile(), CombatAction.Defend)
         var potentialDamageToDefender = BattleDamage.calculateDamageToDefender(attacker, defender)
@@ -409,7 +416,9 @@ object Battle {
         val defenderHealthBefore = defender.getHealth()
 
         com.unciv.online.Revival.beginCombat(attacker, defender) // Unciv Online, pack 3: a unit killed now knows its killer
-        if (defender is MapUnitCombatant && defender.unit.isCivilian() && attacker.isMelee()) {
+        if (execution) {
+            defender.takeDamage(defenderHealthBefore)
+        } else if (defender is MapUnitCombatant && defender.unit.isCivilian() && attacker.isMelee()) {
             BattleUnitCapture.captureCivilianUnit(attacker, defender)
         } else if (attacker.isRanged() && !attacker.isAirUnit()) {  // Air Units are Ranged, but take damage as well
             defender.takeDamage(potentialDamageToDefender) // straight up
@@ -587,7 +596,14 @@ object Battle {
         
         attacker.unit.forEachMatchingUnique(UniqueType.HealsAfterKilling, checkCivInfoUniques = true) { unique ->
             val amountToHeal = unique.params[0].toInt()
-            attacker.unit.healBy(amountToHeal)
+            val unit = attacker.unit
+            if (unit.name in com.unciv.online.UndeadUnits.infantry) {
+                val before = unit.health
+                val healing = com.unciv.online.HealingBlocks.adjust(unit, amountToHeal, "kill")
+                if (healing > 0 && !unit.isDestroyed && before > 0) unit.healBy(healing)
+                com.unciv.utils.Log.info(com.unciv.online.OnlineLogTags.undead, "Turn %d, %s: %s id=%d kill heal %d -> %d",
+                    unit.civ.gameInfo.turns, unit.owner, unit.name, unit.id, before, unit.health)
+            } else unit.healBy(amountToHeal)
         }
     }
 
