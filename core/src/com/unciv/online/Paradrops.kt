@@ -263,7 +263,7 @@ object Paradrops {
             city.getHealth(), unit.health)
         unit.civ.addNotification("Our [${unit.name}] was lost in the attack on [${city.getName()}]", city.getTile().position,
             NotificationCategory.War, unit.name, NotificationIcon.War)
-        unit.destroy()
+        DeathScience.destroy(unit, "lost attacking a city")
         return true
     }
 

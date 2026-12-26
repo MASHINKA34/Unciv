@@ -59,6 +59,11 @@ class MapUnit : IsPartOfGameInfoSerialization {
     /** Standard equipment used by an upgraded national unit. Null on pre-modernization saves. */
     var equipmentTier: String? = null
 
+    // A combat defender may be captured after lethal damage. The decision never spans a turn.
+    @Transient var resolvingCapture = false
+    @Transient var pendingDeath = false
+    @Transient var reanimated = false
+
     /**
      *  Name of this individual unit, usually resulting from promotion
      */
@@ -1049,7 +1054,11 @@ class MapUnit : IsPartOfGameInfoSerialization {
         if (health < 0) health = 0
         if (health == 0) {
             if (com.unciv.online.Packs.onFrontMemberDown(this)) return // Unciv Online, stage 9: the next member of the pack steps forward
-            destroy(); com.unciv.online.Revival.onUnitKilled(this) // Unciv Online, pack 3: reanimation and revival
+            if (hasTile() && currentTile.airUnits.isNotEmpty())
+                currentTile.airUnits.filter { it.isTransported && isTransportTypeOf(it) }.toList()
+                    .forEach { com.unciv.online.DeathScience.destroy(it, "carrier sunk") }
+            destroy()
+            com.unciv.online.Revival.onUnitKilled(this)
         }
         else cache.updateUniques()
     }

@@ -133,6 +133,7 @@ object Battle {
 
         val isAlreadyDefeatedCity = defender is CityCombatant && defender.isDefeated()
 
+        if (defender is MapUnitCombatant && defender.unit.isMilitary()) defender.unit.resolvingCapture = true
         val extraRangedAttackDamage = tryExtraRangedAttack(attacker, defender, attackedTile)
 
         triggerCombatUniques(attacker, defender, attackedTile)
@@ -145,6 +146,8 @@ object Battle {
         // check if unit is captured by the attacker (prize ships unique)
         // As ravignir clarified in issue #4374, this only works for aggressor
         val captureMilitaryUnitSuccess = BattleUnitCapture.tryCaptureMilitaryUnit(attacker, defender, attackedTile)
+        if (defender is MapUnitCombatant)
+            com.unciv.online.Revival.finishCapture(defender.unit, attacker, captureMilitaryUnitSuccess)
 
         if (!captureMilitaryUnitSuccess) // capture creates a new unit, but `defender` still is the original, so this function would still show a kill message
             postBattleNotifications(attacker, defender, attackedTile, attacker.getTile(), damageDealt)
@@ -171,7 +174,7 @@ object Battle {
 
         if (attacker is MapUnitCombatant) {
             if (attacker.unit.hasUnique(UniqueType.SelfDestructs))
-                attacker.unit.destroy()
+                com.unciv.online.DeathScience.destroy(attacker.unit, "self-destruct after strike")
             // Unciv Online (edits after stage 8, pack 2): the Diversant is destroyed after attacking a city
             else if (defender is CityCombatant && com.unciv.online.Paradrops.onAttackedCity(attacker, defender)) Unit
             else if (attacker.unit.isMoving())
@@ -734,7 +737,7 @@ object Battle {
             // Unciv Online, pack 3: the garrison of a captured city may rise again
             militaryUnit?.let { it.destroy(); com.unciv.online.Revival.onUnitKilled(it, attacker, "garrison of a captured city") }
             if (civilianUnit != null) BattleUnitCapture.captureCivilianUnit(attacker, MapUnitCombatant(civilianUnit!!), checkDefeat = false)
-            for (airUnit in airUnits.toList()) airUnit.destroy()
+            for (airUnit in airUnits.toList()) com.unciv.online.DeathScience.destroy(airUnit, "airbase captured")
         }
 
         val gameContext = GameContext(civInfo = attackerCiv, city=city, unit = attacker.unit, ourCombatant = attacker, attackedTile = city.getCenterTile())

@@ -173,7 +173,26 @@ object Revival {
         if (!unit.hasTile()) return
         val actualKiller = killer ?: getCombatKiller(unit)
         // Unciv Online, stage 9: a unit that really died (not reanimated) leaves a grave for the necromancers or rises for a Reaper
-        if (!reanimateOrQueueRevival(unit, actualKiller, cause)) Necromancy.onUnitDied(unit, actualKiller, cause)
+        unit.reanimated = reanimateOrQueueRevival(unit, actualKiller, cause)
+        if (unit.reanimated) return
+        if (unit.resolvingCapture) {
+            unit.pendingDeath = true
+            return
+        }
+        recordDeath(unit, actualKiller, cause)
+    }
+
+    fun finishCapture(unit: MapUnit, attacker: ICombatant, captured: Boolean) {
+        unit.resolvingCapture = false
+        if (!unit.pendingDeath) return
+        unit.pendingDeath = false
+        if (!captured) recordDeath(unit, attacker, "combat")
+    }
+
+    private fun recordDeath(unit: MapUnit, killer: ICombatant?, cause: String) {
+        DeathScience.award(unit, unit.id, cause)
+        for (member in unit.packMembers) DeathScience.award(unit, member.id, cause)
+        Necromancy.onUnitDied(unit, killer, cause)
     }
 
     /** @return `true` if [unit] stood up again where it died (reanimated) - then it did not really die */

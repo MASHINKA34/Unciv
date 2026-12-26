@@ -139,7 +139,7 @@ class UndeadNationTests {
     // region Science from kills
 
     @Test
-    fun `killing a military unit gives 25 percent of its strength as science`() {
+    fun `military loss grants ten percent with no old kill reward`() {
         declareWar()
         val attacker = game.addUnit("Swordsman", undead, game.getTile(1, 0))
         val victim = game.addUnit("Musketman", other, game.getTile(2, 0)) // strength 24
@@ -148,7 +148,27 @@ class UndeadNationTests {
         val before = undead.tech.researchOfTech("Pottery")
         Battle.attack(MapUnitCombatant(attacker), MapUnitCombatant(victim))
         assertTrue(victim.isDestroyed)
-        assertEquals(before + 6, undead.tech.researchOfTech("Pottery"))
+        assertEquals(before + 2, undead.tech.researchOfTech("Pottery"))
+        assertEquals(4, undead.tech.deathScienceTenths)
+    }
+
+    @Test
+    fun `two skeleton losses bank tenths and a foreign ranged loss uses the stronger base`() {
+        game.addCity(undead, game.getTile(HexCoord.Zero))
+        assertTrue(undead.tech.costOfTech("Pottery") > 3)
+        undead.tech.techsToResearch.add("Pottery")
+        val before = undead.tech.researchOfTech("Pottery")
+        game.addUnit("Skeleton", undead, game.getTile(1, 0)).takeDamage(100)
+        assertEquals(6, undead.tech.clone().deathScienceTenths)
+        game.addUnit("Skeleton", undead, game.getTile(2, 0)).takeDamage(100)
+        assertEquals(before + 1, undead.tech.researchOfTech("Pottery"))
+        assertEquals(2, undead.tech.deathScienceTenths)
+        game.addUnit("Crossbowman", other, game.getTile(3, 0)).takeDamage(100)
+        assertEquals(before + 3, undead.tech.researchOfTech("Pottery"))
+        assertEquals(0, undead.tech.deathScienceTenths)
+        game.addUnit("Worker", other, game.getTile(3, 0)).takeDamage(100)
+        game.addUnit("Infantry", other, game.getTile(2, 0)).disband()
+        assertEquals(before + 3, undead.tech.researchOfTech("Pottery"))
     }
 
     // endregion

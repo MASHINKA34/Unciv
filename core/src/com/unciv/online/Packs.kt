@@ -541,6 +541,7 @@ object Packs {
     /** A member of the pack of [unit] fell: it leaves the pack, the owner (and the attacker, if known) are told */
     private fun removeFallenMember(unit: MapUnit, member: PackMember, cause: String, attackerCiv: Civilization?, killer: ICombatant?) {
         unit.packMembers.remove(member)
+        DeathScience.award(unit, member.id, cause)
         Necromancy.onPackMemberDied(unit, member.id, killer, cause) // a grave for the necromancers, or it rises for a Reaper
         unit.civ.cache.updateCivResources()
         val left = getSize(unit)

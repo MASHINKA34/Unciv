@@ -68,6 +68,7 @@ class TechManager : IsPartOfGameInfoSerialization {
     /** When moving towards a certain tech, the user doesn't have to manually pick every one. */
     var techsToResearch = ArrayList<String>()
     private var overflowScience = 0
+    var deathScienceTenths = 0
     var techsInProgress = HashMap<String, Int>()
 
     /** In civ IV, you can auto-convert a certain percentage of gold in cities to science */
@@ -84,6 +85,7 @@ class TechManager : IsPartOfGameInfoSerialization {
         toReturn.scienceOfLast8Turns = scienceOfLast8Turns.clone()
         toReturn.scienceFromResearchAgreements = scienceFromResearchAgreements
         toReturn.overflowScience = overflowScience
+        toReturn.deathScienceTenths = deathScienceTenths
         toReturn.goldPercentConvertedToScience = goldPercentConvertedToScience
         return toReturn
     }

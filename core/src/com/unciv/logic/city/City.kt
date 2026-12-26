@@ -486,7 +486,7 @@ class City : IsPartOfGameInfoSerialization, INamed {
         com.unciv.online.FusionDetonation.onCityDestroyed(this)
 
         // Destroy planes stationed in city
-        for (airUnit in getCenterTile().airUnits.toList()) airUnit.destroy()
+        for (airUnit in getCenterTile().airUnits.toList()) com.unciv.online.DeathScience.destroy(airUnit, "city destroyed")
 
         // Evacuate spies BEFORE relinquishing tile ownership, because spy lookup uses tile.owningCity
         // to find which city a spy is stationed in (after save/load when the transient city field is null).

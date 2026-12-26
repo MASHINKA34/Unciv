@@ -71,7 +71,7 @@ object AirBases {
                 LocationAction(tile.position), NotificationCategory.War, airUnit.name, NotificationIcon.Death, enteringUnit.name)
             enteringUnit.civ.addNotification("Our [${enteringUnit.name}] destroyed an enemy [${airUnit.name}] at the [${tile.improvement}]",
                 LocationAction(tile.position), NotificationCategory.War, enteringUnit.name, NotificationIcon.Death, airUnit.name)
-            airUnit.destroy()
+            DeathScience.destroy(airUnit, "airbase overrun")
         }
     }
 }
