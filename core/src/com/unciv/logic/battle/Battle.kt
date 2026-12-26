@@ -706,6 +706,7 @@ object Battle {
         if (defender.isCivilian() && attacker.getTile() == defender.getTile()) return
 
         val gameContext = GameContext(attacker, defender, attackedTile, CombatAction.Attack)
+        com.unciv.online.UndeadUnits.rollSecondShot(unit)
         unit.attacksThisTurn += 1
         if (unit.hasUnique(UniqueType.CanMoveAfterAttacking, gameContext)
             || unit.maxAttacksPerTurn() > unit.attacksThisTurn) {
@@ -715,6 +716,7 @@ object Battle {
             if (!attacker.unit.baseUnit.isAirUnit() && !(attacker.isMelee() && defender.isDefeated()))
                 unit.useMovementPoints(1f)
         } else unit.currentMovement = 0f
+        if (unit.secondShot == 1 && unit.attacksThisTurn == 1) unit.currentMovement = maxOf(1f, unit.currentMovement)
         
         if (unit.isFortified() || unit.isSleeping() || unit.isGuarding() || unit.isExercising()) // Unciv Online: exercises end with an attack
             attacker.unit.action = null // but not, for instance, if it's Set Up - then it should definitely keep the action!

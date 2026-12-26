@@ -35,6 +35,19 @@ object UndeadUnits {
     const val POISONED = "Poisoned"
     /** Status (hidden promotion in UnitPromotions.json, "Cannot move" + "Cannot attack") of a unit frozen by the Ice Serpent */
     const val FROZEN = "Frozen"
+    const val WEBBED = "Webbed"
+    val archers = setOf("Skeleton Archer", "Undead Crossbowman", "Bone Thrower", "Grave Machine Gun", "Bone Battery")
+
+    /** The result is per fighter. Only a committed first attack can request a roll. */
+    fun rollSecondShot(unit: MapUnit, random: Random? = null) {
+        if (unit.name !in archers || unit.isDestroyed || unit.attacksThisTurn != 0 || unit.secondShot != 0) return
+        val roll = (random ?: createRandom(unit, unit, "second shot")).nextInt(100)
+        unit.secondShot = if (roll < 50) 1 else -1
+        Log.info(tag, "Turn %d, %s: %s id=%d second shot roll %d/50, result %d",
+            unit.civ.gameInfo.turns, unit.owner, unit.name, unit.id, roll, unit.secondShot)
+        if (unit.secondShot == 1) unit.civ.addNotification("Second shot available", MapUnitAction(unit),
+            NotificationCategory.Units, unit.name)
+    }
 
     private val tag = OnlineLogTags.undead
 
@@ -50,7 +63,7 @@ object UndeadUnits {
         val blockTurns = unit.getMatchingUniques(UniqueType.BlocksHealingOnHit).maxOfOrNull { it.params[0].toInt() }
         val poison = unit.getMatchingUniques(UniqueType.PoisonsOnHit).maxByOrNull { it.params[0].toInt() }
         val freezeChance = unit.getMatchingUniques(UniqueType.FreezesOnHit).maxOfOrNull { it.params[0].toInt() }
-        if (blockTurns == null && poison == null && freezeChance == null) return
+        if (blockTurns == null && poison == null && freezeChance == null && unit.name != "Crypt Spider") return
 
         val victim = defender.unit
         val civ = unit.civ
@@ -63,6 +76,17 @@ object UndeadUnits {
             return
         }
         val where = victim.getTile().position.toPrettyString()
+
+        if (unit.name == "Crypt Spider") {
+            val roll = (random ?: createRandom(unit, victim, "web")).nextInt(100)
+            Log.info(tag, "Turn %d, %s: web id=%d -> %s id=%d roll %d/50 applied=%s",
+                turn, unit.owner, unit.id, victim.owner, victim.id, roll, roll < 50)
+            if (roll < 50) {
+                victim.setStatus(WEBBED, 2)
+                victim.civ.addNotification("A web has trapped our [${victim.name}] for its next turn",
+                    MapUnitAction(victim), NotificationCategory.War, victim.name)
+            }
+        }
 
         if (blockTurns != null) {
             HealingBlocks.blockHealing(victim, blockTurns)
@@ -99,14 +123,14 @@ object UndeadUnits {
     }
 
     /** The same roll for the same hit: game, turn, attacker, victim and the number of attacks of the attacker this turn */
-    private fun createRandom(unit: MapUnit, victim: MapUnit): Random {
+    private fun createRandom(unit: MapUnit, victim: MapUnit, effect: String = "frost"): Random {
         val gameInfo = unit.civ.gameInfo
         var seed = gameInfo.gameId.hashCode().toLong()
         seed = seed * 31 + gameInfo.turns
         seed = seed * 31 + unit.id
         seed = seed * 31 + victim.id
         seed = seed * 31 + unit.attacksSinceTurnStart.size
-        seed = seed * 31 + "frost".hashCode()
+        seed = seed * 31 + effect.hashCode()
         return Random(seed)
     }
 
@@ -127,9 +151,9 @@ object UndeadUnits {
         if (unit.hasStatus(POISONED)) applyPoison(unit)
         if (unit.isDestroyed) return
 
-        if (isFrozenForStartingTurn(unit)) {
+        if (isFrozenForStartingTurn(unit) || (unit.getStatus(WEBBED)?.turnsLeft ?: 0) >= 2) {
             unit.currentMovement = 0f
-            Log.info(tag, "Turn %d, %s: %s (id %d) at %s is frozen - no movement and no attacks this turn",
+            Log.info(tag, "Turn %d, %s: %s (id %d) at %s is immobilized - no movement and no attacks this turn",
                 turn, unit.civ.civID, unit.name, unit.id, unit.getTile().position.toPrettyString())
             return
         }
@@ -211,6 +235,10 @@ object UndeadUnits {
         val poisoned = unit.getStatus(POISONED)
         if (poisoned != null && unit.poisonPerTurn > 0)
             lines += "Poisoned: [${unit.poisonPerTurn}] HP at the start of the next [${poisoned.turnsLeft}] turns"
+        if (unit.secondShot == 1 && unit.attacksThisTurn == 1) lines += "Second shot available"
+        unit.getStatus(WEBBED)?.let {
+            lines += if (it.turnsLeft >= 2) "Webbed: cannot move or attack on its next turn" else "Webbed: cannot move or attack this turn"
+        }
         val frozen = unit.getStatus(FROZEN)
         if (frozen != null)
             lines += if (frozen.turnsLeft >= 2) "Frozen: cannot move or attack on its next turn" else "Frozen: cannot move or attack this turn"

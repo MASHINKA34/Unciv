@@ -35,6 +35,7 @@ class PackMember : IsPartOfGameInfoSerialization {
     var health: Int = 100
     var instanceName: String? = null
     var attacksThisTurn: Int = 0
+    var secondShot = 0
     var promotions = UnitPromotions()
     /** The last turn this member took part in a merge or a split */
     var packLockTurn: Int = -1
@@ -46,6 +47,7 @@ class PackMember : IsPartOfGameInfoSerialization {
         copy.health = health
         copy.instanceName = instanceName
         copy.attacksThisTurn = attacksThisTurn
+        copy.secondShot = secondShot
         copy.promotions = promotions.clone(unit)
         copy.packLockTurn = packLockTurn
         return copy
@@ -120,8 +122,7 @@ object Packs {
     @Readonly
     fun anyMemberCanAttack(unit: MapUnit): Boolean {
         if (unit.packMembers.isEmpty()) return false
-        val maxAttacks = unit.maxAttacksPerTurn()
-        return unit.packMembers.any { it.attacksThisTurn < maxAttacks }
+        return unit.packMembers.any { it.attacksThisTurn < unit.maxAttacksPerTurn(it.secondShot) }
     }
 
     // endregion
@@ -133,6 +134,9 @@ object Packs {
         val health = unit.health; unit.health = member.health; member.health = health
         val name = unit.instanceName; unit.instanceName = member.instanceName; member.instanceName = name
         val attacks = unit.attacksThisTurn; unit.attacksThisTurn = member.attacksThisTurn; member.attacksThisTurn = attacks
+        val shot = unit.secondShot
+        unit.secondShot = member.secondShot
+        member.secondShot = shot
         val lock = unit.packLockTurn; unit.packLockTurn = member.packLockTurn; member.packLockTurn = lock
         val promotions = unit.promotions; unit.promotions = member.promotions; member.promotions = promotions
         unit.promotions.setTransients(unit)
@@ -242,6 +246,8 @@ object Packs {
         joined.health = partner.health
         joined.instanceName = partner.instanceName
         joined.attacksThisTurn = partner.attacksThisTurn
+        joined.secondShot = partner.secondShot
+        unit.poisonPerTurn = maxOf(unit.poisonPerTurn, partner.poisonPerTurn)
         joined.promotions = partner.promotions.clone(unit)
         unit.packMembers.add(joined)
         for (member in partner.packMembers) unit.packMembers.add(member.clone(unit))
@@ -332,6 +338,8 @@ object Packs {
         newUnit.health = member.health
         newUnit.instanceName = member.instanceName
         newUnit.attacksThisTurn = member.attacksThisTurn
+        newUnit.secondShot = member.secondShot
+        newUnit.poisonPerTurn = unit.poisonPerTurn
         newUnit.promotions = member.promotions.clone(newUnit)
         newUnit.currentMovement = unit.currentMovement
         newUnit.packLockTurn = turn
@@ -384,7 +392,6 @@ object Packs {
         val tile = unit.getTile()
         val targetTile = firstDefender.getTile()
         val movementBefore = unit.currentMovement
-        val maxAttacks = unit.maxAttacksPerTurn()
         val struck = HashSet<Int>()
         val log = ArrayList<String>()
         var total = Battle.DamageDealt.None
@@ -393,7 +400,7 @@ object Packs {
             civ.gameInfo.turns, civ.civID, unit.name, getSize(unit), tile.position, firstDefender.getCivInfo().civID,
             firstDefender.getName(), targetTile.position, movementBefore)
         while (defender != null) {
-            val nextId = pickNextStriker(unit, struck, maxAttacks) ?: break
+            val nextId = pickNextStriker(unit, struck) ?: break
             if (nextId != unit.id) swapWithFront(unit, unit.packMembers.first { it.id == nextId })
             struck += unit.id
             unit.currentMovement = movementBefore
@@ -406,9 +413,11 @@ object Packs {
             defender = Battle.getMapCombatantOfTile(targetTile)
                 ?.takeIf { !it.isDefeated() && it.getCivInfo() != civ }
         }
-        val anyCanStillAttack = !unit.isDestroyed && (unit.attacksThisTurn < maxAttacks || anyMemberCanAttack(unit))
+        val anyCanStillAttack = !unit.isDestroyed && (unit.attacksThisTurn < unit.maxAttacksPerTurn() || anyMemberCanAttack(unit))
         if (!unit.isDestroyed && unit.getTile() == tile && anyCanStillAttack)
-            unit.currentMovement = (movementBefore - 1f).coerceAtLeast(0f)
+            unit.currentMovement = (movementBefore - 1f).coerceAtLeast(
+                if (unit.secondShot == 1 && unit.attacksThisTurn == 1 ||
+                    unit.packMembers.any { it.secondShot == 1 && it.attacksThisTurn == 1 }) 1f else 0f)
         Log.info(tag, "Turn %d, %s: pack of %s at %s struck %d times at %s: %s; pack now %s, movement %s",
             civ.gameInfo.turns, civ.civID, unit.name, tile.position, struck.size, targetTile.position, log.joinToString("; "),
             if (unit.isDestroyed) "destroyed" else "${getSize(unit)} units at ${unit.getTile().position}",
@@ -417,15 +426,15 @@ object Packs {
     }
 
     /** The id of the healthiest unit of the pack that has not struck in this battle and can still attack, the front first on a tie */
-    private fun pickNextStriker(unit: MapUnit, struck: Set<Int>, maxAttacks: Int): Int? {
+    private fun pickNextStriker(unit: MapUnit, struck: Set<Int>): Int? {
         var bestId: Int? = null
         var bestHealth = -1
-        if (unit.id !in struck && unit.attacksThisTurn < maxAttacks && unit.health > 0) {
+        if (unit.id !in struck && unit.attacksThisTurn < unit.maxAttacksPerTurn() && unit.health > 0) {
             bestId = unit.id
             bestHealth = unit.health
         }
         for (member in unit.packMembers)
-            if (member.id !in struck && member.attacksThisTurn < maxAttacks && member.health > bestHealth) {
+            if (member.id !in struck && member.attacksThisTurn < unit.maxAttacksPerTurn(member.secondShot) && member.health > bestHealth) {
                 bestId = member.id
                 bestHealth = member.health
             }
@@ -674,12 +683,12 @@ object Packs {
      */
     private fun getStrikeOrder(side: SimSide, unit: MapUnit?): List<Int> {
         if (unit == null || !side.isPack) return listOf(side.firstId())
-        val maxAttacks = unit.maxAttacksPerTurn()
-        val attacks = HashMap<Int, Int>()
-        attacks[unit.id] = unit.attacksThisTurn
-        for (member in unit.packMembers) attacks[member.id] = member.attacksThisTurn
+        val remaining = HashMap<Int, Int>()
+        remaining[unit.id] = unit.maxAttacksPerTurn() - unit.attacksThisTurn
+        for (member in unit.packMembers)
+            remaining[member.id] = unit.maxAttacksPerTurn(member.secondShot) - member.attacksThisTurn
         val alive = side.health.entries.filter { it.value > 0 }
-        val ready = alive.filter { attacks[it.key]!! < maxAttacks }.ifEmpty { alive }
+        val ready = alive.filter { remaining[it.key]!! > 0 }.ifEmpty { alive }
         return ready.sortedByDescending { it.value }.map { it.key } // a stable sort: the front stays first on a tie
     }
 
@@ -707,7 +716,10 @@ object Packs {
 
     /** Start of turn: every member may attack again */
     fun startTurn(unit: MapUnit) {
-        for (member in unit.packMembers) member.attacksThisTurn = 0
+        for (member in unit.packMembers) {
+            member.attacksThisTurn = 0
+            member.secondShot = 0
+        }
     }
 
     /**

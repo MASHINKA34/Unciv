@@ -87,6 +87,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     var automatedRoadConnectionDestination: HexCoord? = null
 
     var attacksThisTurn = 0
+    var secondShot = 0 // 0 pending, 1 granted, -1 missed
     var promotions = UnitPromotions()
 
     /** Indicates if unit should be located with 'next unit' action */
@@ -274,6 +275,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         toReturn.escorting = escorting
         toReturn.automatedRoadConnectionDestination = automatedRoadConnectionDestination
         toReturn.attacksThisTurn = attacksThisTurn
+        toReturn.secondShot = secondShot
         toReturn.turnsFortified = turnsFortified
         toReturn.promotions = promotions.clone(toReturn)
         toReturn.isTransported = isTransported
@@ -518,9 +520,10 @@ class MapUnit : IsPartOfGameInfoSerialization {
     }
 
     @Readonly
-    fun maxAttacksPerTurn(): Int {
-        return 1 + getMatchingUniques(UniqueType.AdditionalAttacks, checkCivInfoUniques = true)
+    fun maxAttacksPerTurn(shot: Int = secondShot): Int {
+        val normal = 1 + getMatchingUniques(UniqueType.AdditionalAttacks, checkCivInfoUniques = true)
                 .sumOf { it.params[0].toInt() }
+        return if (shot == 1) maxOf(2, normal) else normal
     }
 
     @Readonly
@@ -910,6 +913,11 @@ class MapUnit : IsPartOfGameInfoSerialization {
         newUnit.instanceName = instanceName
         newUnit.currentMovement = currentMovement
         newUnit.attacksThisTurn = attacksThisTurn
+        newUnit.secondShot = secondShot
+        newUnit.poisonPerTurn = poisonPerTurn
+        for (status in statusMap.values)
+            if (status.name != com.unciv.online.Plastuns.REVEALED || name != "Crypt Spider")
+                newUnit.setStatus(status.name, status.turnsLeft)
         newUnit.isTransported = isTransported
         for (promotion in newUnit.promotions.promotions)
             if (promotion !in promotions.promotions)

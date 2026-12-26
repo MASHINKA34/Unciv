@@ -189,6 +189,7 @@ class UnitTurnManager(val unit: MapUnit) {
             Log.info(OnlineLogTags.nuclear, "Turn %d, %s: embarked %s (id %d) at %s starts with %.1f movement",
                 unit.civ.gameInfo.turns, unit.civ.civID, unit.name, unit.id, unit.getTile().position, unit.currentMovement)
         unit.attacksThisTurn = 0
+        unit.secondShot = 0
         unit.freePillagesUsed = 0 // Unciv Online, pack 2: free pillages of the Diversant
         com.unciv.online.Packs.startTurn(unit) // Unciv Online, stage 9: every member of a pack may attack again
         unit.due = true

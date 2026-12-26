@@ -177,6 +177,24 @@ class RocketVolleyTests {
         assertEquals(40, victim.health)
     }
 
+    @Test
+    fun `two plague hits deal sixty six damage but do not stack poison`() {
+        val launcher = game.addUnit("Plague Rocket Artillery", soviets, tile(0, 3))
+        val victim = game.addUnit("Warrior", enemy, tile(2, 3))
+        assertTrue(UnitActions.invokeUnitAction(launcher, UnitActionType.SwitchVolley))
+        val target = victim.getTile()
+        val zone = target.getTilesInDistance(1).toList()
+        val result = RocketVolleys.fire(launcher, target, ScriptedRockets(zone.indexOf(target), zone.indexOf(target), zone.indexOfFirst { it != target }))
+        assertEquals(8, result.rocketTiles.size)
+        assertEquals(2, result.hits)
+        assertEquals(34, victim.health)
+        assertEquals(2, victim.getStatus("Poisoned")?.turnsLeft)
+        assertEquals(10, victim.poisonPerTurn)
+        assertFalse(launcher.canAttack())
+        com.unciv.logic.map.mapunit.UnitTurnManager(victim).startTurn()
+        assertEquals(24, victim.health)
+    }
+
     //region Unit and zones
 
     @Test

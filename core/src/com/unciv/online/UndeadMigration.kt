@@ -9,12 +9,29 @@ object UndeadMigration {
         if (game.ruleset.units[Gravediggers.NAME]?.uniqueTo != "Undead") return
         val owners = game.civilizations.filter { it.nation.name == "Undead" }
         if (owners.isEmpty()) return
-        val replacements = mapOf("Worker" to Gravediggers.NAME)
+        val replacements = game.ruleset.units.values.filter { it.uniqueTo == "Undead" && it.replaces in
+            setOf("Worker", "Archer", "Composite Bowman", "Crossbowman", "Gatling Gun", "Machine Gun",
+                "Catapult", "Trebuchet", "Cannon", "Artillery", "Rocket Artillery")
+        }.associate { it.replaces!! to it.name }
         val ownerIds = owners.mapTo(hashSetOf()) { it.civID }
         var changed = 0
         for (tile in game.tileMap.tileList) for (unit in tile.getUnits()) {
             if (unit.owner !in ownerIds) continue
-            val target = replacements[unit.name] ?: continue
+            val original = game.ruleset.units[unit.name] ?: continue
+            if (original.uniqueTo != null && original.uniqueTo != "Undead") continue
+            val tier = unit.equipmentTier
+            val archer = unit.name == "Crypt Spider" || unit.name in UndeadUnits.archers ||
+                unit.name in setOf("Archer", "Composite Bowman", "Crossbowman", "Gatling Gun", "Machine Gun")
+            if (unit.name == "Crypt Spider") unit.statusMap.remove(Plastuns.REVEALED)
+            val target = when {
+                tier == null -> replacements[unit.name]
+                archer && tier == "Mechanized Infantry" -> "Bone Battery"
+                archer && tier in setOf("Composite Bowman", "Crossbowman", "Gatling Gun", "Machine Gun") -> replacements[tier]
+                original.unitType == "Siege" && tier in setOf("Trebuchet", "Cannon", "Artillery", "Rocket Artillery") -> replacements[tier]
+                else -> null
+            } ?: continue
+            if (game.ruleset.units[target]?.uniqueTo != "Undead") continue
+            unit.equipmentTier = null
             Log.debug(OnlineLogTags.undead, "Turn %d, %s: restoring %s id=%d as %s",
                 game.turns, unit.owner, unit.name, unit.id, target)
             unit.name = target

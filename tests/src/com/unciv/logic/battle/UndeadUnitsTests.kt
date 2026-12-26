@@ -28,7 +28,7 @@ import kotlin.random.Random
 
 /**
  * Unciv Online, stage 9: the units of the Undead - their numbers, the plague of the Plague Cart and the Plague Mortar, the poison,
- * the frost of the Ice Serpent, the stench of the Abomination, the aura of the Death Knight, the stealth of the Crypt Spider and
+ * the frost of the Ice Serpent, the stench of the Abomination, the aura of the Death Knight, the web of the Crypt Spider and
  * the Ghost Ship. Output is shown to check the log lines.
  */
 @RunWith(BaseTestRunner::class)
@@ -289,21 +289,67 @@ class UndeadUnitsTests {
     // region Stealth
 
     @Test
-    fun `the Crypt Spider hides only after holding its position for a whole turn and an attack reveals it`() {
+    fun `the Crypt Spider is visible and web rolls once at the fifty percent boundary`() {
         val spider = unit("Crypt Spider", undead, 0, 0)
-        unit("Swordsman", enemy, 4, 0)
-        assertFalse("just placed - not hidden", spider.hasActiveInvisibilityUnique(enemy))
-        assertEquals(listOf("Not hidden: hides after holding its position for a whole turn"), Plastuns.getStatusLines(spider))
-
+        val victim = unit("Swordsman", enemy, 2, 0)
         endTurn(spider)
         startTurn(spider)
-        assertTrue("held its position - hidden", spider.hasActiveInvisibilityUnique(enemy))
-        assertEquals(listOf("Hidden from enemies that are not adjacent"), Plastuns.getStatusLines(spider))
+        assertFalse(spider.hasActiveInvisibilityUnique(enemy))
+        assertTrue(Plastuns.getStatusLines(spider).isEmpty())
+        fun hit(roll: Int) = UndeadUnits.afterStrike(MapUnitCombatant(spider), MapUnitCombatant(victim), fixedRoll(roll))
+        hit(50)
+        assertFalse(victim.hasStatus(UndeadUnits.WEBBED))
+        hit(49)
+        assertEquals(2, victim.getStatus(UndeadUnits.WEBBED)?.turnsLeft)
+        startTurn(victim)
+        assertFalse(victim.canAttack())
+        assertFalse(victim.hasMovement())
+        endTurn(victim)
+        startTurn(victim)
+        assertFalse(victim.hasStatus(UndeadUnits.WEBBED))
+        assertTrue(victim.canAttack())
+    }
 
-        val target = unit("Swordsman", enemy, 2, 0)
-        Battle.attack(MapUnitCombatant(spider), MapUnitCombatant(target))
-        assertTrue(spider.hasStatus(Plastuns.REVEALED))
-        assertFalse("revealed after attacking", spider.hasActiveInvisibilityUnique(enemy))
+    @Test
+    fun `trained archers roll once, no automatic damage or third shot`() {
+        val victim = unit("Infantry", enemy, 2, 1)
+        for ((i, name) in UndeadUnits.archers.withIndex()) {
+            val archer = unit(name, undead, i, 0)
+            assertEquals(if (i == 1) 3 else 2, archer.getRange())
+            assertFalse(archer.hasActiveInvisibilityUnique(enemy))
+            UndeadUnits.rollSecondShot(archer, fixedRoll(49))
+            UndeadUnits.rollSecondShot(archer, fixedRoll(50))
+            assertEquals(2, archer.maxAttacksPerTurn())
+            assertEquals(100, victim.health)
+            archer.attacksThisTurn = 1
+            assertTrue(archer.canAttack())
+            archer.attacksThisTurn = 2
+            assertFalse(archer.canAttack())
+            startTurn(archer)
+            UndeadUnits.rollSecondShot(archer, fixedRoll(50))
+            UndeadUnits.rollSecondShot(archer, fixedRoll(0))
+            assertEquals(1, archer.maxAttacksPerTurn())
+        }
+        assertNull(game.ruleset.units.getValue("Bone Battery").upgradesTo)
+        assertEquals("Bone Battery", game.ruleset.units.getValue("Grave Machine Gun").upgradesTo)
+        assertEquals("Skeleton Archer", undead.getEquivalentUnit("Composite Bowman").name)
+    }
+
+    @Test
+    fun `plague engines prolong neither the single poison tick nor the healing ban`() {
+        for ((i, name) in listOf("Plague Trebuchet", "Plague Cannon").withIndex()) {
+            val siege = unit(name, undead, i, 0)
+            val victim = unit("Infantry", enemy, i, 2)
+            UndeadUnits.afterStrike(MapUnitCombatant(siege), MapUnitCombatant(victim))
+            assertEquals(1, victim.getStatus(UndeadUnits.POISONED)?.turnsLeft)
+            startTurn(victim)
+            assertEquals(90, victim.health)
+            assertTrue(victim.hasStatus(HealingBlocks.NO_HEALING))
+            endTurn(victim)
+            startTurn(victim)
+            assertFalse(victim.hasStatus(HealingBlocks.NO_HEALING))
+            assertEquals(90, victim.health)
+        }
     }
 
     @Test

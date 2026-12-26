@@ -60,6 +60,9 @@ class UpgradeTests {
                     Assert.assertFalse(result.upgrade.canPerformUpgrade(upgrade, isFree = true))
                 } else {
                     Assert.assertEquals(target.name, result.name)
+                    Assert.assertEquals(target.uniques, result.baseUnit.uniques)
+                    Assert.assertEquals(target.range, result.baseUnit.range)
+                    Assert.assertEquals(target.rangedStrength, result.baseUnit.rangedStrength)
                     Assert.assertNull(result.equipmentTier)
                 }
                 Assert.assertEquals(71, result.health)
@@ -69,7 +72,7 @@ class UpgradeTests {
                 checked++
             }
         }
-        Assert.assertEquals(20, checked)
+        Assert.assertEquals(26, checked)
     }
 
     @Test

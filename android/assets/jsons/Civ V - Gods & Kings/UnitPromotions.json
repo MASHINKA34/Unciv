@@ -794,6 +794,10 @@
 		"name": "Poisoned",
 		"uniques": ["Not shown on world screen", "Will not be displayed in Civilopedia"]
 	},
+	{
+		"name": "Webbed",
+		"uniques": ["Cannot move", "Cannot attack", "Not shown on world screen", "Will not be displayed in Civilopedia"]
+	},
 	{	// Unciv Online, stage 9: hit by the Ice Serpent - cannot move or attack on its next turn (UndeadUnits)
 		"name": "Frozen",
 		"uniques": ["Cannot move", "Cannot attack", "Not shown on world screen", "Will not be displayed in Civilopedia"]
