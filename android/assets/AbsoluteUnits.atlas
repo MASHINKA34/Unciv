@@ -4173,13 +4173,6 @@ TileSets/AbsoluteUnits/Units/Plague Rocket Artillery-2
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Trebuchet-2
-  rotate: false
-  xy: 210, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
 TileSets/AbsoluteUnits/Units/Bone Thrower
   rotate: false
   xy: 313, 4
@@ -4194,35 +4187,7 @@ TileSets/AbsoluteUnits/Units/Bone Thrower-1
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Grave Machine Gun-1
-  rotate: false
-  xy: 416, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
-TileSets/AbsoluteUnits/Units/Skeleton Archer-1
-  rotate: false
-  xy: 416, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
-TileSets/AbsoluteUnits/Units/Undead Crossbowman-1
-  rotate: false
-  xy: 416, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
 TileSets/AbsoluteUnits/Units/Bone Thrower-2
-  rotate: false
-  xy: 519, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
-TileSets/AbsoluteUnits/Units/Grave Machine Gun-2
   rotate: false
   xy: 519, 4
   size: 95, 81
@@ -4236,13 +4201,6 @@ TileSets/AbsoluteUnits/Units/Skeleton Archer-2
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Undead Crossbowman-2
-  rotate: false
-  xy: 519, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
 TileSets/AbsoluteUnits/Units/Grave Machine Gun
   rotate: false
   xy: 622, 4
@@ -4250,44 +4208,86 @@ TileSets/AbsoluteUnits/Units/Grave Machine Gun
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Cannon
+TileSets/AbsoluteUnits/Units/Grave Machine Gun-1
   rotate: false
   xy: 725, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Rocket Artillery
+TileSets/AbsoluteUnits/Units/Grave Machine Gun-2
   rotate: false
   xy: 828, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Trebuchet
+TileSets/AbsoluteUnits/Units/Undead Crossbowman-2
+  rotate: false
+  xy: 828, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Plague Cannon
   rotate: false
   xy: 931, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Trebuchet-1
+TileSets/AbsoluteUnits/Units/Plague Rocket Artillery
   rotate: false
   xy: 1034, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Skeleton Archer
+TileSets/AbsoluteUnits/Units/Plague Trebuchet
   rotate: false
   xy: 1137, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Undead Crossbowman
+TileSets/AbsoluteUnits/Units/Plague Trebuchet-1
   rotate: false
   xy: 1240, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Plague Trebuchet-2
+  rotate: false
+  xy: 1343, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Skeleton Archer
+  rotate: false
+  xy: 1446, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Skeleton Archer-1
+  rotate: false
+  xy: 1549, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Undead Crossbowman
+  rotate: false
+  xy: 1652, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Undead Crossbowman-1
+  rotate: false
+  xy: 1755, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
@@ -4340,13 +4340,6 @@ TileSets/AbsoluteUnits/Units/Bone Tankette-2
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Crypt Tank-2
-  rotate: false
-  xy: 210, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
 TileSets/AbsoluteUnits/Units/Crypt Assault Infantry
   rotate: false
   xy: 313, 93
@@ -4375,13 +4368,6 @@ TileSets/AbsoluteUnits/Units/Grave Guard-2
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Gunner-2
-  rotate: false
-  xy: 416, 93
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
 TileSets/AbsoluteUnits/Units/Crypt Tank
   rotate: false
   xy: 416, 4
@@ -4396,114 +4382,128 @@ TileSets/AbsoluteUnits/Units/Crypt Tank-1
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Grave Blade
+TileSets/AbsoluteUnits/Units/Crypt Tank-2
   rotate: false
   xy: 519, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Grave Blade-1
+TileSets/AbsoluteUnits/Units/Grave Blade
   rotate: false
   xy: 622, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Grave Blade-2
+TileSets/AbsoluteUnits/Units/Grave Blade-1
   rotate: false
   xy: 622, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Grave Guard
+TileSets/AbsoluteUnits/Units/Grave Blade-2
   rotate: false
   xy: 725, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
+TileSets/AbsoluteUnits/Units/Grave Guard
+  rotate: false
+  xy: 725, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
 TileSets/AbsoluteUnits/Units/Grave Guard-1
-  rotate: false
-  xy: 725, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
-TileSets/AbsoluteUnits/Units/Plague Gunner-1
-  rotate: false
-  xy: 725, 4
-  size: 95, 81
-  orig: 95, 81
-  offset: 0, 0
-  index: -1
-TileSets/AbsoluteUnits/Units/Great Ice Serpent
   rotate: false
   xy: 828, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Great Ice Serpent-1
+TileSets/AbsoluteUnits/Units/Great Ice Serpent
   rotate: false
   xy: 828, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Great Ice Serpent-2
+TileSets/AbsoluteUnits/Units/Great Ice Serpent-1
   rotate: false
   xy: 931, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Plague Gunner
+TileSets/AbsoluteUnits/Units/Great Ice Serpent-2
   rotate: false
   xy: 931, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Summoned Archer
+TileSets/AbsoluteUnits/Units/Plague Gunner
   rotate: false
   xy: 1034, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Summoned Archer-1
+TileSets/AbsoluteUnits/Units/Plague Gunner-1
   rotate: false
   xy: 1034, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Summoned Archer-2
+TileSets/AbsoluteUnits/Units/Plague Gunner-2
   rotate: false
   xy: 1137, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Wasteland Rider
+TileSets/AbsoluteUnits/Units/Summoned Archer
   rotate: false
   xy: 1137, 4
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Wasteland Rider-1
+TileSets/AbsoluteUnits/Units/Summoned Archer-1
   rotate: false
   xy: 1240, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
   index: -1
-TileSets/AbsoluteUnits/Units/Wasteland Rider-2
+TileSets/AbsoluteUnits/Units/Summoned Archer-2
   rotate: false
   xy: 1240, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Wasteland Rider
+  rotate: false
+  xy: 1343, 93
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Wasteland Rider-1
+  rotate: false
+  xy: 1343, 4
+  size: 95, 81
+  orig: 95, 81
+  offset: 0, 0
+  index: -1
+TileSets/AbsoluteUnits/Units/Wasteland Rider-2
+  rotate: false
+  xy: 1446, 93
   size: 95, 81
   orig: 95, 81
   offset: 0, 0
