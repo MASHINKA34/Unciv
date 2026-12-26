@@ -902,6 +902,8 @@ class Tile : IsPartOfGameInfoSerialization, TileInterface<Tile> {
     }
 
     fun setOwningCity(city: City?) {
+        if (owningCity != null && owningCity?.civ != city?.civ)
+            getWorkingCity()?.spiritTiles?.remove(position)
         if (improvementQueue.firstOrNull()?.builderOwner?.let { it != city?.civ?.civID } == true)
             com.unciv.online.Gravediggers.pause(this, "tile changed hands")
         if (roadOwner != "" && roadOwnerObject == null)

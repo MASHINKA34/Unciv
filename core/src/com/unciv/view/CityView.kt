@@ -163,6 +163,12 @@ class CityView(city: City,
         city.expansion.buyTile(getTile(tileView))
         return true
     }
+    @Readonly fun isSpiritTile(tile: TileView) = getTile(tile).position in city.spiritTiles
+    @Readonly fun hasFreeSpirit() = city.spiritSlots > city.spiritTiles.size
+    @Readonly fun canAssignSpirit(tile: TileView) = com.unciv.online.SpiritWorkers.available(city, getTile(tile))
+    fun assignSpirit(tile: TileView, workerId: Int?, from: TileView?) = canChangeState() &&
+        com.unciv.online.SpiritWorkers.assign(city, getTile(tile), workerId, from?.let { getTile(it) })
+
     fun tryWorkTile(tileView: TileView): Boolean {
         if (!canChangeState()) return false
         return city.workTile(getTile(tileView))

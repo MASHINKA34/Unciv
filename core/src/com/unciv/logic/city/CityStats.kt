@@ -375,7 +375,7 @@ class CityStats(val city: City) {
             }
         for (tile in workedTiles) {
             if (tile.isBlockaded() && city.isWorked(tile)) {
-                city.stopWorkingTile(tile)
+                if (!city.spiritTiles.remove(tile.position)) city.stopWorkingTile(tile)
                 city.shouldReassignPopulation = true
                 continue
             }

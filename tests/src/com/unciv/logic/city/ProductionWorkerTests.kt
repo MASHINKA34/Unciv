@@ -10,6 +10,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.mapunit.UnitTurnManager
 import com.unciv.models.UnitActionType
 import com.unciv.online.Gravediggers
+import com.unciv.online.SpiritWorkers
 import com.unciv.online.ProductionWorkers
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
@@ -190,6 +191,43 @@ class ProductionWorkerTests {
         assertEquals(50f, productionBonus(town), 0.01f)
         workers[1].action = UnitActionType.Sleep.value
         assertEquals(40f, productionBonus(town), 0.01f)
+    }
+
+    @Test
+    fun `spirits add yield without population, can move and cannot double work`() {
+        val undead = game.addCiv(game.ruleset.nations.getValue("Undead"))
+        val town = game.addCity(undead, game.getTile(-4, 0))
+        val center = town.getCenterTile()
+        val digger = game.addUnit("Gravedigger", undead, center)
+        assertNull(SpiritWorkers.cityFor(digger))
+        undead.tech.addTechnology("Theology", showNotification = false)
+        assertEquals(town, SpiritWorkers.cityFor(digger))
+        val tiles = town.getWorkableTiles().filter { SpiritWorkers.available(town, it) }.toList()
+        assertTrue(ProductionWorkers.startWorking(digger))
+        val free = town.population.getFreePopulation()
+        assertFalse(SpiritWorkers.assign(town, center, digger.id))
+        assertEquals(digger, center.civilianUnit)
+        assertTrue(SpiritWorkers.assign(town, tiles[0], digger.id))
+        assertNull(center.civilianUnit)
+        assertNull(ProductionWorkers.getStatPercentBonus(town))
+        assertEquals(free, town.population.getFreePopulation())
+        assertFalse(town.workTile(tiles[0]))
+        assertFalse(town.stopWorkingTile(tiles[0]))
+        assertTrue(tiles[0].providesYield())
+        val copy = town.clone()
+        assertEquals(town.spiritTiles, copy.spiritTiles)
+        assertTrue(SpiritWorkers.assign(town, tiles[1], from = tiles[0]))
+        assertFalse(tiles[0].providesYield())
+        assertEquals(setOf(tiles[0].position), copy.spiritTiles)
+        town.reassignAllPopulation()
+        assertTrue(town.spiritTiles.intersect(town.workedTiles).isEmpty())
+        assertEquals(1, town.spiritTiles.size)
+        val next = game.addUnit("Gravedigger", undead, center)
+        assertFalse(SpiritWorkers.assign(town, tiles[1], next.id))
+        assertEquals(next, center.civilianUnit)
+        SpiritWorkers.clear(town)
+        assertEquals(0, town.spiritSlots)
+        assertTrue(town.spiritTiles.isEmpty())
     }
 
     private fun workAction(u: MapUnit = worker) = ProductionWorkers.getWorkOnProductionAction(u, u.getTile())

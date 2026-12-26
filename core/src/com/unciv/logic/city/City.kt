@@ -109,6 +109,9 @@ class City : IsPartOfGameInfoSerialization, INamed {
 
     /** Tiles that have population assigned to them */
     var workedTiles = HashSet<HexCoord>()
+    // Independent of population. A lost or blockaded tile frees an existing slot.
+    var spiritSlots = 0
+    var spiritTiles = HashSet<HexCoord>()
 
     /** Tiles that the population in them won't be reassigned */
     var lockedTiles = HashSet<HexCoord>()
@@ -202,6 +205,8 @@ class City : IsPartOfGameInfoSerialization, INamed {
         toReturn.disabledConstructions.addAll(disabledConstructions)
         toReturn.tiles = tiles
         toReturn.workedTiles = workedTiles
+        toReturn.spiritSlots = spiritSlots
+        toReturn.spiritTiles = HashSet(spiritTiles)
         toReturn.lockedTiles = lockedTiles
         toReturn.resourceStockpiles = resourceStockpiles.clone()
         toReturn.isBeingRazed = isBeingRazed
@@ -231,7 +236,7 @@ class City : IsPartOfGameInfoSerialization, INamed {
     @Readonly fun getTiles(): Sequence<Tile> = tiles.asSequence().map { tileMap[it] }
     @Readonly fun getWorkableTiles() = tilesInRange.asSequence().filter { it.getOwner() == civ }
     @Readonly fun getWorkedTiles(): Sequence<Tile> = workedTiles.asSequence().map { tileMap[it] }
-    @Readonly fun isWorked(tile: Tile) = workedTiles.contains(tile.position)
+    @Readonly fun isWorked(tile: Tile) = tile.position in workedTiles || tile.position in spiritTiles
 
     @Readonly fun isCapital(): Boolean = cityConstructions.builtBuildingUniqueMap.hasUnique(UniqueType.IndicatesCapital, state)
     @Readonly fun isCoastal(): Boolean = centerTile.isAdjacentToCoast()
@@ -381,6 +386,7 @@ class City : IsPartOfGameInfoSerialization, INamed {
 
     //region state-changing functions
     fun lockTile(tile: Tile): Boolean {
+        if (tile.position in spiritTiles) return false
         require(isWorked(tile)) { "Cannot lock tile ${tile.position} — not worked by $name" }
         return lockedTiles.add(tile.position)
     }
@@ -388,12 +394,12 @@ class City : IsPartOfGameInfoSerialization, INamed {
 
     fun workTile(tile: Tile): Boolean {
         require(getWorkableTiles().contains(tile)) { "Tile ${tile.position} is not workable by $name" }
-        if (isWorked(tile)) return false
+        if (tile.isWorked()) return false
         workedTiles = workedTiles.withItem(tile.position)
         return true
     }
     fun stopWorkingTile(tile: Tile): Boolean {
-        if (!isWorked(tile)) return false
+        if (tile.position !in workedTiles) return false
         unlockTile(tile)
         workedTiles = workedTiles.withoutItem(tile.position)
         return true

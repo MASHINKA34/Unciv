@@ -28,6 +28,12 @@ object UiOnlyUnitActions {
     fun getUnitActions(unit: MapUnit): Sequence<UiUnitAction> {
         val unitView = GUI.getWorldScreen().selectedGameView.getMapUnitView(unit)
         return sequenceOf(
+            com.unciv.online.SpiritWorkers.cityFor(unit)?.let { city ->
+                UiUnitAction(UiUnitActionType.SacrificeWorker, action = {
+                    val view = GUI.getWorldScreen().selectedGameView.getCityView(city)
+                    UncivGame.Current.pushScreen { com.unciv.ui.screens.cityscreen.CityScreen(view, sacrificeId = unit.id) }
+                }.takeIf { com.unciv.online.SpiritWorkers.hasSpace(city) })
+            },
             getConstructImprovementAction(unit),
             getConnectRoadAction(unit),
             getPromoteAction(unitView),

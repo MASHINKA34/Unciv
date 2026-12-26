@@ -192,6 +192,7 @@ enum class UiUnitActionType private constructor(
     AirSweep(UnitActionType.AirSweep, portrait("AirSweep"), false, useFrequency = 90f),
     SetUp(UnitActionType.SetUp, portrait("SetUp"), false, UncivSound.Setup, useFrequency = 85f),
     FoundCity(UnitActionType.FoundCity, portrait("FoundCity"), uncivSound = UncivSound.Chimes, useFrequency = 80f),
+    SacrificeWorker("Sacrifice Gravedigger", { ImageGetter.getImage("TileIcons/SpiritWorker") }, false, useFrequency = 98f),
     ConstructImprovement("Construct improvement", portrait("ConstructImprovement"), false, useFrequency = 85f),
     Repair(UnitActionType.Repair, portrait("Repair"), uncivSound = UncivSound.Construction, useFrequency = 90f),
     CreateImprovement(UnitActionType.CreateImprovement, null, false, UncivSound.Chimes, useFrequency = 85f) {

@@ -105,6 +105,12 @@ class CityTileGroup(val cityView: CityView, tileView: TileView, tileSetStrings: 
                 layerYield.dimYields(true)
             }
 
+            cityView.isSpiritTile(tileView) -> {
+                icon = ImageGetter.getImage("TileIcons/SpiritWorker")
+                setUndimmed()
+                layerYield.dimYields(false)
+            }
+
             // Locked
             tileView.isLocked() -> {
                 icon = ImageGetter.getImage("TileIcons/Locked")

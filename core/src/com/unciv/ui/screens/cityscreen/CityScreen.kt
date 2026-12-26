@@ -53,7 +53,8 @@ class CityScreen(
     /** City ambience sound player proxies can be passed from one CityScreen instance to the next
      *  to avoid premature stops or rewinds. Only the fresh CityScreen from WorldScreen or Overview
      *  will instantiate a new CityAmbiencePlayer and start playing. */
-    ambiencePlayer: CityAmbiencePlayer? = null
+    ambiencePlayer: CityAmbiencePlayer? = null,
+    private var sacrificeId: Int? = null
 ): BaseScreen(), RecreateOnResize {
     companion object {
         /** Distance from stage edges to floating widgets */
@@ -177,6 +178,8 @@ class CityScreen(
         }
 
         globalShortcuts.add(KeyboardBinding.Civilopedia) { openCivilopedia() }
+        if (sacrificeId != null || cityView.hasFreeSpirit())
+            ToastPopup("Select an unworked tile for the spirit", this)
     }
 
     override fun getCivilopediaRuleset() = cityView.getRuleset()
@@ -374,7 +377,7 @@ class CityScreen(
         for (tileGroup in cityTileGroups) {
             tileGroup.onClick { tileGroupOnClick(tileGroup) }
             tileGroup.layerMisc.onWorkedIconClick = {
-                tileWorkedIconOnClick(tileGroup)
+                if (!spiritSelection(tileGroup.tileView)) tileWorkedIconOnClick(tileGroup)
                 tileGroupOnClick(tileGroup)
             }
             tileGroup.layerMisc.onWorkedIconDoubleClick = { tileWorkedIconDoubleClick(tileGroup) }
@@ -465,6 +468,7 @@ class CityScreen(
 
 
     private fun tileWorkedIconDoubleClick(tileGroup: CityTileGroup) {
+        if (spiritSelection(tileGroup.tileView)) return
         if (!canChangeState || cityView.isPuppet() || tileGroup.tileState != CityTileState.WORKABLE) return
 
         // Double-click should lead to locked tiles - both for unworked AND worked tiles
@@ -478,7 +482,35 @@ class CityScreen(
         updateAsync()
     }
 
+    private var movingSpirit: TileView? = null
+
+    private fun spiritSelection(tile: TileView) = canChangeState && (sacrificeId != null ||
+        movingSpirit != null || cityView.isSpiritTile(tile) || cityView.hasFreeSpirit() && cityView.canAssignSpirit(tile))
+
     private fun tileGroupOnClick(tileGroup: CityTileGroup) {
+        val tile = tileGroup.tileView
+        if (spiritSelection(tile)) {
+            val workerId = sacrificeId
+            when {
+                workerId == null && cityView.isSpiritTile(tile) -> {
+                    movingSpirit = if (movingSpirit == tile) null else tile
+                    if (movingSpirit != null) ToastPopup("Select an unworked tile for the spirit", this)
+                }
+                !cityView.canAssignSpirit(tile) -> ToastPopup("Select an unworked tile for the spirit", this)
+                workerId != null -> ConfirmPopup(this, "Sacrifice this Gravedigger to work the selected tile?",
+                    "Sacrifice Gravedigger", restoreDefault = { sacrificeId = null }) {
+                    if (!cityView.assignSpirit(tile, workerId, null)) ToastPopup("Tile unavailable", this)
+                    sacrificeId = null
+                    updateAsync()
+                }.open()
+                else -> {
+                    if (!cityView.assignSpirit(tile, null, movingSpirit)) ToastPopup("Tile unavailable", this)
+                    movingSpirit = null
+                    updateAsync()
+                }
+            }
+            return
+        }
         if (cityView.isPuppet()) return
         val tileInfo = tileGroup.tileView
 
