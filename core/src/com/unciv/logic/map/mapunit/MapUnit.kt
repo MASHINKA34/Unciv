@@ -892,6 +892,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
     fun setTransients(ruleset: Ruleset) {
         promotions.setTransients(this)
         com.unciv.online.Packs.setTransients(this) // Unciv Online, stage 9: promotions of the pack members
+        com.unciv.online.UndeadUnits.clearIneligibleShots(this)
         baseUnit = ruleset.units[name]
                 ?: throw java.lang.Exception("Unit $name is not found!")
 
@@ -921,6 +922,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
         newUnit.currentMovement = currentMovement
         newUnit.attacksThisTurn = attacksThisTurn
         newUnit.secondShot = secondShot
+        com.unciv.online.UndeadUnits.clearIneligibleShots(newUnit)
         newUnit.poisonPerTurn = poisonPerTurn
         for (status in statusMap.values)
             if (status.name != com.unciv.online.Plastuns.REVEALED || name != "Crypt Spider")

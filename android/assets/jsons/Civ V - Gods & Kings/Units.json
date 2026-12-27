@@ -2389,7 +2389,7 @@
 		"obsoleteTech": "Machinery",
 		"upgradesTo": "Crossbowman",
 		"attackSound": "arrow",
-		"uniques": ["Comment [After the first shot, 50% chance to fire again at a target of your choice.]"],
+		"uniques": ["Comment [After the first shot, 20% chance to fire again at a target of your choice.]"],
 		"range": 2
 	},
 	{
@@ -2405,7 +2405,7 @@
 		"upgradesTo": "Gatling Gun",
 		"obsoleteTech": "Industrialization",
 		"attackSound": "crossbow",
-		"uniques": ["Comment [After the first shot, 50% chance to fire again at a target of your choice.]"],
+		"uniques": ["Comment [After the first shot, 20% chance to fire again at a target of your choice.]"],
 		"range": 3
 	},
 	{
@@ -2421,8 +2421,7 @@
 		"requiredTech": "Industrialization",
 		"upgradesTo": "Machine Gun",
 		"obsoleteTech": "Ballistics",
-		"attackSound": "machinegun",
-		"uniques": ["Comment [After the first shot, 50% chance to fire again at a target of your choice.]"]
+		"attackSound": "machinegun"
 	},
 	{
 		"name": "Grave Machine Gun",
@@ -2437,7 +2436,6 @@
 		"requiredTech": "Ballistics",
 		"upgradesTo": "Bone Battery",
 		"attackSound": "machinegun",
-		"uniques": ["Comment [After the first shot, 50% chance to fire again at a target of your choice.]"],
 		"obsoleteTech": "Mobile Tactics"
 	},
 	{
@@ -2448,7 +2446,7 @@
 		"strength": 90,
 		"cost": 375,
 		"requiredTech": "Mobile Tactics",
-		"uniques": ["Never appears as a Barbarian unit", "Takes [40] damage from mines", "Comment [After the first shot, 50% chance to fire again at a target of your choice.]"],
+		"uniques": ["Never appears as a Barbarian unit", "Takes [40] damage from mines"],
 		"attackSound": "machinegun",
 		"range": 2,
 		"rangedStrength": 90
@@ -2512,7 +2510,7 @@
 		"requiredResource": "Iron",
 		"hurryCostModifier": 20,
 		"attackSound": "metalhit",
-		"uniques": ["Heals [25] damage if it kills a unit"]
+		"uniques": ["Heals [10] damage if it kills a unit"]
 	},
 	{
 		"name": "Plague Gunner",
@@ -2526,7 +2524,7 @@
 		"upgradesTo": "Rifleman",
 		"obsoleteTech": "Rifling",
 		"attackSound": "shot",
-		"uniques": ["Heals [25] damage if it kills a unit", "Units it hits lose [10] HP at the start of each of their next [2] turns, not below 1 HP"]
+		"uniques": ["Heals [10] damage if it kills a unit"]
 	},
 	{
 		"name": "Crypt Assault Infantry",
@@ -2540,7 +2538,7 @@
 		"upgradesTo": "Infantry",
 		"obsoleteTech": "Plastics",
 		"attackSound": "shot",
-		"uniques": ["Heals [25] damage if it kills a unit"]
+		"uniques": ["Heals [10] damage if it kills a unit"]
 	},
 	{
 		"name": "Grave Guard",
@@ -2554,7 +2552,7 @@
 		"upgradesTo": "Mechanized Infantry",
 		"obsoleteTech": "Mobile Tactics",
 		"attackSound": "shot",
-		"uniques": ["Heals [25] damage if it kills a unit"]
+		"uniques": ["Heals [10] damage if it kills a unit"]
 	},
 	{
 		"name": "Armored Legionary",
@@ -2565,7 +2563,7 @@
 		"strength": 90,
 		"cost": 375,
 		"requiredTech": "Mobile Tactics",
-		"uniques": ["Never appears as a Barbarian unit", "Takes [40] damage from mines", "Heals [25] damage if it kills a unit"],
+		"uniques": ["Never appears as a Barbarian unit", "Takes [40] damage from mines", "Heals [10] damage if it kills a unit"],
 		"attackSound": "tankshot"
 	},
 	{
@@ -2624,7 +2622,7 @@
 		"cost": 425,
 		"requiredTech": "Stealth",
 		"requiredResource": "Aluminum",
-		"uniques": ["Damage taken from interception reduced by [100]%", "Cannot be carried by [Carrier] units", "[+4] Sight", "Can see over obstacles", "[100]% chance that a unit it hits cannot move or attack on its next turn", "Comment [On attacking a city, 20% chance to kill one citizen. The last citizen survives.]"],
+		"uniques": ["Damage taken from interception reduced by [100]%", "Cannot be carried by [Carrier] units", "[+4] Sight", "Can see over obstacles", "[40]% chance that a unit it hits cannot move or attack on its next turn", "Comment [On attacking a city, 5% chance to kill one citizen. The last citizen survives.]"],
 		"promotions": ["Evasion"],
 		"attackSound": "bombing"
 	},
@@ -2651,7 +2649,7 @@
 		"requiredTech": "Agriculture",
 		"obsoleteTech": "Metal Casting",
 		"upgradesTo": "Swordsman",
-		"uniques": ["May upgrade to [Spearman] through ruins-like effects", "Heals [25] damage if it kills a unit"],
+		"uniques": ["May upgrade to [Spearman] through ruins-like effects", "Heals [10] damage if it kills a unit"],
 		"attackSound": "nonmetalhit"
 	},
 	{
@@ -2698,7 +2696,7 @@
 		"upgradesTo": "Musketman",
 		"obsoleteTech": "Gunpowder",
 		"requiredResource": "Iron",
-		"uniques": ["Enemy units ending their turn next to it lose [5] HP, not below 1 HP", "Heals [25] damage if it kills a unit"],
+		"uniques": ["Enemy units ending their turn next to it lose [5] HP, not below 1 HP", "Heals [10] damage if it kills a unit"],
 		"attackSound": "metalhit"
 	},
 	{
@@ -2727,7 +2725,7 @@
 		"requiredTech": "Rifling",
 		"obsoleteTech": "Replaceable Parts",
 		"upgradesTo": "Great War Infantry",
-		"uniques": ["[+15]% Strength <when defending>", "Heals [25] damage if it kills a unit", "Comment [Killing a military unit on attack restores all movement and attacks.]"],
+		"uniques": ["[+15]% Strength <when defending>", "Heals [10] damage if it kills a unit", "Comment [Killing a military unit on attack restores all movement. The attack stays spent.]"],
 		"attackSound": "metalhit"
 	},
 	{
@@ -2776,7 +2774,7 @@
 		"requiredTech": "Radar",
 		"requiredResource": "Oil",
 		"upgradesTo": "Stealth Bomber",
-		"uniques": ["[50]% chance that a unit it hits cannot move or attack on its next turn"],
+		"uniques": ["[20]% chance that a unit it hits cannot move or attack on its next turn"],
 		"attackSound": "bombing"
 	},
 	{
@@ -2803,7 +2801,7 @@
 		"cost": 425,
 		"requiredTech": "Nuclear Fusion",
 		"requiredResource": "Uranium",
-		"uniques": ["Can move after attacking", "No defensive terrain bonus", "Never appears as a Barbarian unit", "Military land units it kills rise as [Skeleton] units of its civilization", "Comment [On attack, 40% chance to execute one military unit.]", "Comment [Lich aura heals self and allies within 3 tiles by 10 HP at the start of their turn. Does not stack.]", "Comment [Each raising has equal chances to summon a melee Skeleton or a Summoned Archer.]"],
+		"uniques": ["Can move after attacking", "No defensive terrain bonus", "Never appears as a Barbarian unit", "Military land units it kills rise as [Skeleton] units of its civilization", "Comment [On attack, 20% chance to execute one military unit.]", "Comment [Lich aura heals self and allies within 3 tiles by 10 HP at the start of their turn. Does not stack.]", "Comment [Each raising has equal chances to summon a melee Skeleton or a Summoned Archer.]"],
 		"attackSound": "gdrAttack"
 	},
 	{

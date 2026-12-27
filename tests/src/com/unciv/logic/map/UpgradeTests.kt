@@ -76,6 +76,51 @@ class UpgradeTests {
     }
 
     @Test
+    fun `upgrading crossbowmen clears the granted shot for the entire pack`() {
+        val civ = testGame.addCiv(testGame.ruleset.nations.getValue("Undead"), isPlayer = true)
+        val unit = testGame.addUnit("Undead Crossbowman", civ, testGame.getTile(0, 0))
+        val partner = testGame.addUnit("Undead Crossbowman", civ, testGame.getTile(0, 1))
+        Assert.assertTrue(com.unciv.online.Packs.merge(unit, partner))
+        unit.secondShot = 1
+        unit.packMembers.single().secondShot = 1
+        val upgrade = unit.upgrade.getUpgrades().single { it.upgradedUnit.name == "Bone Thrower" }
+        unit.upgrade.performUpgrade(upgrade, isFree = true)
+        val result = civ.units.getUnitById(unit.id)!!
+        Assert.assertEquals("Bone Thrower", result.name)
+        Assert.assertEquals(0, result.secondShot)
+        Assert.assertEquals(0, result.packMembers.single().secondShot)
+        Assert.assertEquals(1, result.maxAttacksPerTurn())
+    }
+
+    @Test
+    fun `loading an old pack preserves early rolls but clears late second shots without refunding attacks`() {
+        val civ = testGame.addCiv(testGame.ruleset.nations.getValue("Undead"))
+        val json = com.unciv.json.json()
+        val line = listOf("Skeleton Archer", "Undead Crossbowman", "Bone Thrower", "Grave Machine Gun", "Bone Battery")
+        for ((i, name) in line.withIndex()) {
+            val archer = testGame.addUnit(name, civ, testGame.getTile(i, 0))
+            archer.secondShot = 1
+            archer.attacksThisTurn = 1
+            archer.currentMovement = 1f
+            archer.packMembers.add(com.unciv.online.PackMember().apply {
+                id = 100 + i
+                attacksThisTurn = 1
+                secondShot = if (i < 2) -1 else 1
+            })
+            val loaded = json.fromJson(com.unciv.logic.map.mapunit.MapUnit::class.java, json.toJson(archer))
+            loaded.civ = civ
+            loaded.currentTile = archer.currentTile
+            loaded.setTransients(testGame.ruleset)
+            Assert.assertEquals(name, if (i < 2) 1 else 0, loaded.secondShot)
+            Assert.assertEquals(name, if (i < 2) -1 else 0, loaded.packMembers.single().secondShot)
+            Assert.assertEquals(name, 1, loaded.attacksThisTurn)
+            Assert.assertEquals(name, 1, loaded.packMembers.single().attacksThisTurn)
+            Assert.assertEquals(name, i < 2, loaded.canAttack())
+            Assert.assertEquals(name, i < 2, "Second shot available" in com.unciv.online.UndeadUnits.getStatusLines(loaded))
+        }
+    }
+
+    @Test
     fun `legacy equipment and queues migrate once without replacing the soldiers`() {
         val civ = testGame.addCiv(testGame.ruleset.nations.getValue("Undead"))
         val city = testGame.addCity(civ, testGame.getTile(0, 0))
@@ -96,6 +141,8 @@ class UpgradeTests {
         pack.currentMovement = 0.5f
         pack.packMembers.add(com.unciv.online.PackMember().apply { id = 80; health = 38 })
         val infantry = testGame.addUnit("Mechanized Infantry", civ, testGame.getTile(0, 2))
+        val lateArcher = testGame.addUnit("Bone Thrower", civ, testGame.getTile(0, 3))
+        lateArcher.equipmentTier = "Mechanized Infantry"
         val mortar = testGame.addUnit("Plague Mortar", civ, testGame.getTile(1, 1))
         val rockets = testGame.addUnit("Plague Mortar", civ, testGame.getTile(1, 2))
         rockets.equipmentTier = "Rocket Artillery"
@@ -116,6 +163,8 @@ class UpgradeTests {
             Assert.assertEquals(80, pack.packMembers.single().id)
             Assert.assertEquals(38, pack.packMembers.single().health)
             Assert.assertEquals("Armored Legionary", infantry.name)
+            Assert.assertEquals("Bone Battery", lateArcher.name)
+            Assert.assertNull(lateArcher.equipmentTier)
             Assert.assertEquals("Plague Mortar", mortar.name)
             Assert.assertEquals("Plague Rocket Artillery", rockets.name)
             Assert.assertNull(rockets.equipmentTier)

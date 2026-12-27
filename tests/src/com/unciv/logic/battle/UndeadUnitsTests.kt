@@ -202,7 +202,7 @@ class UndeadUnitsTests {
         game.addCity(undead, tile(0, 0)) // an air unit needs a base
         val serpent = unit("Ice Serpent", undead, 0, 0)
         val victim = unit("Swordsman", enemy, 3, 0)
-        UndeadUnits.afterStrike(MapUnitCombatant(serpent), MapUnitCombatant(victim), fixedRoll(49))
+        UndeadUnits.afterStrike(MapUnitCombatant(serpent), MapUnitCombatant(victim), fixedRoll(19))
         assertTrue(victim.hasStatus(UndeadUnits.FROZEN))
         assertTrue(UndeadUnits.getStatusLines(victim).contains("Frozen: cannot move or attack on its next turn"))
         assertTrue(enemy.notifications.any { it.text == "An enemy [Ice Serpent] froze our [Swordsman]: it cannot move or attack on its next turn" })
@@ -223,11 +223,11 @@ class UndeadUnitsTests {
     }
 
     @Test
-    fun `the frost has a 50 percent chance and does not touch cities`() {
+    fun `the frost has a 20 percent chance and does not touch cities`() {
         game.addCity(undead, tile(0, 0)) // an air unit needs a base
         val serpent = unit("Ice Serpent", undead, 0, 0)
         val victim = unit("Swordsman", enemy, 3, 0)
-        UndeadUnits.afterStrike(MapUnitCombatant(serpent), MapUnitCombatant(victim), fixedRoll(50))
+        UndeadUnits.afterStrike(MapUnitCombatant(serpent), MapUnitCombatant(victim), fixedRoll(20))
         assertFalse(victim.hasStatus(UndeadUnits.FROZEN))
         val city = game.addCity(enemy, tile(5, 0))
         UndeadUnits.afterStrike(MapUnitCombatant(serpent), CityCombatant(city), fixedRoll(0))
@@ -312,14 +312,24 @@ class UndeadUnitsTests {
     }
 
     @Test
-    fun `trained archers roll once, no automatic damage or third shot`() {
+    fun `only the two early archers roll once at 20 percent, no automatic damage or third shot`() {
         val victim = unit("Infantry", enemy, 2, 1)
-        for ((i, name) in UndeadUnits.archers.withIndex()) {
+        val line = listOf("Skeleton Archer", "Undead Crossbowman", "Bone Thrower", "Grave Machine Gun", "Bone Battery")
+        for ((i, name) in line.withIndex()) {
             val archer = unit(name, undead, i, 0)
             assertEquals(if (i == 1) 3 else 2, archer.getRange())
             assertFalse(archer.hasActiveInvisibilityUnique(enemy))
-            UndeadUnits.rollSecondShot(archer, fixedRoll(49))
-            UndeadUnits.rollSecondShot(archer, fixedRoll(50))
+            val hint = archer.baseUnit.uniques.singleOrNull { it.contains("After the first shot") }
+            if (i >= 2) {
+                assertNull(name, hint)
+                UndeadUnits.rollSecondShot(archer, fixedRoll(0))
+                assertEquals(name, 0, archer.secondShot)
+                assertEquals(name, 1, archer.maxAttacksPerTurn())
+                continue
+            }
+            assertTrue(name, hint?.contains("20%") == true)
+            UndeadUnits.rollSecondShot(archer, fixedRoll(19))
+            UndeadUnits.rollSecondShot(archer, fixedRoll(20))
             assertEquals(2, archer.maxAttacksPerTurn())
             assertEquals(100, victim.health)
             archer.attacksThisTurn = 1
@@ -327,13 +337,31 @@ class UndeadUnitsTests {
             archer.attacksThisTurn = 2
             assertFalse(archer.canAttack())
             startTurn(archer)
-            UndeadUnits.rollSecondShot(archer, fixedRoll(50))
+            UndeadUnits.rollSecondShot(archer, fixedRoll(20))
             UndeadUnits.rollSecondShot(archer, fixedRoll(0))
             assertEquals(1, archer.maxAttacksPerTurn())
         }
         assertNull(game.ruleset.units.getValue("Bone Battery").upgradesTo)
         assertEquals("Bone Battery", game.ruleset.units.getValue("Grave Machine Gun").upgradesTo)
         assertEquals("Skeleton Archer", undead.getEquivalentUnit("Composite Bowman").name)
+    }
+
+    @Test
+    fun `the gunner neither poisons a target nor cancels existing siege poison`() {
+        val gunner = MapUnitCombatant(unit("Plague Gunner", undead, 0, 0))
+        val victim = unit("Infantry", enemy, 1, 0)
+        UndeadUnits.afterStrike(gunner, MapUnitCombatant(victim))
+        assertFalse(victim.hasStatus(UndeadUnits.POISONED))
+        assertEquals(0, victim.poisonPerTurn)
+        startTurn(victim)
+        assertEquals(100, victim.health)
+        val cannon = MapUnitCombatant(unit("Plague Cannon", undead, 2, 0))
+        UndeadUnits.afterStrike(cannon, MapUnitCombatant(victim))
+        UndeadUnits.afterStrike(gunner, MapUnitCombatant(victim))
+        assertEquals(1, victim.getStatus(UndeadUnits.POISONED)?.turnsLeft)
+        startTurn(victim)
+        assertEquals(90, victim.health)
+        assertFalse(victim.hasStatus(UndeadUnits.POISONED))
     }
 
     @Test
@@ -368,45 +396,100 @@ class UndeadUnitsTests {
     // endregion
 
     @Test
-    fun `a golem heals only on a kill and can chain kills during its turn`() {
+    fun `all eight undead infantry heal ten on a kill without going over full health`() {
+        val line = listOf("Ghoul", "Grave Blade", "Abomination", "Plague Gunner", "Bone Golem",
+            "Crypt Assault Infantry", "Grave Guard", "Armored Legionary")
+        for ((i, name) in line.withIndex()) {
+            val attacker = unit(name, undead, i, 0)
+            val target = unit("Warrior", enemy, i, 1)
+            target.health = 1
+            val before = if (i == line.lastIndex) 98 else 50
+            attacker.health = before
+            val damage = Battle.attack(MapUnitCombatant(attacker), MapUnitCombatant(target))
+            assertTrue(name, target.isDestroyed)
+            assertEquals(name, minOf(100, before - damage.defenderDealt + 10), attacker.health)
+        }
+    }
+
+    @Test
+    fun `a golem gets neither healing nor movement from a nonlethal attack`() {
+        game.gameInfo.currentPlayerCiv = undead
+        game.gameInfo.currentPlayer = undead.civID
+        val golem = unit("Bone Golem", undead, 0, 0)
+        val victim = unit("Rifleman", enemy, 1, 0)
+        golem.health = 80
+        val damage = Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
+        assertFalse(victim.isDestroyed)
+        assertEquals(80 - damage.defenderDealt, golem.health)
+        assertFalse(golem.hasMovement())
+        assertFalse(golem.canAttack())
+    }
+
+    @Test
+    fun `a golem regains movement but spends its attack even when healing is blocked`() {
         game.gameInfo.currentPlayerCiv = undead
         game.gameInfo.currentPlayer = undead.civID
         val golem = unit("Bone Golem", undead, 0, 0)
         golem.health = 42
         for (i in 1..3) {
+            if (i > 1) startTurn(golem)
+            assertTrue(golem.canAttack())
             val victim = unit("Warrior", enemy, i, 0)
             victim.health = 1
             val before = golem.health
             val damage = Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
             assertTrue(victim.isDestroyed)
-            assertEquals(minOf(100, before - damage.defenderDealt + 25), golem.health)
+            assertEquals(minOf(100, before - damage.defenderDealt + 10), golem.health)
             assertEquals(golem.getTurnMovement(), golem.currentMovement)
-            assertTrue(golem.canAttack())
+            assertEquals(1, golem.attacksThisTurn)
+            assertFalse(golem.canAttack())
         }
+        startTurn(golem)
         HealingBlocks.blockHealing(golem, 1)
         golem.health = 50
         val victim = unit("Warrior", enemy, 4, 0)
         victim.health = 1
         Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
         assertTrue(golem.health <= 50)
-        assertTrue(golem.canAttack())
+        assertFalse(golem.canAttack())
+        assertEquals(golem.getTurnMovement(), golem.currentMovement)
     }
 
     @Test
-    fun `a golem gets the extra attack during automation but never outside its turn`() {
+    fun `a golem pack spends only the attacks used and cannot chain another kill with the same fighter`() {
+        game.gameInfo.currentPlayerCiv = undead
+        game.gameInfo.currentPlayer = undead.civID
+        val golems = unit("Bone Golem", undead, 0, 0)
+        assertTrue(Packs.merge(golems, unit("Bone Golem", undead, 0, 1)))
+        for (i in 1..2) {
+            val victim = unit("Warrior", enemy, i, 0)
+            victim.health = 1
+            assertTrue(golems.canAttack())
+            Battle.attack(MapUnitCombatant(golems), MapUnitCombatant(victim))
+            assertTrue(victim.isDestroyed)
+            assertEquals(golems.getTurnMovement(), golems.currentMovement)
+            assertEquals(1, golems.attacksThisTurn)
+            assertEquals(i - 1, golems.packMembers.single().attacksThisTurn)
+        }
+        assertFalse(golems.canAttack())
+    }
+
+    @Test
+    fun `a golem gets movement during automation but never outside its turn`() {
         val golem = unit("Bone Golem", undead, 0, 0)
         val victim = unit("Warrior", enemy, 1, 0)
         victim.health = 1
         Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(victim))
         assertTrue(victim.isDestroyed)
         assertFalse(golem.canAttack())
+        assertFalse(golem.hasMovement())
         undead.withAutomatedTurn {
             startTurn(golem)
             val next = unit("Warrior", enemy, 2, 0)
             next.health = 1
             Battle.attack(MapUnitCombatant(golem), MapUnitCombatant(next))
             assertTrue(next.isDestroyed)
-            assertTrue(golem.canAttack())
+            assertFalse(golem.canAttack())
             assertEquals(golem.getTurnMovement(), golem.currentMovement)
         }
         assertFalse(undead.takingAutomatedTurn)
@@ -419,9 +502,9 @@ class UndeadUnitsTests {
         for ((i, name) in expected.withIndex()) {
             val base = game.ruleset.units.getValue(name)
             assertEquals(expected.getOrNull(i+1), base.upgradesTo?.let { undead.getEquivalentUnit(it).name })
-            assertEquals(1, base.getMatchingUniques(UniqueType.HealsAfterKilling).count())
+            assertEquals(name, listOf("10"), base.getMatchingUniques(UniqueType.HealsAfterKilling).map { it.params[0] }.toList())
             assertEquals(name == "Abomination", base.hasUnique(UniqueType.Stench))
-            assertEquals(name == "Plague Gunner", base.hasUnique(UniqueType.PoisonsOnHit))
+            assertFalse(name, base.hasUnique(UniqueType.PoisonsOnHit))
             assertFalse(base.hasUnique(UniqueType.BlocksHealingOnHit))
         }
         val line = listOf("Gargoyle", "Wasteland Rider", "Bone Tankette", "Crypt Tank", "Bone Colossus", "Reaper")
@@ -438,13 +521,15 @@ class UndeadUnitsTests {
         val base = game.addCity(undead, tile(0,0))
         val serpent = MapUnitCombatant(unit("Great Ice Serpent", undead, base.getCenterTile()))
         val victim = unit("Warrior", enemy, 3, 0)
-        UndeadUnits.afterStrike(serpent, MapUnitCombatant(victim), fixedRoll(99))
+        UndeadUnits.afterStrike(serpent, MapUnitCombatant(victim), fixedRoll(40))
+        assertFalse(victim.hasStatus(UndeadUnits.FROZEN))
+        UndeadUnits.afterStrike(serpent, MapUnitCombatant(victim), fixedRoll(39))
         startTurn(victim)
         assertFalse(victim.canAttack())
         startTurn(victim)
         assertTrue(victim.canAttack())
         val city = game.addCity(enemy, tile(6,0), initialPopulation = 2)
-        for ((roll, population) in listOf(20 to 2, 19 to 1, 0 to 1)) {
+        for ((roll, population) in listOf(5 to 2, 4 to 1, 0 to 1)) {
             UndeadUnits.afterStrike(serpent, CityCombatant(city), fixedRoll(roll))
             assertEquals(population, city.population.population)
         }
@@ -459,8 +544,8 @@ class UndeadUnitsTests {
         assertEquals(1, undead.units.getCivUnits().count())
         UndeadUnits.onDefense(attacker, colossus, fixedRoll(29))
         assertEquals(1, undead.units.getCivUnits().count { it.name == "Skeleton" && !it.hasMovement() })
-        assertTrue(UndeadUnits.execute(attacker, colossus, fixedRoll(39)))
-        assertFalse(UndeadUnits.execute(attacker, colossus, fixedRoll(40)))
+        assertTrue(UndeadUnits.execute(attacker, colossus, fixedRoll(19)))
+        assertFalse(UndeadUnits.execute(attacker, colossus, fixedRoll(20)))
         val city = game.addCity(undead, tile(-5,0))
         assertFalse(UndeadUnits.execute(attacker, CityCombatant(city), fixedRoll(0)))
     }

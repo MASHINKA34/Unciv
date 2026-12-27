@@ -38,15 +38,30 @@ object UndeadUnits {
     /** Status (hidden promotion in UnitPromotions.json, "Cannot move" + "Cannot attack") of a unit frozen by the Ice Serpent */
     const val FROZEN = "Frozen"
     const val WEBBED = "Webbed"
-    val archers = setOf("Skeleton Archer", "Undead Crossbowman", "Bone Thrower", "Grave Machine Gun", "Bone Battery")
+    const val SECOND_SHOT_CHANCE = 20
+    const val EXECUTION_CHANCE = 20
+    const val CITIZEN_KILL_CHANCE = 5
+    val secondShotArchers = setOf("Skeleton Archer", "Undead Crossbowman")
+    // Migration needs the entire ranged line, even after the second shot is lost.
+    val archers = secondShotArchers + listOf("Bone Thrower", "Grave Machine Gun", "Bone Battery")
+
+    /** A pre-balance save or a mid-turn upgrade may carry the old roll for any member. */
+    fun clearIneligibleShots(unit: MapUnit) {
+        if (unit.secondShot == 0 && unit.packMembers.none { it.secondShot != 0 }) return
+        if (unit.name in secondShotArchers) return
+        Log.debug(tag, "%s: clearing obsolete second shot for %s id=%d, roll=%d, pack members=%d",
+            unit.owner, unit.name, unit.id, unit.secondShot, unit.packMembers.size)
+        unit.secondShot = 0
+        for (member in unit.packMembers) member.secondShot = 0
+    }
 
     /** The result is per fighter. Only a committed first attack can request a roll. */
     fun rollSecondShot(unit: MapUnit, random: Random? = null) {
-        if (unit.name !in archers || unit.isDestroyed || unit.attacksThisTurn != 0 || unit.secondShot != 0) return
+        if (unit.name !in secondShotArchers || unit.isDestroyed || unit.attacksThisTurn != 0 || unit.secondShot != 0) return
         val roll = (random ?: createRandom(unit, unit, "second shot")).nextInt(100)
-        unit.secondShot = if (roll < 50) 1 else -1
-        Log.info(tag, "Turn %d, %s: %s id=%d second shot roll %d/50, result %d",
-            unit.civ.gameInfo.turns, unit.owner, unit.name, unit.id, roll, unit.secondShot)
+        unit.secondShot = if (roll < SECOND_SHOT_CHANCE) 1 else -1
+        Log.info(tag, "Turn %d, %s: %s id=%d second shot roll %d/%d, result %d",
+            unit.civ.gameInfo.turns, unit.owner, unit.name, unit.id, roll, SECOND_SHOT_CHANCE, unit.secondShot)
         if (unit.secondShot == 1) unit.civ.addNotification("Second shot available", MapUnitAction(unit),
             NotificationCategory.Units, unit.name)
     }
@@ -62,9 +77,10 @@ object UndeadUnits {
             attacker.getCivInfo() == defender.getCivInfo()) return false
         val unit = attacker.unit
         val roll = (random ?: createRandom(unit, defender.unit, "execution")).nextInt(100)
-        Log.info(tag, "Turn %d, %s: Reaper id=%d -> id=%d execution roll %d/40, lethal=%s",
-            unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id, roll, roll < 40)
-        return roll < 40
+        val lethal = roll < EXECUTION_CHANCE
+        Log.info(tag, "Turn %d, %s: Reaper id=%d -> id=%d execution roll %d/%d, lethal=%s",
+            unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id, roll, EXECUTION_CHANCE, lethal)
+        return lethal
     }
 
     fun golemKill(attacker: ICombatant, defender: ICombatant) {
@@ -73,15 +89,14 @@ object UndeadUnits {
         val unit = attacker.unit
         if (unit.name != "Bone Golem" || unit.isDestroyed || unit.health <= 0) return
         if (!unit.civ.takingAutomatedTurn && !unit.civ.isCurrentPlayer()) {
-            Log.debug(tag, "Turn %d, %s: Golem id=%d defeated id=%d outside its turn, no extra attack",
+            Log.debug(tag, "Turn %d, %s: Golem id=%d defeated id=%d outside its turn, movement unchanged",
                 unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id)
             return
         }
-        unit.attacksThisTurn = 0
         unit.currentMovement = unit.getTurnMovement()
         unit.due = true
-        Log.info(tag, "Turn %d, %s: Golem id=%d defeated id=%d, restored movement %.1f and attack",
-            unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id, unit.currentMovement)
+        Log.info(tag, "Turn %d, %s: Golem id=%d defeated id=%d, restored movement %.1f, attacks spent=%d",
+            unit.civ.gameInfo.turns, unit.owner, unit.id, defender.unit.id, unit.currentMovement, unit.attacksThisTurn)
     }
 
     fun onDefense(attacker: ICombatant, defender: ICombatant, random: Random? = null) {
@@ -102,14 +117,14 @@ object UndeadUnits {
         val city = defender.city
         val roll = (random ?: createRandom(unit, unit, "ice" + city.id)).nextInt(100)
         val before = city.population.population
-        if (roll < 20 && before > 1) {
+        if (roll < CITIZEN_KILL_CHANCE && before > 1) {
             city.population.addPopulation(-1)
             val action = LocationAction(city.getCenterTile().position)
             for (civ in listOf(city.civ, unit.civ))
                 civ.addNotification("One citizen died in the attack on [${city.name}]", action, NotificationCategory.War, unit.name)
         }
-        Log.info(tag, "Turn %d, %s: Great Ice Serpent id=%d city=%s roll %d/20 population %d -> %d",
-            unit.civ.gameInfo.turns, unit.owner, unit.id, city.id, roll, before, city.population.population)
+        Log.info(tag, "Turn %d, %s: Great Ice Serpent id=%d city=%s roll %d/%d population %d -> %d",
+            unit.civ.gameInfo.turns, unit.owner, unit.id, city.id, roll, CITIZEN_KILL_CHANCE, before, city.population.population)
     }
 
     private fun lichAura(unit: MapUnit) {

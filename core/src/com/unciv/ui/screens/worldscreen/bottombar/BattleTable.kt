@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.UncivSound
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
+import com.unciv.online.UndeadUnits
 import com.unciv.ui.audio.SoundPlayer
 import com.unciv.ui.components.extensions.addBorderAllowOpacity
 import com.unciv.ui.components.extensions.addRoundCloseButton
@@ -347,20 +348,22 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         add(defender.getDefendingStrength(attacker).tr() + defenceIcon).row()
         val fighter = (attacker as? MapUnitCombatantView)?.getUnitView()
         val target = (defender as? MapUnitCombatantView)?.getUnitView()
+        val freezeChance = fighter?.getMatchingUniques(UniqueType.FreezesOnHit)?.maxOfOrNull { it.params[0].toInt() }
+        val healing = fighter?.takeIf { it.name in UndeadUnits.infantry }?.getBaseUnit()
+            ?.getMatchingUniques(UniqueType.HealsAfterKilling)?.firstOrNull()?.params?.get(0)
         val effect = when {
-            fighter?.name in com.unciv.online.UndeadUnits.archers && fighter?.attacksThisTurn == 0 -> "Second shot: 50%"
-            target == null -> if (fighter?.name == "Great Ice Serpent") "One citizen: 20%" else null
+            fighter?.name in UndeadUnits.secondShotArchers && fighter?.attacksThisTurn == 0 ->
+                "Second shot: [${UndeadUnits.SECOND_SHOT_CHANCE}]%"
+            target == null -> if (fighter?.name == "Great Ice Serpent") "One citizen: [${UndeadUnits.CITIZEN_KILL_CHANCE}]%" else null
             fighter?.name == "Crypt Spider" -> "Web: 50% for one turn"
             fighter?.name == "Plague Cart" -> "No healing for one turn"
             fighter?.name in setOf("Plague Trebuchet", "Plague Cannon") -> "Poison 10 HP and no healing for [1] turns"
             fighter?.name == "Plague Mortar" -> "Poison 10 HP and no healing for [2] turns"
-            fighter?.name == "Plague Gunner" -> "Poison 10 HP for two turns"
-            fighter?.name == "Ice Serpent" -> "Freeze: [50]% for one turn"
-            fighter?.name == "Great Ice Serpent" -> "Freeze: [100]% for one turn"
+            freezeChance != null -> "Freeze: [$freezeChance]% for one turn"
             target.getBaseUnit().isCivilian() -> null
-            fighter?.name == "Bone Golem" -> "Kill: +25 HP and full actions"
-            fighter?.name in com.unciv.online.UndeadUnits.infantry -> "Kill: +25 HP"
-            fighter?.name == "Reaper" -> "Execution: 40% against one fighter"
+            healing != null && fighter.name == "Bone Golem" -> "Kill: +[$healing] HP and full movement"
+            healing != null -> "Kill: +[$healing] HP"
+            fighter?.name == "Reaper" -> "Execution: [${UndeadUnits.EXECUTION_CHANCE}]% against one fighter"
             else -> null
         }
         if (effect != null) add(effect.toLabel(fontSize = 14)).colspan(2).row()

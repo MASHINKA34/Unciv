@@ -414,11 +414,13 @@ object Packs {
                 ?.takeIf { !it.isDefeated() && it.getCivInfo() != civ }
         }
         val anyCanStillAttack = !unit.isDestroyed && (unit.attacksThisTurn < unit.maxAttacksPerTurn() || anyMemberCanAttack(unit))
-        if (!unit.isDestroyed && unit.getTile() == tile && anyCanStillAttack)
-            unit.currentMovement = if (unit.name == "Bone Golem" && unit.attacksThisTurn == 0 && unit.id in struck)
-                unit.getTurnMovement() else (movementBefore - 1f).coerceAtLeast(
-                if (unit.secondShot == 1 && unit.attacksThisTurn == 1 ||
-                    unit.packMembers.any { it.secondShot == 1 && it.attacksThisTurn == 1 }) 1f else 0f)
+        if (!unit.isDestroyed && unit.getTile() == tile && anyCanStillAttack) {
+            // A Golem may have regained movement while the target tile is still occupied.
+            val restored = unit.name == "Bone Golem" && unit.id in struck && unit.currentMovement == unit.getTurnMovement()
+            val secondShot = unit.secondShot == 1 && unit.attacksThisTurn == 1 ||
+                unit.packMembers.any { it.secondShot == 1 && it.attacksThisTurn == 1 }
+            if (!restored) unit.currentMovement = (movementBefore - 1f).coerceAtLeast(if (secondShot) 1f else 0f)
+        }
         Log.info(tag, "Turn %d, %s: pack of %s at %s struck %d times at %s: %s; pack now %s, movement %s",
             civ.gameInfo.turns, civ.civID, unit.name, tile.position, struck.size, targetTile.position, log.joinToString("; "),
             if (unit.isDestroyed) "destroyed" else "${getSize(unit)} units at ${unit.getTile().position}",

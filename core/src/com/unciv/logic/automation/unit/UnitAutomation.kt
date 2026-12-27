@@ -295,7 +295,7 @@ object UnitAutomation {
 
     /** @return true only if the unit has 0 movement left */
     private fun tryAttacking(unitView: MapUnitView, cache: AutomationCache): Boolean {
-        val extraAttacks = unitView.name == "Bone Golem" || unitView.name in com.unciv.online.UndeadUnits.archers
+        val extraAttacks = unitView.name in com.unciv.online.UndeadUnits.secondShotArchers
         var remaining = unitView.maxAttacksPerTurn() - unitView.attacksThisTurn
         while (remaining-- > 0) {
             val before = unitView.recordedAttacks
