@@ -17,6 +17,9 @@ import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.RedirectOutput
 import com.unciv.testing.RedirectPolicy
 import com.unciv.testing.TestGame
+import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.objectdescriptions.BaseUnitDescriptions.addUnitDifferences
+import com.unciv.ui.objectdescriptions.FormattedLineListBuilder.Companion.buildCivilopediaText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -312,12 +315,57 @@ class UndeadUnitsTests {
     }
 
     @Test
+    fun `undead shooters can hit the last tile of their range but not the next one without moving`() {
+        val ranges = listOf("Skeleton Archer" to 2, "Undead Crossbowman" to 2, "Bone Thrower" to 1,
+            "Grave Machine Gun" to 1, "Bone Battery" to 2, "Plague Mortar" to 4)
+        for ((row, entry) in ranges.withIndex()) {
+            val (name, range) = entry
+            val shooter = unit(name, undead, 0, row)
+            val last = unit("Infantry", enemy, range, row).getTile()
+            val outside = unit("Infantry", enemy, range + 1, row).getTile()
+            undead.viewableTiles += setOf(last, outside)
+            assertEquals(name, range, shooter.getRange())
+            val targets = TargetHelper.getAttackableEnemies(shooter, shooter.movement.getDistanceToTiles(),
+                tilesToCheck = listOf(last, outside), stayOnTile = true)
+            assertEquals(name, listOf(last), targets.map { it.tileToAttack }.distinct())
+        }
+    }
+
+    @Test
+    fun `only the plague mortar omits its range from unit descriptions and upgrade comparisons`() {
+        val units = game.ruleset.units
+        val mortar = units.getValue("Plague Mortar")
+        val artillery = units.getValue("Artillery")
+        val city = game.addCity(undead, tile(0, 0))
+        for (base in listOf(mortar, artillery)) {
+            val pedia = base.getCivilopediaTextLines(game.ruleset).joinToString { it.text }
+            for (text in listOf(pedia, base.getDescription(city))) {
+                assertTrue(text, "${base.rangedStrength}${Fonts.rangedStrength}" in text)
+                assertEquals(text, base == artillery, Fonts.range in text)
+            }
+        }
+        fun comparison(from: String, to: String) = buildCivilopediaText {
+            addUnitDifferences(game.ruleset, units.getValue(from), units.getValue(to))
+        }.joinToString { it.text }
+        val replacement = comparison("Artillery", "Plague Mortar")
+        assertTrue(replacement, Fonts.rangedStrength in replacement)
+        assertFalse(replacement, Fonts.range in replacement)
+        assertFalse(Fonts.range in comparison("Plague Cannon", "Plague Mortar"))
+        assertFalse(Fonts.range in comparison("Plague Mortar", "Plague Rocket Artillery"))
+        assertTrue(Fonts.range in comparison("Cannon", "Artillery"))
+        for (name in listOf("Undead Crossbowman", "Bone Thrower", "Grave Machine Gun")) {
+            val original = units.getValue(name).replaces!!
+            assertEquals(name, units.getValue(original).range, units.getValue(name).range)
+            assertFalse(name, Fonts.range in comparison(original, name))
+        }
+    }
+
+    @Test
     fun `only the two early archers roll once at 20 percent, no automatic damage or third shot`() {
         val victim = unit("Infantry", enemy, 2, 1)
         val line = listOf("Skeleton Archer", "Undead Crossbowman", "Bone Thrower", "Grave Machine Gun", "Bone Battery")
         for ((i, name) in line.withIndex()) {
             val archer = unit(name, undead, i, 0)
-            assertEquals(if (i == 1) 3 else 2, archer.getRange())
             assertFalse(archer.hasActiveInvisibilityUnique(enemy))
             val hint = archer.baseUnit.uniques.singleOrNull { it.contains("After the first shot") }
             if (i >= 2) {
@@ -334,6 +382,7 @@ class UndeadUnitsTests {
             assertEquals(100, victim.health)
             archer.attacksThisTurn = 1
             assertTrue(archer.canAttack())
+            assertEquals(name, 2, archer.getRange())
             archer.attacksThisTurn = 2
             assertFalse(archer.canAttack())
             startTurn(archer)

@@ -2406,14 +2406,14 @@
 		"obsoleteTech": "Industrialization",
 		"attackSound": "crossbow",
 		"uniques": ["Comment [After the first shot, 20% chance to fire again at a target of your choice.]"],
-		"range": 3
+		"range": 2
 	},
 	{
 		"name": "Bone Thrower",
 		"uniqueTo": "Undead",
 		"replaces": "Gatling Gun",
 		"unitType": "Ranged Gunpowder",
-		"range": 2,
+		"range": 1,
 		"movement": 2,
 		"strength": 30,
 		"rangedStrength": 30,
@@ -2428,7 +2428,7 @@
 		"uniqueTo": "Undead",
 		"replaces": "Machine Gun",
 		"unitType": "Ranged Gunpowder",
-		"range": 2,
+		"range": 1,
 		"movement": 2,
 		"strength": 60,
 		"rangedStrength": 60,

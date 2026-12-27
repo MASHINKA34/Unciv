@@ -20,9 +20,18 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.objectdescriptions.FormattedLineListBuilder.Companion.buildCivilopediaText
 import com.unciv.ui.screens.civilopediascreen.FormattedLine
 import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
+import com.unciv.utils.Log
 import yairm210.purity.annotations.Readonly
 
 object BaseUnitDescriptions {
+
+    /** The mortar's owner still sees its actual range on the map. */
+    @Readonly
+    private fun BaseUnit.showRangeInDescription(): Boolean {
+        if (name != "Plague Mortar" || uniqueTo != "Undead") return true
+        Log.debug("Omitting range from unit description for %s (%s)", name, uniqueTo)
+        return false
+    }
 
     /** Generate a short description for Technology description "Units enabled" and GreatPersonPickerScreen.
      *
@@ -73,8 +82,10 @@ object BaseUnitDescriptions {
         var strengthLine = ""
         if (baseUnit.strength != 0) {
             strengthLine += "${baseUnit.strength}${Fonts.strength}, "
-            if (baseUnit.rangedStrength != 0)
-                strengthLine += "${baseUnit.rangedStrength}${Fonts.rangedStrength}, ${baseUnit.range}${Fonts.range}, "
+            if (baseUnit.rangedStrength != 0) {
+                strengthLine += "${baseUnit.rangedStrength}${Fonts.rangedStrength}, "
+                if (baseUnit.showRangeInDescription()) strengthLine += "${baseUnit.range}${Fonts.range}, "
+            }
         }
         lines += "$strengthLine${baseUnit.movement}${Fonts.movement}"
 
@@ -106,7 +117,7 @@ object BaseUnitDescriptions {
         if (strength != 0) stats += "$strength${Fonts.strength}"
         if (rangedStrength != 0) {
             stats += "$rangedStrength${Fonts.rangedStrength}"
-            stats += "$range${Fonts.range}"
+            if (showRangeInDescription()) stats += "$range${Fonts.range}"
         }
         if (movement != 0 && ruleset.unitTypes[unitType]?.isAirUnit() != true)
             stats += "$movement${Fonts.movement}"
@@ -283,14 +294,17 @@ object BaseUnitDescriptions {
         if (betterUnit.strength != originalUnit.strength)
             yield("${Fonts.strength} {[${betterUnit.strength}] vs [${originalUnit.strength}]}" to null)
 
-        if (betterUnit.rangedStrength > 0 && originalUnit.rangedStrength == 0)
-            yield("[Gained] ${Fonts.rangedStrength} [${betterUnit.rangedStrength}] ${Fonts.range} [${betterUnit.range}]" to null)
-        else if (betterUnit.rangedStrength == 0 && originalUnit.rangedStrength > 0)
-            yield("[Lost] ${Fonts.rangedStrength} [${originalUnit.rangedStrength}] ${Fonts.range} [${originalUnit.range}]" to null)
-        else {
+        val showRange = originalUnit.showRangeInDescription() && betterUnit.showRangeInDescription()
+        if (betterUnit.rangedStrength > 0 && originalUnit.rangedStrength == 0) {
+            val range = if (showRange) " ${Fonts.range} [${betterUnit.range}]" else ""
+            yield("[Gained] ${Fonts.rangedStrength} [${betterUnit.rangedStrength}]$range" to null)
+        } else if (betterUnit.rangedStrength == 0 && originalUnit.rangedStrength > 0) {
+            val range = if (showRange) " ${Fonts.range} [${originalUnit.range}]" else ""
+            yield("[Lost] ${Fonts.rangedStrength} [${originalUnit.rangedStrength}]$range" to null)
+        } else {
             if (betterUnit.rangedStrength != originalUnit.rangedStrength)
                 yield("${Fonts.rangedStrength} " + "{[${betterUnit.rangedStrength}] vs [${originalUnit.rangedStrength}]}" to null)
-            if (betterUnit.range != originalUnit.range)
+            if (showRange && betterUnit.range != originalUnit.range)
                 yield("${Fonts.range} {[${betterUnit.range}] vs [${originalUnit.range}]}" to null)
         }
 
